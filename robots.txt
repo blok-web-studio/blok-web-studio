@@ -1,0 +1,35 @@
+# BLOK. WebDev Studio
+# https://blok.muvex.dev/robots.txt
+
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /api/
+Disallow: /trial/
+
+# AI search/citability crawlers (allowed)
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+# AI training crawlers (allowed by default; block individually if licensing policy changes)
+# User-agent: GPTBot
+# Disallow: /
+# User-agent: ClaudeBot
+# Disallow: /
+# User-agent: Google-Extended
+# Disallow: /
+# User-agent: CCBot
+# Disallow: /
+# User-agent: Bytespider
+# Disallow: /
+
+Sitemap: https://blok.muvex.dev/sitemap.xml

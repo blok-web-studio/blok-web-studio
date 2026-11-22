@@ -1,0 +1,16 @@
+/* TEAM */
+Studio: BLOK. WebDev Studio
+Contact: blok_webdev@proton.me
+WhatsApp: +90 506 781 46 86
+Instagram: @blok.webdev
+Location: Istanbul, Turkey
+Site: https://blok.muvex.dev
+
+/* SITE */
+Last update: 2026-11-22
+Language: English
+Standards: HTML5, CSS3, JavaScript
+Stack: Static HTML/CSS/JS, Vercel, Vercel KV
+Fonts: Space Grotesk, Inter, JetBrains Mono
+Icons: Phosphor Icons
+Animation: Lenis

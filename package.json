@@ -4,10 +4,10 @@
   "description": "BLOK. WebDev Studio — structural admin + site",
   "type": "module",
   "scripts": {
-    "dev": "netlify dev",
-    "build": "netlify build"
+    "dev": "vercel dev",
+    "build": "echo 'Static site — no build required'"
   },
   "dependencies": {
-    "@netlify/blobs": "^8.2.0"
+    "@vercel/kv": "^3.0.0"
   }
 }

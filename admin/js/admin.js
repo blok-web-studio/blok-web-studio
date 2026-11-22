@@ -11,7 +11,7 @@
   // =============================================================
 
   const API = {
-    // In local dev (netlify dev) use port 8888; in prod use same origin
+    // In local dev (vercel dev) use the dev server origin; in prod use same origin
     base: (function () {
       if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
         return 'http://localhost:8888/api';

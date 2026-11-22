@@ -1,0 +1,28 @@
+{
+  "name": "BLOK. WebDev Studio",
+  "short_name": "BLOK.",
+  "description": "BLOK. WebDev Studio builds monumental websites. Every block, from ground up.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "browser",
+  "background_color": "#f2ede7",
+  "theme_color": "#202020",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

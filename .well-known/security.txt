@@ -1,0 +1,5 @@
+Contact: mailto:blok_webdev@proton.me
+Expires: 2027-06-01T00:00:00.000Z
+Preferred-Languages: en, tr
+Canonical: https://blok.muvex.dev/.well-known/security.txt
+Policy: https://blok.muvex.dev/.well-known/security.txt
