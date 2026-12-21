@@ -16,10 +16,8 @@ import {
 const STORE_KEY = 'blok-portfolio';
 
 const DEFAULT_PORTFOLIO = [
-  { title: 'KOVA', tag: 'Demo', desc: 'Cafe floor management admin. Tables, orders, menu, history, real-time state.', url: 'https://blok-web-studio.github.io/blok-demos/kova/', featured: true },
-  { title: 'LUMEN', tag: 'Demo', desc: 'Release intelligence SaaS landing. Editorial dark tech, pinned workflow, pricing.', url: 'https://blok-web-studio.github.io/blok-demos/lumen/', featured: true },
-  { title: 'LOOP', tag: 'Demo', desc: 'Social platform demo. Feed, stories, comments, saves, post creation, notifications.', url: 'https://blok-web-studio.github.io/blok-demos/loop/', featured: true },
-  { title: 'PULSE', tag: 'Demo', desc: 'Music streaming demo. Player, queue, playlists, search, liked songs, persistence.', url: 'https://blok-web-studio.github.io/blok-demos/pulse/', featured: true },
+  { title: 'DEWEN', tag: 'Demo', desc: 'Botanical skincare store. 3D product scroll story, a filterable catalogue and a skin consultation booking.', url: 'https://blok-web-studio.github.io/blok-demos/dewen/', featured: true },
+  { title: 'Wrenfield', tag: 'Demo', desc: 'Interactive 3D home tour. Rooms rebuild as you scroll, furniture is clickable, with a room planner.', url: 'https://blok-web-studio.github.io/blok-demos/wrenfield/', featured: true },
 ];
 
 function withIds(items) {
