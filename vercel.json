@@ -10,6 +10,13 @@
       "destination": "https://blok-web-studio.github.io/blok-trials/:path*"
     }
   ],
+  "redirects": [
+    {
+      "source": "/sosun",
+      "destination": "/trial/sosundatavuk/",
+      "permanent": false
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
