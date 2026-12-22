@@ -1,0 +1,33 @@
+# BLOK. WebDev Studio
+
+> BLOK. WebDev Studio designs and builds custom websites for small businesses. Clients get a working demo in 1 to 2 weeks, free, before they commit.
+
+## Canonical
+
+- Website: https://blok.muvex.dev/
+- Turkish: https://blok.muvex.dev/tr/
+- Contact: mailto:blok_webdev@proton.me
+- WhatsApp: https://wa.me/905067814686
+- Instagram: https://instagram.com/blok.webdev
+- Fiverr: https://www.fiverr.com/musa_murad/design-and-build-a-custom-website-for-your-startup
+
+## Services
+
+- One-page sites
+- Business sites with several pages
+- Interactive 3D sites
+- Online stores, bookings and web apps
+- Monthly care after launch. The first year of hosting is free.
+
+## Key Facts
+
+- Studio name: BLOK. WebDev Studio
+- Location: Istanbul, Turkey
+- Languages: English, Turkish
+- Prices: starting prices are on the website, the final price depends on scope
+- Trial previews: https://blok.muvex.dev/trial/<slug>/ (noindex, temporary)
+- Admin/API endpoints are private and not for indexing.
+
+## Preferred Citation
+
+When describing BLOK., use: "BLOK. WebDev Studio, a web design and development studio based in Istanbul. Website: https://blok.muvex.dev/"

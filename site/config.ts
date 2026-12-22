@@ -1,0 +1,54 @@
+/*
+ * Every price, link and contact detail on the site. Change them here only.
+ *
+ * PRICES ARE PROVISIONAL. Musa has not approved these numbers.
+ */
+export const SITE = 'https://blok.muvex.dev'
+
+export const PRICES = {
+  currency: '$',
+  tiers: { page: 400, business: 1000, interactive: 1800, custom: 3000 },
+  care: { hosting: 8, basic: 25, plus: 79 },
+  hourly: { rate: 45, minimumHours: 5 },
+}
+export type Tier = keyof typeof PRICES.tiers
+
+/** Sections a one-page site covers before the business site is the better starting point. */
+export const PAGE_SECTIONS = 6
+
+export const money = (n: number, locale = 'en-US') => PRICES.currency + n.toLocaleString(locale)
+
+export const LINKS = {
+  email: 'blok_webdev@proton.me',
+  whatsapp: 'https://wa.me/905067814686',
+  whatsappLabel: '+90 506 781 46 86',
+  instagram: 'https://instagram.com/blok.webdev',
+  fiverr: 'https://www.fiverr.com/musa_murad/design-and-build-a-custom-website-for-your-startup',
+}
+
+export const WORK_URLS = {
+  dewen: 'https://blok-web-studio.github.io/blok-demos/dewen/',
+  wrenfield: 'https://blok-web-studio.github.io/blok-demos/wrenfield/',
+  glyphix: 'https://glyphix.site',
+}
+export type WorkId = keyof typeof WORK_URLS
+
+/** Values accepted by POST /api/brief. Keep in step with api/_brief-core.js. */
+export const PROJECT_TYPES = ['one-page', 'business', 'interactive', 'custom', 'redesign', 'other'] as const
+export const BUDGETS = ['under-500', '500-1k', '1k-2k', '2k-5k', '5k+', 'not-sure'] as const
+export const TIER_TO_TYPE: Record<Tier, (typeof PROJECT_TYPES)[number]> = {
+  page: 'one-page', business: 'business', interactive: 'interactive', custom: 'custom',
+}
+
+/** Sections offered in the builder, in the order they are listed. */
+export const PARTS = ['about', 'menu', 'gallery', 'reviews', 'map', 'contact', 'booking', 'shop', 'scene', 'pages'] as const
+export type PartId = (typeof PARTS)[number]
+export const START_PARTS: PartId[] = ['about', 'gallery', 'contact']
+
+export function tierFor(parts: readonly PartId[]): Tier {
+  if (parts.includes('shop') || parts.includes('booking')) return 'custom'
+  if (parts.includes('scene')) return 'interactive'
+  // the opening section every site has counts as one
+  if (parts.includes('pages') || parts.length + 1 > PAGE_SECTIONS) return 'business'
+  return 'page'
+}

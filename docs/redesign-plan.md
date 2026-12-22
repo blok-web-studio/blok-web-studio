@@ -1,0 +1,88 @@
+# BLOK main site: redesign plan
+
+## Idea
+
+Lot, the wordmark font, is already a toy block set: B is a slab with two round shoulders, L is a corner piece,
+O is a solid disc, K is a notched block, and the full stop is a ball. So the site is one 3D world made from
+those pieces, and the full stop is a marble. It leaves the wordmark at the top of the page, runs a track through
+every section, and drops back into its place after K when a brief is sent.
+
+The marble is what makes this different from a decorated page: it is the scroll position, it causes the things
+that happen (pages stand up as it passes, screens light, numerals tip), and it finishes the story.
+
+## Stops
+
+| # | Stop | World colour | What stands there | What the visitor can do |
+|---|---|---|---|---|
+| 0 | Hero | red | BLOK letters on a plinth, marble as the full stop | drag, toss and click the letters |
+| 1 | One-page site | ivory | one page lying flat; stands up as the marble arrives | hover and click its parts |
+| 2 | Business site | ivory | six pages in a row, like doors | same |
+| 3 | Interactive 3D | ivory | a page whose shapes float out of the frame | spin them |
+| 4 | Shops and web apps | ivory | shelves of products, a small dashboard | same |
+| 5 | DEWEN | deep green | a large screen with real captures, glass props | drag the screen through captures, open it |
+| 6 | Wrenfield | sand | same screen, block furniture | same |
+| 7 | Glyphix | black | same screen, light bars | same |
+| 8 | Process | green | giant Lot numerals 1 to 4 | click to tip them |
+| 9 | Builder | blue | a baseplate; sections drop onto it | add, remove and drag sections, see the starting price |
+| 9b | Care | blue | three stacks of discs, one per plan | tap and toss them |
+| 10 | Brief | red | BLOK with an empty seat for the marble | send the form, the marble lands |
+
+Colours come from brand-spec.md (red, ivory, ink, cyan, green), used as whole worlds and not as accents.
+Services carry their own starting price, so there is no separate price-card grid. Care plans and the hourly rate
+are a short table under the builder.
+
+## Stack
+
+Vite, TypeScript, three, Lenis. No React: DEWEN and Wrenfield are apps, this is a text page with one scene.
+The HTML for `/` and `/tr/` is generated from one content file, so all copy is there without JavaScript, first
+paint does not wait for 3D, and both languages stay in step. Fonts are self-hosted.
+
+- `site/content/{en,tr}.ts` copy, `site/config.ts` prices, links and facts
+- `src/world/*` scene, `src/ui/*` form, builder, menu
+- `public/` static files that must keep their URLs (admin, icons, robots, trial rewrites stay in vercel.json)
+
+## Loading
+
+1. HTML, CSS and fonts. The hero shows the wordmark as flat vector shapes on red.
+2. After first paint the 3D chunk loads. The first 3D frame puts the letters exactly where the flat ones are,
+   then the light comes up and the camera eases to its angle. Nothing pops.
+3. No WebGL or reduced motion: the flat wordmark stays, and each stop shows a still image of its scene.
+
+## Performance budget
+
+- First load without 3D under 100 KB gzipped, 3D chunk under 200 KB.
+- Under 160 draw calls, one 1024 shadow map, pixel ratio capped at 1.5 and lowered if frames run long.
+- Only groups near the camera are drawn. Nothing is drawn while the scene is still or the tab is hidden.
+- Target 60 fps on the Radeon 740M in this machine, which is the integrated GPU.
+
+## Brief form
+
+Reuses `claude/brief-form-backend-673f1b`. Fixes found in review:
+- `export default` of a web-style function is called with Node's `(req, res)` on Vercel, so `request.headers.get`
+  throws on every call. It has to use named method exports.
+- Budget values start at "under 1k", which is useless with a $400 starting price.
+- Project types include consulting and branding, which BLOK does not sell.
+
+Local dev serves the real function against an in-memory Redis REST stand-in, so the whole path runs.
+
+## Review of the first draft, and what changed
+
+- **Marble going uphill.** A staircase for the process would need the marble to climb first. Changed to numerals on
+  the flat with low humps, always lower than the hero plinth.
+- **Text contrast during colour changes.** Ivory text over a world turning ivory disappears. Section text now fades
+  out before the world changes colour and the next text arrives after it.
+- **Fourteen stops is too long.** The four process steps share one stop.
+- **Glass.** Real transmission renders the scene twice and looked milky in the build, so the marble and bottles use a
+  small glass shader with no extra pass. No backdrop blur over the canvas: it is the most expensive CSS on an integrated GPU.
+- **Phone layout.** A wide world in a portrait frame shrinks to nothing. Every stop has its own portrait camera, with
+  the model in the top half and text in the bottom half.
+- **Builder without invented prices.** Only the four configured starting prices exist, so the builder picks which of
+  them applies and says why. It does not add up made-up extras.
+- **Floor names.** Dropped. Ground, Lobby and Mezz need decoding, and the stops have plain names.
+- **Dead demo links.** The DEWEN and Wrenfield URLs are not live yet. The links stay, in one config file, and the
+  hand-over says so.
+
+## Checks
+
+Headless Chromium, one at a time, 1280 and 390: every stop, mid-transition frames, letter drag, builder, form
+errors and success over HTTP, Turkish, reduced motion, no WebGL, console errors, frame times on the integrated GPU.
