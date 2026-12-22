@@ -1,6 +1,15 @@
-# Brief API contract
+# BLOK API contract
 
-For the front end. Describes `POST /api/brief`, the endpoint that receives the project brief form.
+Part 1 is the public brief form. Part 2 is the private API behind the dashboard and the phone app.
+
+| Part | State on 22 December 2026 |
+|---|---|
+| 1. `POST /api/brief` | Built and tested |
+| 2. Everything else | Agreed shape, NOT built yet. Mock it from this file. |
+
+# Part 1. Brief form
+
+Describes `POST /api/brief`, the endpoint that receives the project brief form.
 
 The form in `src/ui/brief.ts` uses it. The field names below are fixed. Changing one is a breaking change for the form, so talk to the API owner first.
 
@@ -149,3 +158,94 @@ async function sendBrief(payload) {
 ```
 
 Local development: `npm run dev` and `npm run preview` serve `/api/brief` with the real function and an in-memory store (`scripts/brief-dev.mjs`).
+
+# Part 2. Private API (not built yet)
+
+All bodies are JSON. Success is `{ "ok": true, ... }`. Errors are `{ "ok": false, "error": "code", "message": "text" }`, with `fields` on `validation_failed`. Times are ISO 8601 UTC. Ignore keys you do not know: fields may be added, never renamed.
+
+Common errors: `401 unauthorized` (no session, expired or revoked: sign in again), `404 not_found`, `400 validation_failed`, `429 rate_limited` (with `Retry-After`), `503 not_configured` (server settings missing), `503 unavailable` (database down, retry later).
+
+## Sign in
+
+`POST /api/auth/login`
+
+```json
+{ "username": "...", "password": "...", "client": "app", "device": "Nothing Phone (3a) Pro" }
+```
+
+`200`: `{ "ok": true, "token": "opaque string", "expiresAt": "..." }`
+
+Send it as `Authorization: Bearer <token>` on every other call. `client: "app"` tokens last 180 days and renew when used. The dashboard uses `client: "web"`, which sets an HttpOnly cookie and returns no token. Wrong details: `401 bad_credentials`. Ten failures from one network in 15 minutes: `429`.
+
+- `GET /api/auth/session`: `{ ok, user, expiresAt }`
+- `POST /api/auth/logout`: revokes this token
+
+Changing the admin password revokes every session. There is no default login. Missing settings give `503 not_configured`.
+
+## Brief object
+
+```json
+{
+  "id": "brief_mjq3x8k2_a1b2c3d4e5f6",
+  "createdAt": "2026-12-22T12:00:00.000Z",
+  "updatedAt": "2026-12-22T14:10:00.000Z",
+  "readAt": null,
+  "status": "new",
+  "source": "web",
+  "name": "...", "email": "...", "company": "", "phone": "",
+  "projectType": "business", "budget": "1k-2k", "timeline": null,
+  "message": "...", "lang": "en",
+  "notes": [{ "id": "n_1", "at": "...", "text": "..." }],
+  "history": [{ "at": "...", "from": "new", "to": "replied" }],
+  "order": { "price": 1000, "paid": 500, "currency": "USD", "due": "2027-01-20" },
+  "visit": { "source": "google.com", "country": "TR", "device": "mobile" }
+}
+```
+
+`status`: `new`, `replied`, `demo`, `ordered`, `live`, `closed` (did not go ahead). An order is a brief with status `ordered` or `live`, not a separate object. `order` is `null` until set, and its values may be `null`. `visit` may be `null`. `source`: `web`, or for briefs added by hand `whatsapp`, `instagram`, `fiverr`, `email`, `other`. In that case `email` may be empty. Enum values for the form fields are in Part 1.
+
+## Briefs
+
+- `GET /api/briefs`: newest first. Query, all optional: `status` (comma separated), `unread=1`, `since` (ISO time, only briefs created after it), `q` (text search), `limit` (1 to 100, default 50), `cursor`.
+  Returns `{ ok, briefs: [...], nextCursor: "..." or null, counts: { "new": 2, "replied": 1, ... }, unread: 2 }`. `counts` and `unread` cover all briefs, not only this page.
+- `GET /api/briefs/:id`: `{ ok, brief }`. Does not mark it read.
+- `PATCH /api/briefs/:id`: any of `{ "status": "replied", "read": true, "order": { "price": 1000 } }`. `order` keys merge. Returns `{ ok, brief }`.
+- `POST /api/briefs/:id/notes`: `{ "text": "1 to 2000 characters" }`. Returns `{ ok, brief }`.
+- `DELETE /api/briefs/:id/notes/:noteId`: returns `{ ok, brief }`.
+- `POST /api/briefs`: add one by hand. `name`, `source` and `message` required.
+- `DELETE /api/briefs/:id`: permanent.
+
+Polling for new briefs: `GET /api/briefs?since=<createdAt of the newest one seen>&limit=20`. Notify once per `id`.
+
+## Stats
+
+`GET /api/stats?days=7|30|90|365` (default 30). Days are Europe/Istanbul days.
+
+```json
+{
+  "ok": true,
+  "days": 30,
+  "trackingSince": "2026-12-23",
+  "totals": { "visitors": 0, "views": 0, "briefs": 0, "orders": 0, "orderedValue": 0, "medianReplyMinutes": null },
+  "previous": { "visitors": 0, "views": 0, "briefs": 0, "orders": 0, "orderedValue": 0, "medianReplyMinutes": null },
+  "series": [{ "date": "2026-12-22", "visitors": 0, "views": 0, "briefs": 0 }],
+  "sources": [{ "name": "google.com", "visitors": 0, "briefs": 0 }],
+  "pages": [{ "name": "/", "views": 0 }],
+  "countries": [{ "name": "TR", "visitors": 0 }],
+  "devices": [{ "name": "mobile", "visitors": 0 }],
+  "actions": [{ "name": "whatsapp", "visitors": 0 }],
+  "funnel": [{ "step": "visited", "visitors": 0 }, { "step": "saw_brief", "visitors": 0 }, { "step": "started_brief", "visitors": 0 }, { "step": "sent_brief", "visitors": 0 }]
+}
+```
+
+`trackingSince` is `null` while no visit has been recorded. Show "no visits recorded yet" then, not a zero. `visitors` counts each person once per day.
+
+## Push (optional)
+
+Polling needs none of this. It works without any account or key.
+
+- `POST /api/push/devices`: `{ "provider": "fcm", "token": "...", "name": "..." }`. Registering the same token again updates it. Returns `{ ok, id }`. `503 push_not_configured` while the server has no key for that provider: keep polling.
+- `DELETE /api/push/devices/:id`
+- `POST /api/push/test`: sends a test message to every registered device.
+
+When a brief is saved, the server sends one message per device before it answers the form, with a 4 second limit. A failed push never fails the brief. Tokens the provider reports as gone are removed. Data payload: `{ "type": "brief.created", "id": "brief_..." }`. Title and body hold the name, project type and budget, never the email, phone or message. FCM needs a Firebase project that Musa creates.
