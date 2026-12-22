@@ -86,3 +86,40 @@ Local dev serves the real function against an in-memory Redis REST stand-in, so 
 
 Headless Chromium, one at a time, 1280 and 390: every stop, mid-transition frames, letter drag, builder, form
 errors and success over HTTP, Turkish, reduced motion, no WebGL, console errors, frame times on the integrated GPU.
+
+# Round two, after Musa's review
+
+Verdict: "super cool, needs some working on". What he asked for, and the plan for each point.
+
+| Asked | Plan |
+|---|---|
+| All models far better, better corners | Model everything in Blender (`models/*.py`), real bevels with weighted normals, baked ambient occlusion, one mesh per toy. Lot letters get smooth curves and a finer bevel. New studio lighting with soft boxes to reflect |
+| DEWEN's bottles better and much closer | DEWEN's own vessel shapes (thick glass, foot, liquid, ribbed cap, gold collar, printed label), standing in front of the track at the camera, the screen behind them |
+| Buttons rebuild the scene | No fast scroll. The current scene comes apart, the world changes colour around the marble, the target assembles piece by piece in the same frame |
+| Say that these are demo sites | Two full stops of their own with an h2 and giant 3D letters: "Demo sites" at the loop, "Live client work" before Glyphix. The projects become h3 under them |
+| Toys behind the ball more detailed | Each stop gets a real little scene: a page with parts, a rack of six different pages, a floating island coming out of a browser, a shop with goods, a furnished room, a phone with lights, step props, server pucks |
+| Better ball, with variants | A ray-traced glass marble with six designs. A new one each visit, and a click hops it and changes the design in a sweep |
+| More natural track | A marble run: thin rounded channel on turned posts, long S curves, banked turns, gentle slopes, a teardrop loop |
+| Loose toys, magnetic snap, reset on reload | Rigid bodies (cannon-es). A grabbed toy comes loose and tumbles, hits others and stays where it lands. Dragged close to its place it is pulled in and locks |
+| Ball always in frame | The camera solves for the marble as well as the model, at every scroll position. No stop is taller than the screen any more, so nothing scrolls the model away |
+| New form | Four questions, one at a time. Each answer drops a letter of BLOK into its socket, sending rolls the marble in as the full stop |
+
+## Review of that plan, and what changed
+
+- **Physics weight.** Rapier is over 1 MB of wasm. cannon-es is about 35 KB gzipped, enough for boxes, cylinders and
+  spheres. Only the stop in view is simulated, and it sleeps when nothing moves.
+- **Losing toys.** Thrown freely they could end up under the text or off screen for good. Invisible walls keep them in
+  the visible part of the scene beside the text.
+- **Pulling the page away from its own parts.** Parts name what they sit on. Take the support away and they fall too.
+- **Real glass on every bottle.** Transmission draws the scene twice. The bottles use a reflective glass with a
+  fresnel edge over a solid liquid, no second pass. The marble is one opaque ray-traced sphere.
+- **Baked shadows between toys** would stay behind when a toy moves, so occlusion is baked for each toy alone and
+  contact shadows stay live.
+- **Turkish letters.** Lot has no İ, Ş, Ü or Ç, so the 3D words are DEMO in both languages, LIVE in English and CANLI
+  in Turkish. The headings are normal text.
+- **A one-question form can hide mistakes.** Each step checks itself, going back keeps answers, the whole form shows as
+  one page without JavaScript or 3D, and the same six fields reach the API unchanged.
+- **Load size.** Models are compressed and fetched after the first frame, in the order the stops come. Target under
+  1.5 MB for all of them.
+- **Speed.** Physically based materials cost more per pixel. Merging each toy into one mesh cuts draw calls to pay for
+  it, and frame times are measured on the integrated GPU before anything is called done.
