@@ -16,7 +16,8 @@ let lenis: Lenis | null = null
 let ranges: StopRange[] = []
 
 const build = setupBuilder(content, (parts) => world?.setParts(parts))
-const brief = setupBrief(content, (done) => { world?.finish(done); if (done) { const y = document.getElementById('brief')!.getBoundingClientRect().top + scrollY; if (lenis) lenis.scrollTo(y); else scrollTo({ top: y, behavior: 'smooth' }) } })
+let answers = 0
+const brief = setupBrief(content, (n) => { answers = n; world?.answered(n) }, (done) => { world?.finish(done); if (done) { const y = document.getElementById('brief')!.getBoundingClientRect().top + scrollY; if (lenis) lenis.scrollTo(y); else scrollTo({ top: y, behavior: 'smooth' }) } })
 document.querySelector('#use-layout')?.addEventListener('click', () => brief.prefill(build.tier(), build.names()))
 
 /* ---------- where each stop starts and ends ---------- */
@@ -52,9 +53,9 @@ function onScroll() {
 }
 
 /* ---------- header follows the stop ---------- */
-const DARK = new Set(['hero', 'brief', 'w-dewen', 'w-glyphix'])
+const DARK = new Set(['hero', 'brief', 'clients', 'w-dewen', 'w-glyphix'])
 const links = [...document.querySelectorAll<HTMLAnchorElement>('.nav a[href^="#"]')]
-const groupOf = (id: string) => (id.startsWith('s-') ? 'services' : id.startsWith('w-') ? 'work' : id === 'care' ? 'build' : id)
+const groupOf = (id: string) => (id.startsWith('s-') ? 'services' : id.startsWith('w-') || id === 'demos' || id === 'clients' ? 'work' : id === 'care' ? 'build' : id)
 const steps = [...document.querySelectorAll<HTMLElement>('[data-step]')]
 function setHeader(id: string) {
   root.style.setProperty('--head', DARK.has(id) ? 'var(--ivory)' : 'var(--ink)')
@@ -79,18 +80,31 @@ function openMenu(open: boolean) {
 menu.addEventListener('click', () => openMenu(menu.getAttribute('aria-expanded') !== 'true'))
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && root.classList.contains('menu-open')) { openMenu(false); menu.focus() } })
 
-document.addEventListener('click', (e) => {
+/* A link to another part of the page does not scroll there. The scene comes apart and the next one is built in its place. */
+let going = false
+document.addEventListener('click', async (e) => {
   const a = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]')
   const el = a && document.getElementById(a.hash.slice(1))
   if (!a || !el) return
   e.preventDefault()
   openMenu(false)
+  if (going) return
   history.replaceState(null, '', a.hash)
-  const y = el.getBoundingClientRect().top + scrollY + 1
-  const far = Math.abs(y - scrollY) / vh
-  if (lenis) lenis.scrollTo(y, { duration: Math.min(3.2, 0.9 + far * 0.16), easing: (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2) })
-  else scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' })
-  const h = el.querySelector<HTMLElement>('h1, h2')
+  const target = (el.dataset.stop ? el : el.querySelector<HTMLElement>('[data-stop]')) ?? el, id = target.dataset.stop
+  const place = () => Math.ceil(target.getBoundingClientRect().top + scrollY)
+  if (world && id && id !== world.here()) {
+    going = true
+    lenis?.stop(); root.classList.add('jumping')
+    await world.travel(id, () => {
+      // from here the page is where the link leads. The words come in once most of the scene stands
+      if (lenis) lenis.scrollTo(place(), { immediate: true, force: true }); else scrollTo(0, place())
+      onScroll()
+      setTimeout(() => { root.classList.add('landing'); root.classList.remove('jumping') }, 380)
+    })
+    lenis?.start(); going = false; root.classList.remove('landing')
+  } else if (lenis) lenis.scrollTo(place(), { duration: 0.8 })
+  else scrollTo({ top: place(), behavior: reduced ? 'auto' : 'smooth' })
+  const h = target.querySelector<HTMLElement>('h1, h2, h3')
   if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); h.style.outline = 'none' }
 })
 
@@ -113,8 +127,9 @@ async function start() {
   // let the page paint before the 3D code arrives
   await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 60)))
   const [{ createWorld }, { default: LenisClass }] = await Promise.all([import('./world/world'), import('lenis')])
-  world = createWorld(document.getElementById('world')!, document.getElementById('flat')!, reduced)
+  world = await createWorld(document.getElementById('world')!, document.getElementById('flat')!, content.lang)
   world.setParts(build.parts())
+  brief.stepped(); world.answered(answers)
   world.onOrder((p) => build.setOrder(p))
   world.onStop(onStop)
   world.onOpen((id) => window.open(WORK_URLS[id as WorkId], '_blank', 'noopener'))
@@ -130,6 +145,6 @@ async function start() {
 
 addEventListener('scroll', onScroll, { passive: true })
 addEventListener('resize', measure)
-if (canDraw()) start().catch((e) => { console.error(e); root.classList.remove('has-world'); withoutWorld() })
+if (canDraw()) start().catch((e) => { console.error(e); root.classList.remove('has-world'); world = null; withoutWorld() })
 else withoutWorld()
 if (import.meta.env.DEV) (window as unknown as { __w: () => World | null }).__w = () => world

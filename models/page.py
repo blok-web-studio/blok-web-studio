@@ -19,11 +19,11 @@ bpy.data.objects.remove(fr[0])
 px = .86
 o += [panel(1.66, 1.62, .1, IVORY, .2, .035, at=(px, -.36, hz), rough=.5), panel(1.5, 1.46, .05, '#8fd6e8', .15, .02, at=(px, -.415, hz), rough=.5)]
 def hill(c, y, h0, amp, ph):
-    n = 28; w = 1.5; top = [(-w / 2 + w * i / n, h0 + amp * math.sin(ph + i / n * 5.2)) for i in range(n + 1)]
+    n = 22; w = 1.4; top = [(-w / 2 + w * i / n, h0 + amp * math.sin(ph + i / n * 5.2)) for i in range(n + 1)]
     return extr([(-w / 2, -.7), *[(x, min(.6, z)) for x, z in top][:0], (w / 2, -.7), *reversed(top)], .07, c, r=.015, at=(px, y, hz), seg=2, rough=.5)
-o += [hill('#4aa583', -.455, -.05, .16, .4), hill(GREEN, -.505, -.28, .11, 2.4), hill('#d9c48e', -.55, -.5, .05, 4.2)]
+o += [hill('#4aa583', -.45, -.05, .16, .4), hill(GREEN, -.505, -.28, .11, 2.4), hill('#d9c48e', -.55, -.5, .05, 4.2)]
 for x, s in ((-.42, 1), (-.22, .72), (.5, .85)):
-    o += [cyl(.025 * s, .16 * s, WOOD, .005, at=(px + x, -.6, hz - .5), seg=12), lathe(rounded([(0, 0), (.13 * s, 0), (0, .36 * s)], .02, 3), '#2f7d5b', seg=20, at=(px + x, -.6, hz - .37))]
+    o += [cyl(.025 * s, .16 * s, WOOD, .005, at=(px + x * .9, -.6, hz - .5), seg=12), lathe(rounded([(0, 0), (.13 * s, 0), (0, .36 * s)], .02, 3), '#2f7d5b', seg=20, at=(px + x * .9, -.6, hz - .37))]
 part('hero', o)
 part('sun', [ball(.25, AMBER, at=(px + .34, -.52, hz + .4), rough=.22)])
 part('headline', [box(1.3, .16, .2, IVORY, .06, at=(-.98, -.4, hz + .42), rough=.35), box(1.02, .16, .2, IVORY, .06, at=(-1.12, -.4, hz + .12), rough=.35), box(.62, .1, .1, '#f3a9ae', .04, at=(-1.32, -.37, hz - .12))])

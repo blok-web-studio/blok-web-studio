@@ -43,8 +43,9 @@ def bevel(bm, r, seg=4, angle=30):
     e = [x for x in bm.edges if len(x.link_faces) == 2 and x.calc_face_angle(0) > math.radians(angle)]
     bmesh.ops.bevel(bm, geom=e, offset=r, segments=seg, profile=.5, affect='EDGES', clamp_overlap=True)
 
-def box(w, d, h, c, r=.05, at=(0, 0, 0), seg=4, **k):
+def box(w, d, h, c, r=.05, at=(0, 0, 0), seg=0, **k):
     """Box standing on `at` (bottom centre)."""
+    seg = seg or (2 if min(w, d, h) < .2 else 4)
     bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1)
     bmesh.ops.scale(bm, vec=(w, d, h), verts=bm.verts)
     bevel(bm, min(r, w * .49, d * .49, h * .49), seg)
@@ -55,7 +56,7 @@ def panel(w, h, t, c, corner=.12, r=.04, at=(0, 0, 0), seg=3, **k):
     """Upright rounded card in the xz plane, front at -y. `at` is its centre."""
     pts = rrect(w, h, corner); return extr(pts, t, c, r=r, at=at, seg=seg, **k)
 
-def rrect(w, h, r, n=7):
+def rrect(w, h, r, n=6):
     r = min(r, w * .499, h * .499); out = []
     for cx, cy, a0 in ((w / 2 - r, h / 2 - r, 0), (-w / 2 + r, h / 2 - r, 90), (-w / 2 + r, -h / 2 + r, 180), (w / 2 - r, -h / 2 + r, 270)):
         for i in range(n + 1):
@@ -99,15 +100,16 @@ def rounded(prof, r=.05, n=5):
             u = i / n; v = A * (1 - u) ** 2 + Q * 2 * u * (1 - u) + B * u * u; out.append((v.x, v.y))
     return out + [prof[-1]]
 
-def cyl(r, h, c, b=.05, at=(0, 0, 0), seg=48, r2=None, **k):
-    r2 = r if r2 is None else r2
+def cyl(r, h, c, b=.05, at=(0, 0, 0), seg=0, r2=None, **k):
+    r2 = r if r2 is None else r2; seg = seg or max(12, min(56, int(18 + r * 40)))
     return lathe(rounded([(0, 0), (r, 0), (r2, h), (0, h)], b, 4), c, seg=seg, at=at, **k)
 
-def coin(r, t, c, b=.04, at=(0, 0, 0), seg=48, **k):
+def coin(r, t, c, b=.04, at=(0, 0, 0), seg=0, **k):
     """Disc facing the viewer, centred on `at`."""
     o = cyl(r, t, c, b, seg=seg, **k); o.data.transform(Matrix.Translation(Vector(at)) @ Matrix.Rotation(math.radians(90), 4, 'X') @ Matrix.Translation((0, 0, -t / 2))); return o
 
-def ball(r, c, at=(0, 0, 0), scale=(1, 1, 1), seg=40, **k):
+def ball(r, c, at=(0, 0, 0), scale=(1, 1, 1), seg=0, **k):
+    seg = seg or max(14, min(40, int(20 + r * 34)) // 2 * 2)
     bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=seg * 5 // 8, radius=r); return finish(bm, c, at=at, scale=scale, smooth=80, **k)
 
 def soft(w, d, h, c, e=.42, at=(0, 0, 0), n=36, wrinkle=0., **k):
@@ -153,6 +155,12 @@ def move(o, at=(0, 0, 0), rot=(0, 0, 0), s=1.):
     for q in (o if isinstance(o, (list, tuple)) else [o]): q.data.transform(Matrix.LocRotScale(Vector(at), Euler([math.radians(a) for a in rot]), Vector((s, s, s))))
     return o
 
+def leaf(w, h, tip=.62, n=9):
+    """Outline of a leaf standing on the origin, widest at `tip` of its height."""
+    f = lambda t: w / 2 * math.sin(math.pi * t ** (math.log(.5) / math.log(tip))) ** .85
+    r = [(f(i / n), h * i / n) for i in range(1, n)]
+    return [(.012, 0), *r, (0, h), *[(-x, z) for x, z in reversed(r)], (-.012, 0)]
+
 PARTS = []
 def part(name, objs, at=(0, 0, 0), rot=(0, 0, 0), origin='bottom'):
     """Join pieces into one toy. Its origin is the centre of its own bounds, so it tumbles naturally."""
@@ -172,7 +180,7 @@ def part(name, objs, at=(0, 0, 0), rot=(0, 0, 0), origin='bottom'):
 
 def tris(): return sum(len(p.vertices) - 2 for o in PARTS for p in o.data.polygons)
 
-def export(name, size=1024, samples=24, dist=.7):
+def export(name, size=1024, samples=40, dist=.7):
     out = os.path.join(HERE, '..', 'public', 'models'); sc = bpy.context.scene
     bpy.ops.object.select_all(action='DESELECT')
     seen, uniq = set(), []

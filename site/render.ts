@@ -32,8 +32,6 @@ const still = (name: string) => `<img class="still" data-src="/stills/${name}.we
 export function renderBody(c: Content) {
   const nav = (['services', 'work', 'process', 'build'] as const).map((k) => `<a href="#${k}">${esc(c.nav[k])}</a>`).join('')
   const b = c.brief
-  const options = (vals: readonly string[], names: Record<string, string>) =>
-    `<option value="">${esc(b.choose)}</option>` + vals.map((v) => `<option value="${v}">${esc(names[v])}</option>`).join('')
   const tier = tierFor(START_PARTS)
 
   return `
@@ -52,9 +50,10 @@ ${stop('hero', 'hero', `<div class="copy"><h1>${esc(c.hero.title)}</h1><p>${esc(
 ${c.services.map((s) => stop('s-' + s.tier, 's-' + s.tier, `<div class="copy"><h2>${esc(s.name)}</h2><p>${esc(s.text)}</p><p class="price">${esc(c.from(PRICES.tiers[s.tier as Tier]))}</p></div>${still('s-' + s.tier)}`)).join('\n')}
 </div>
 <div id="work">
-${c.work.map((w) => stop('w-' + w.id, 'w-' + w.id, `<div class="copy"><h2>${esc(w.name)}</h2><p>${esc(w.text)}</p><p class="kind">${esc(w.kind)}</p>
-  <div class="row"><a class="btn" href="${WORK_URLS[w.id as WorkId]}" target="_blank" rel="noopener">${esc(w.open)}</a>
-  <div class="shots" role="group" aria-label="${esc(c.screenLabel(w.name))}"><button type="button" data-shot="-1" data-work="${w.id}" aria-label="${esc(c.prevShot)}">${chev('left')}</button><button type="button" data-shot="1" data-work="${w.id}" aria-label="${esc(c.nextShot)}">${chev('right')}</button></div></div></div>${still('w-' + w.id)}`)).join('\n')}
+${sign(c, 'demos')}
+${c.work.slice(0, 2).map((w) => project(c, w)).join('\n')}
+${sign(c, 'clients')}
+${c.work.slice(2).map((w) => project(c, w)).join('\n')}
 </div>
 ${stop('process', 'process', `<div class="copy"><h2>${esc(c.process.title)}</h2><ol class="steps">${c.process.steps.map((s, i) => `<li data-step="${i}"><h3>${esc(s.name)}</h3><p>${esc(s.text)}</p></li>`).join('')}</ol></div>${still('process')}`, 'process')}
 ${stop('build', 'build', `<div class="copy"><h2>${esc(c.build.title)}</h2><p><span class="how-mouse">${esc(c.build.text)}</span><span class="how-touch">${esc(c.build.textTouch)}</span><span class="how-flat">${esc(c.build.textFlat)}</span></p>
@@ -67,14 +66,22 @@ ${stop('care', 'care', `<div class="copy"><h2>${esc(c.care.title)}</h2><p>${esc(
   <p class="small">${esc(c.care.hourly)}</p></div>${still('care')}`, 'care-stop')}
 ${stop('brief', 'brief', `<div class="copy"><h2>${esc(b.title)}</h2><p>${esc(b.text)}</p>
   <form id="brief-form" novalidate method="post" action="/api/brief">
-    ${field('name', b.name, '<input id="f-name" name="name" autocomplete="name" maxlength="100" required>')}
-    ${field('email', b.email, '<input id="f-email" name="email" type="email" autocomplete="email" maxlength="254" required>')}
-    ${field('company', b.company, '<input id="f-company" name="company" autocomplete="organization" maxlength="120">', b.optional)}
-    ${field('projectType', b.type, `<select id="f-projectType" name="projectType" required>${options(PROJECT_TYPES, b.types)}</select>`)}
-    ${field('budget', b.budget, `<select id="f-budget" name="budget" required>${options(BUDGETS, b.budgets)}</select>`)}
-    ${field('message', b.message, '<textarea id="f-message" name="message" rows="5" maxlength="2000" required></textarea>', '', 'wide')}
+    <fieldset class="q" data-q="projectType" aria-describedby="e-projectType"><legend>${esc(b.type)}</legend>
+      <div class="tiles">${PROJECT_TYPES.map((v) => `<label class="tile"><input type="radio" name="projectType" value="${v}" required><span><img src="/tiles/${v}.webp" alt="" width="340" height="240" loading="lazy" decoding="async"><b>${esc(b.types[v])}</b></span></label>`).join('')}</div>
+      <p class="err" id="e-projectType"></p></fieldset>
+    <fieldset class="q" data-q="budget" aria-describedby="e-budget"><legend>${esc(b.budget)}</legend>
+      <div class="run">${BUDGETS.map((v) => `<label class="stopper${v === 'not-sure' ? ' unsure' : ''}"><input type="radio" name="budget" value="${v}" required><span>${esc(b.budgets[v])}</span></label>`).join('')}<i class="bead" aria-hidden="true"></i></div>
+      <p class="err" id="e-budget"></p></fieldset>
+    <div class="q" data-q="message"><label class="ask" for="f-message">${esc(b.message)}</label>
+      <textarea id="f-message" name="message" rows="7" maxlength="2000" required aria-describedby="e-message"></textarea><p class="err" id="e-message"></p></div>
+    <fieldset class="q" data-q="who"><legend>${esc(b.who)}</legend>
+      ${line('name', b.name, 'autocomplete="name" maxlength="100" required')}
+      ${line('company', b.company, 'autocomplete="organization" maxlength="120"', b.optional)}
+      ${line('email', b.email, 'type="email" inputmode="email" autocomplete="email" maxlength="254" required')}</fieldset>
     <div class="trap" aria-hidden="true"><label for="f-website">Website</label><input id="f-website" name="website" tabindex="-1" autocomplete="off"></div>
-    <div class="send wide"><button class="btn" type="submit">${esc(b.send)}</button><p class="form-note" role="alert"></p></div>
+    <div class="send"><button class="btn quiet q-back" type="button" hidden>${esc(b.back)}</button><button class="btn q-go" type="submit">${esc(b.send)}</button>
+      <div class="marks" hidden>${[b.type, b.budget, b.message, b.who].map((q, i) => `<button type="button" data-go="${i}" aria-label="${esc(b.question(i + 1, q))}">${wordmark('mark', ['BLOK'[i]])}</button>`).join('')}</div></div>
+    <p class="form-note" role="alert"></p>
   </form>
   <div class="done" hidden tabindex="-1"><h3>${esc(b.doneTitle)}</h3><p></p><button type="button" class="btn quiet">${esc(b.again)}</button></div>
   <div class="direct"><h3>${esc(b.direct)}</h3><ul><li><a href="mailto:${LINKS.email}">${LINKS.email}</a></li><li><a href="${LINKS.whatsapp}" target="_blank" rel="noopener">WhatsApp ${LINKS.whatsappLabel}</a></li><li><a href="${LINKS.instagram}" target="_blank" rel="noopener">Instagram</a></li><li><a href="${LINKS.fiverr}" target="_blank" rel="noopener">Fiverr</a></li></ul></div>
@@ -83,9 +90,18 @@ ${stop('brief', 'brief', `<div class="copy"><h2>${esc(b.title)}</h2><p>${esc(b.t
 <footer class="foot"><p>${esc(c.footer.place)}</p><a href="/privacy.html">${esc(c.footer.privacy)}</a></footer>`
 }
 
-function field(name: string, label: string, control: string, hint = '', cls = '') {
-  const c = control.replace(/ (id="f-)/, ` aria-describedby="e-${name}" $1`)
-  return `<div class="field ${cls}" data-field="${name}"><label for="f-${name}">${esc(label)}${hint ? ` <span>${esc(hint)}</span>` : ''}</label>${c}<p class="err" id="e-${name}"></p></div>`
+/** One line of the last question, read as a sentence: words, then the gap to fill. */
+function line(name: string, label: string, attrs: string, hint = '') {
+  return `<div class="line"><label for="f-${name}">${esc(label)}</label><input id="f-${name}" name="${name}" ${attrs} aria-describedby="e-${name}"${hint ? ` placeholder="${esc(hint)}"` : ''}><p class="err" id="e-${name}"></p></div>`
+}
+/** Opens a part of the work: which sites are demos, and which one is a client's. */
+function sign(c: Content, id: 'demos' | 'clients') {
+  return stop(id, id, `<div class="copy"><h2>${esc(c.sections[id].title)}</h2><p>${esc(c.sections[id].text)}</p></div>${still(id)}`, 'sign')
+}
+function project(c: Content, w: Content['work'][number]) {
+  return stop('w-' + w.id, 'w-' + w.id, `<div class="copy"><h3>${esc(w.name)}</h3><p>${esc(w.text)}</p><p class="kind">${esc(w.kind)}</p>
+  <div class="row"><a class="btn" href="${WORK_URLS[w.id as WorkId]}" target="_blank" rel="noopener">${esc(w.open)}</a>
+  <div class="shots" role="group" aria-label="${esc(c.screenLabel(w.name))}"><button type="button" data-shot="-1" data-work="${w.id}" aria-label="${esc(c.prevShot)}">${chev('left')}</button><button type="button" data-shot="1" data-work="${w.id}" aria-label="${esc(c.nextShot)}">${chev('right')}</button></div></div></div>${still('w-' + w.id)}`)
 }
 function chev(dir: 'left' | 'right') {
   return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${dir === 'left' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg>`
@@ -115,5 +131,6 @@ export function renderHead(c: Content) {
 <meta property="og:description" content="${esc(c.description)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/og-image.png">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="${c.lang === 'tr' ? 'tr_TR' : 'en_US'}">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`
+<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
+<script defer src="/visits.js"></script>`
 }

@@ -33,7 +33,7 @@ export const WORK_URLS = {
 }
 export type WorkId = keyof typeof WORK_URLS
 
-/** Values accepted by POST /api/brief. Keep in step with api/_brief-core.js. */
+/** Values accepted by POST /api/brief. Keep in step with server/brief-form.js (api/_brief-core.js before the backend branch is merged). */
 export const PROJECT_TYPES = ['one-page', 'business', 'interactive', 'custom', 'redesign', 'other'] as const
 export const BUDGETS = ['under-500', '500-1k', '1k-2k', '2k-5k', '5k+', 'not-sure'] as const
 export const TIER_TO_TYPE: Record<Tier, (typeof PROJECT_TYPES)[number]> = {

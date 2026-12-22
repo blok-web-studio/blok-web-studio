@@ -123,3 +123,16 @@ Verdict: "super cool, needs some working on". What he asked for, and the plan fo
   1.5 MB for all of them.
 - **Speed.** Physically based materials cost more per pixel. Merging each toy into one mesh cuts draw calls to pay for
   it, and frame times are measured on the integrated GPU before anything is called done.
+
+## What was built, and how it differs from the plan
+
+- Models are simplified and Draco-compressed: 1.8 MB for all of them with their shading maps, a little over the
+  target. They load after the first frame, one stop at a time. The page is usable after about 500 KB.
+- The decoder is bundled by Vite from three itself, so there is no copy of it in `public/`.
+- The lamp in the Wrenfield room shines from one light that is always in the scene. A light that joins or leaves
+  makes every material compile again, which froze scrolling for about 250 ms.
+- Knocks depend on weight. A bag thrown at the shelf does not take the whole shop down, throwing the shelf does.
+- In the builder a carried row passes through the others while they make room, and it is pulled in from further away.
+- The marble's design is remembered in the browser (`blok-marble`, one number) so the next visit shows another one.
+- `?stats` in the address exposes frame facts as `window.__blok`, `?ball=0` to `?ball=5` picks a marble in development.
+- Rebuild a model with `models/build.sh <name>`, look at it in `models/view.html`.

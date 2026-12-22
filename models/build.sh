@@ -1,5 +1,11 @@
-# build.sh name... : build models, a few at a time
+# build.sh name... : model, bake, compress. Three at a time.
+# Needs BLENDER and GLTF (the gltf-transform command) when they are not on the PATH.
 cd "$(dirname "$0")/.."
-export RAW="${RAW:-/tmp/blok-models}" THREADS=4; mkdir -p "$RAW"
-B="${BLENDER:-blender}"
-printf '%s\n' "$@" | xargs -P 3 -I{} sh -c "nice -n 10 $B -b --factory-startup --python-exit-code 1 -P models/{}.py > \$RAW/{}.log 2>&1; grep -E 'BUILT|Error|error:|line [0-9]+' \$RAW/{}.log | grep -v 'site-packages' | tail -5"
+export RAW="${RAW:-/tmp/blok-models}" THREADS=4 B="${BLENDER:-blender}" G="${GLTF:-gltf-transform}"
+mkdir -p "$RAW" public/models
+printf '%s\n' "$@" | xargs -P 3 -I{} sh -c '
+  nice -n 10 "$B" -b --factory-startup --python-exit-code 1 -P models/{}.py > "$RAW/{}.log" 2>&1 || { echo "FAILED {}"; grep -E "Error|line [0-9]+" "$RAW/{}.log" | tail -6; exit 0; }
+  "$G" weld "$RAW/{}.glb" "$RAW/{}-w.glb" > /dev/null && "$G" simplify "$RAW/{}-w.glb" "$RAW/{}-s.glb" --ratio 0.35 --error 0.0006 > /dev/null
+  "$G" draco "$RAW/{}-s.glb" public/models/{}.glb --quantize-position 13 --quantize-normal 10 --quantize-color 8 --quantize-texcoord 11 > /dev/null
+  magick "$RAW/{}-ao.png" -colorspace Gray -blur 0x1.1 -level 0,92% -quality 74 public/models/{}.webp
+  grep BUILT "$RAW/{}.log"; ls -l public/models/{}.* | awk "{print \$5, \$9}"'

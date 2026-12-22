@@ -1,203 +1,157 @@
 /* What stands at each stop. */
 import * as THREE from 'three'
-import { C, Toy, ball, box, clamp01, coin, disc, frame, glassPaint, glyph, glyphBox, lathe, lerp, paint, settle, smooth, station, type Station } from './kit'
-import { R } from './track'
+import { C, box, clamp01, smooth, station, type Station, type Tick } from './kit'
+import { glass, plastic, toyMaterial } from './look'
+import { loadModel, type Model } from './models'
 import { GLYPHS } from './glyphs'
+import { R } from './track'
+import { Toy, type ToyOptions } from './toys'
 
-export const SIZE = 3
-export const DEPTH = 1.15
-export const PLINTH = 5.6
+export const SIZE = 3, DEPTH = 1.15, PLINTH = 5.6, STEP_GAP = 6.1
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 
-/* ---------- the wordmark ---------- */
+/** Stands one model part in the stop as a toy, at the place it has in the model unless told otherwise. */
+function put(st: Station, m: Model, name: string, o: ToyOptions & { at?: [number, number, number]; yaw?: number; s?: number; mat?: THREE.Material } = {}) {
+  const obj = m.parts.get(name)!.clone()
+  if (o.mat) obj.material = o.mat
+  if (o.s) obj.scale.multiplyScalar(o.s)
+  obj.geometry.computeBoundingBox()
+  if (o.yaw !== undefined) obj.rotation.set(0, o.yaw, 0)
+  // `at` is where its underside stands
+  if (o.at) { obj.position.set(0, 0, 0); obj.updateMatrixWorld(true); obj.position.set(o.at[0], o.at[1] - new THREE.Box3().setFromObject(obj, true).min.y, o.at[2]) }
+  return add(st, obj, o)
+}
+function add(st: Station, obj: THREE.Object3D, o: ToyOptions = {}) {
+  st.group.add(obj)
+  const t = new Toy(obj, { tap: (q) => q.hop(q.on || q.bob ? 5 : 4.6, 'y'), ...o })
+  st.toys.push(t)
+  return t
+}
+/** Several parts that move as one, turning about their shared middle. */
+function bundle(parts: THREE.Object3D[], at: [number, number, number], yaw = 0, s = 1) {
+  const g = new THREE.Group(), b = new THREE.Box3()
+  for (const p of parts) { p.updateMatrixWorld(true); b.expandByObject(p) }
+  const c = b.getCenter(V(0, 0, 0))
+  for (const p of parts) { p.position.sub(c); g.add(p) }
+  g.position.set(at[0], at[1] + (c.y - b.min.y) * s, at[2]); g.rotation.y = yaw; g.scale.setScalar(s)
+  return g
+}
+const pop = (t: Toy) => { t.vel.z = 7; t.rvel.z = (Math.random() - 0.5) * 3 }
+const spread = <T,>(a: T[], from = 0.1, to = 1) => a.map((v, i) => [v, from + ((to - from) * i) / Math.max(1, a.length - 1)] as [T, number])
 
-export interface Mark extends Station { box: { x0: number; x1: number; y0: number; y1: number }; letters: Toy[]; setStacked: (s: boolean) => void }
+/* ---------- words in solid letters ---------- */
+
+export interface Mark extends Station { box: { x0: number; x1: number; y0: number; y1: number }; letters: Toy[]; setStacked: (s: boolean) => void; fill?: (n: number) => void }
+const glyphMid = (c: string) => { const b = GLYPHS[c].b; return [((b[0] + b[2]) / 2) * SIZE, ((b[1] + b[3]) / 2) * SIZE] }
+
+/** Letters with a hole or a missing corner are several boxes, so nothing rests on thin air. Shares of the half size. */
+const HULLS: Record<string, [number, number, number, number][]> = {
+  L: [[-0.36, 0, 0.64, 1], [0, -0.6, 1, 0.4]],
+  O: [[0, 0, 0.99, 0.36], [0, 0, 0.36, 0.99], [0, 0, 0.73, 0.73]],
+  D: [[-0.3, 0, 0.7, 0.98], [0.05, 0, 0.94, 0.6]], B: [[-0.1, 0, 0.88, 0.98], [0, 0, 0.98, 0.5]],
+  V: [[0, 0.6, 0.96, 0.38], [0, 0, 0.55, 0.4], [0, -0.7, 0.24, 0.29]],
+}
+const hull = (ch: string, t: Toy) => { if (HULLS[ch]) t.boxes = HULLS[ch].map(([x, y, w, h]) => [t.mid.x + x * t.half.x, t.mid.y + y * t.half.y, t.mid.z, w * t.half.x, h * t.half.y, t.half.z * 0.96]); return t }
 
 /** BLOK, placed so the full stop's seat is at the group's origin. */
-export function wordmark(id: string, x: number, y: number, paints: THREE.Material): Mark {
-  const st = station(id, x) as Mark
-  st.group.position.y = y
-  const dot = GLYPHS['.'], dotC = ((dot.b[0] + dot.b[2]) / 2) * SIZE
-  st.letters = ['B', 'L', 'O', 'K'].map((ch) => {
-    const t = new Toy(glyph(ch, SIZE, DEPTH, paints))
-    const [x1, , x2] = glyphBox(ch, SIZE)
-    t.half = (x2 - x1) / 2; t.pivot = SIZE / 2
-    t.onTap = () => t.hop(6.5, ch === 'L' ? 'z' : ch === 'B' ? 'x' : 'y')
-    st.group.add(t.obj); st.toys.push(t)
-    return t
-  })
-  const plank = box(5.6, 0.16, DEPTH + 0.1, paint('#9c1522'), 0.05)
-  st.group.add(plank)
-  st.box = { x0: 0, x1: R, y0: 0, y1: SIZE }
-  st.setStacked = (stacked) => {
-    const w = (c: string) => GLYPHS[c].w * SIZE
-    const mid = (c: string) => { const b = glyphBox(c, SIZE); return (b[0] + b[2]) / 2 }
-    const start = stacked ? -(w('O') + w('K') + dotC) : -(w('B') + w('L') + w('O') + w('K') + dotC)
-    const rowY = SIZE + 0.22
-    const px: [number, number][] = stacked
-      ? [[start + mid('B'), rowY], [start + w('B') + mid('L'), rowY], [start + mid('O'), 0], [start + w('O') + mid('K'), 0]]
-      : [[start + mid('B'), 0], [start + w('B') + mid('L'), 0], [start + w('B') + w('L') + mid('O'), 0], [start + w('B') + w('L') + w('O') + mid('K'), 0]]
-    st.letters.forEach((t, i) => { t.home.set(px[i][0], px[i][1], 0); t.update(0) })
-    plank.visible = stacked
-    plank.position.set(start + 2.95, SIZE + 0.1, 0)
-    st.box = { x0: start, x1: R, y0: 0, y1: stacked ? rowY + SIZE : SIZE }
-  }
-  st.setStacked(false)
-  st.update = () => {
-    // letters shove their neighbours along the row instead of passing through them
-    let pushed = false
-    for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) {
-      const a = st.letters[i], b = st.letters[j]
-      if (Math.abs(a.home.y - b.home.y) > 1 || Math.abs(a.off.y - b.off.y) > SIZE * 0.85 || Math.abs(a.off.z - b.off.z) > DEPTH) continue
-      const gap = b.home.x + b.off.x - a.home.x - a.off.x, over = a.half + b.half + 0.02 - gap
-      if (over <= 0) continue
-      const ka = a.held ? 0 : b.held ? 1 : 0.5
-      a.off.x -= over * ka; b.off.x += over * (1 - ka)
-      if (!a.held) a.vel.x = Math.min(a.vel.x, b.vel.x); if (!b.held) b.vel.x = Math.max(b.vel.x, a.vel.x)
-      pushed = true
-    }
-    if (pushed) for (const t of st.letters) t.place()
-    return false
-  }
-  return st
-}
-
-/* ---------- services: pages that stand up ---------- */
-
-const white = () => paint(C.white, 0.5)
-
-interface Relief { o: THREE.Object3D; z: number; d: number }
-/** A web page as a thick card with its sections in relief. Hinged at the bottom edge. */
-function page(w: number, h: number, accent: string) {
-  const g = new THREE.Group(), rel: Relief[] = []
-  const slab = box(w, h, 0.24, white(), 0.09); slab.position.y = h / 2
-  g.add(slab)
-  const add = (o: THREE.Object3D, x: number, y: number, depth = 0.2) => { o.position.set(x, y, 0); g.add(o); rel.push({ o, z: 0.12 + depth / 2, d: rel.length * 0.07 }); return o }
-  const top = h - 0.36
-  add(coin(0.11, 0.14, paint(accent)), -w / 2 + 0.34, top, 0.14)
-  for (let i = 0; i < 3; i++) add(box(0.34, 0.1, 0.12, paint(C.ink), 0.05), w / 2 - 0.4 - i * 0.46, top, 0.12)
-  return { g, rel, add, slab }
-}
-const rise = (rel: Relief[], k: number) => { for (const r of rel) r.o.position.z = lerp(-0.02, r.z, settle(clamp01(k * 1.7 - r.d))) }
-const stand = (p: number, delay = 0) => settle(clamp01((p + 0.42 - delay) / 0.5))
-
-export function onePage(x: number): Station {
-  const st = station('s-page', x)
-  const w = 3.9, { g, rel, add } = page(w, 6, C.red)
-  const hero = add(box(w - 0.5, 1.75, 0.34, paint(C.red), 0.08), 0, 4.45, 0.34)
-  const o = coin(0.62, 0.5, paint(C.ivory)); o.position.set(0.85, 0, 0.25); hero.add(o)
-  const h1 = box(1.25, 0.2, 0.16, paint(C.ivory), 0.06); h1.position.set(-0.85, 0.32, 0.2); hero.add(h1)
-  const h2 = box(0.9, 0.2, 0.16, paint(C.ivory), 0.06); h2.position.set(-1.02, 0.02, 0.2); hero.add(h2)
-  const bt = box(0.7, 0.28, 0.2, paint(C.ink), 0.13); bt.position.set(-1.12, -0.42, 0.22); hero.add(bt)
-  add(box(1.55, 1.05, 0.26, paint(C.cyan), 0.07), -0.92, 2.8, 0.26)
-  add(box(1.55, 1.05, 0.26, paint(C.green), 0.07), 0.92, 2.8, 0.26)
-  for (let i = 0; i < 3; i++) add(box([3, 2.6, 1.8][i], 0.13, 0.1, paint('#cfc8be'), 0.05), -1.7 + [3, 2.6, 1.8][i] / 2, 1.95 - i * 0.26, 0.1)
-  add(box(w - 0.5, 0.62, 0.2, paint(C.ink), 0.07), 0, 0.72, 0.2)
-  st.group.add(g)
-  const toy = new Toy(o, o.position.clone(), o.rotation.clone(), 1, true); toy.onTap = () => { toy.vel.z = 9; toy.rot.y -= Math.PI * 2 }
-  const toy2 = new Toy(bt, bt.position.clone(), bt.rotation.clone(), 1, true); toy2.onTap = () => { toy2.vel.z = 6 }
-  st.toys.push(toy, toy2)
-  st.update = ({ p }) => { g.rotation.x = -Math.PI / 2 * 0.985 * (1 - stand(p)); rise(rel, clamp01((p + 0.15) / 0.7)); return false }
-  return st
-}
-
-export function businessSite(x: number): Station {
-  const st = station('s-business', x)
-  const accents = [C.red, C.cyan, C.green, C.ink, '#f0a63a', C.red]
-  const pages = accents.map((a, i) => {
-    const { g, rel, add } = page(2.9, 4.5, a)
-    if (i === 0) {
-      add(box(2.4, 1.25, 0.3, paint(a), 0.08), 0, 3.25, 0.3)
-      add(box(0.7, 0.85, 0.22, paint('#e4dccf'), 0.06), -0.85, 1.95, 0.22); add(box(0.7, 0.85, 0.22, paint('#e4dccf'), 0.06), 0, 1.95, 0.22); add(box(0.7, 0.85, 0.22, paint('#e4dccf'), 0.06), 0.85, 1.95, 0.22)
-      add(box(2.4, 0.13, 0.1, paint('#cfc8be'), 0.05), 0, 1.2, 0.1); add(box(1.6, 0.13, 0.1, paint('#cfc8be'), 0.05), -0.4, 0.95, 0.1)
-      add(box(2.4, 0.4, 0.18, paint(C.ink), 0.06), 0, 0.45, 0.18)
-    } else {
-      add(box(2.4, 0.75, 0.26, paint(a), 0.07), 0, 3.5, 0.26)
-      add(i % 2 ? coin(0.55, 0.26, paint(a)) : box(1.1, 1.1, 0.26, paint(a), 0.07), -0.62, 2.35, 0.26)
-      for (let j = 0; j < 3; j++) add(box(1, 0.12, 0.1, paint('#cfc8be'), 0.05), 0.68, 2.65 - j * 0.28, 0.1)
-      add(box(2.4, 0.9, 0.16, paint('#e4dccf'), 0.06), 0, 1.0, 0.16)
-    }
-    const holder = new THREE.Group(); holder.add(g)
-    holder.position.set(-2.9 + i * 1.5, 0, 1.3 - i * 1.05)
-    holder.rotation.y = -0.42
-    st.group.add(holder)
-    const toy = new Toy(holder, holder.position.clone(), holder.rotation.clone())
-    toy.onTap = () => toy.hop(5.5, 'y')
-    st.toys.push(toy)
-    return { g, rel }
-  })
-  st.update = ({ p }) => {
-    pages.forEach((q, i) => { q.g.rotation.x = -Math.PI / 2 * 0.985 * (1 - stand(p, i * 0.075)); rise(q.rel, clamp01((p + 0.12 - i * 0.07) / 0.6)) })
-    return false
-  }
-  return st
-}
-
-const tinted = (color: string, body = 0.3) => glassPaint(color, body)
-
-export function interactive(x: number): Station {
-  const st = station('s-interactive', x)
-  const g = new THREE.Group()
-  const fr = frame(5.4, 5, 0.34, 0.36, white()); fr.position.y = 2.5; g.add(fr)
-  const bar = box(4.74, 0.5, 0.2, paint(C.ink), 0.05); bar.position.set(0, 4.42, 0); g.add(bar)
-  for (let i = 0; i < 3; i++) { const b = coin(0.1, 0.12, paint([C.red, C.green, C.cyan][i])); b.position.set(-2.1 + i * 0.32, 4.42, 0.12); g.add(b) }
-  st.group.add(g)
-  const cluster = new THREE.Group(); cluster.position.set(0, 2.15, 0); st.group.add(cluster)
-  const defs: [THREE.Object3D, number, number, number][] = [
-    [glyph('B', 1.5, 0.7, paint(C.red)), -1.15, -0.35, 0.9], [glyph('K', 1.35, 0.7, paint(C.ink)), 1.05, -1.25, 1.1],
-    [coin(0.72, 0.6, tinted(C.cyan, 0.42)), 0.95, 0.85, 1.5], [glyph('L', 1.1, 0.6, paint(C.green)), -1.3, -1.55, 1.7], [ball(0.5, paint('#f0a63a', 0.25)), 0.05, 0.1, 2.3],
-  ]
-  defs.forEach(([o, dx, dy, dz], i) => {
-    o.position.set(dx, dy, dz)
-    const holder = new THREE.Group(); holder.add(o); cluster.add(holder)
-    const toy = new Toy(o, o.position.clone(), o.rotation.clone(), 0.7, true); toy.onTap = () => { toy.rot.y -= Math.PI * 2; toy.vel.z = 5 }
-    holder.userData = { i }
-    st.toys.push(toy)
-  })
-  st.update = ({ p, t, near, reduced }) => {
-    g.rotation.x = -Math.PI / 2 * 0.985 * (1 - stand(p))
-    const out = smooth(p, -0.12, 0.45)
-    cluster.children.forEach((h, i) => {
-      const k = settle(clamp01(out * 1.8 - i * 0.16)), o = h.children[0]
-      // each shape waits behind the frame and comes forward through it
-      h.position.z = lerp(-defs[i][3] - 1.2, 0, k)
-      h.position.y = lerp(-2.15 - defs[i][2] - 0.2, 0, smooth(k * 1.2)) + (reduced ? 0 : Math.sin(t * 0.9 + i * 1.7) * 0.09 * k)
-      h.visible = p > -0.5
-      if (!reduced) o.rotation.y += Math.sin(t * 0.5 + i) * 0.35
+export function wordmark(id: string, x: number, y: number, seats = false, changed: () => void = () => {}): Mark {
+  let stacked = false, count = seats ? 0 : 4
+  const ghosts: THREE.Mesh[] = []
+  const plank = box(5.6, 0.16, DEPTH + 0.1, plastic('#9c1522'), 0.05)
+  const drop: number[] = [1, 1, 1, 1]
+  const st = station(id, x, async () => {
+    const m = await loadModel('letters'), mat = toyMaterial({ ao: m.ao, tint: C.ivory })
+    st.letters = ['B', 'L', 'O', 'K'].map((ch, i) => {
+      const o = m.parts.get(ch)!.clone(); o.material = mat; o.position.set(0, 0, 0)
+      // a hair narrower than the drawn letters, so a seam of shade shows between them
+      o.scale.set(0.986, 1, 1)
+      const t = add(st, o, { order: i / 3, tap: (q) => q.hop(6.5, ch === 'L' ? 'z' : ch === 'B' ? 'x' : 'y') })
+      hull(ch, t)
+      if (seats) { const g = new THREE.Mesh(o.geometry, plastic('#a51826', 0.7, 0)); g.scale.set(1, 1, 0.06); g.receiveShadow = true; ghosts.push(g); st.group.add(g) }
+      return t
     })
-    return near && !reduced
+    if (seats) { st.toys.length = 0; for (const t of st.letters) t.obj.visible = false }
+    st.setStacked(stacked)
+  }) as Mark
+  st.letters = []; st.group.position.y = y; st.ground = y; st.group.add(plank)
+  st.box = { x0: 0, x1: R, y0: 0, y1: SIZE }
+  st.setStacked = (v) => {
+    stacked = v
+    const w = (c: string) => GLYPHS[c].w * SIZE, dot = glyphMid('.')[0], line = SIZE + 0.22
+    const start = v ? -(w('O') + w('K') + dot) : -(w('B') + w('L') + w('O') + w('K') + dot)
+    const at: [number, number][] = v ? [[start, line], [start + w('B'), line], [start, 0], [start + w('O'), 0]] : [[start, 0], [start + w('B'), 0], [start + w('B') + w('L'), 0], [start + w('B') + w('L') + w('O'), 0]]
+    st.letters.forEach((t, i) => { const c = glyphMid('BLOK'[i]); t.home.set(at[i][0] + c[0], at[i][1] + c[1], 0); ghosts[i]?.position.copy(t.home).setZ(-DEPTH / 2 - 0.06) })
+    plank.visible = v; plank.position.set(start + 2.95, SIZE + 0.1, 0)
+    st.box = { x0: start, x1: R, y0: 0, y1: v ? line + SIZE : SIZE }
+  }
+  /** Drops letters into their seats until n of them stand there. */
+  st.fill = (n) => {
+    for (let i = count; i < n; i++) { drop[i] = 0; const t = st.letters[i]; if (t && !st.toys.includes(t)) st.toys.push(t) }
+    if (n < count) for (let i = n; i < count; i++) drop[i] = 1
+    count = n; changed(); st.group.userData.wake?.()
+  }
+  if (seats) st.stand = (k) => { const v = Math.max(0.001, smooth(k, 0, 0.6)); for (const g of ghosts) { g.scale.set(v, v, 0.06); g.visible = k > 0 } plank.scale.set(v, v, v); plank.visible = stacked && k > 0 }
+  if (seats) st.update = ({ dt, p }) => {
+    let moving = false
+    st.letters.forEach((t, i) => {
+      if (i < count) { if (!st.toys.includes(t)) { st.toys.push(t); drop[i] = 0; changed() } if (p > -0.3 && drop[i] < 1) { drop[i] = Math.min(1, drop[i] + dt / 0.6); moving = true } } else if (st.toys.includes(t)) {
+        drop[i] -= dt / 0.35; moving = true
+        if (drop[i] <= 0) { st.toys.splice(st.toys.indexOf(t), 1); t.obj.visible = false; if (t.state !== 'home') { t.state = 'home' } changed() }
+      }
+      t.order = 0; t.obj.userData.k = Math.max(0, drop[i])
+    })
+    return moving
   }
   return st
 }
 
-export function shopApp(x: number): Station {
-  const st = station('s-custom', x)
-  const shelf = new THREE.Group(); shelf.position.set(-1.35, 0, 0); st.group.add(shelf)
-  const back = box(4.2, 5, 0.2, white(), 0.08); back.position.set(0, 2.5, -0.55); shelf.add(back)
-  for (let i = 0; i < 4; i++) { const b = box(4.2, 0.16, 1.2, white(), 0.06); b.position.set(0, 0.1 + i * 1.6, 0); shelf.add(b) }
-  const goods: [THREE.Object3D, number, number][] = [
-    [glyph('B', 0.95, 0.5, paint(C.red)), -1.3, 2], [disc(0.38, 0.95, paint(C.cyan)), 0, 2], [glyph('K', 0.95, 0.5, paint(C.ink)), 1.3, 2],
-    [disc(0.5, 0.5, paint('#f0a63a')), -1.3, 1], [glyph('O', 0.95, 0.45, paint(C.green)), 0, 1],
-    [glyph('L', 1, 0.5, paint(C.cyan)), 1.3, 1], [box(0.9, 0.8, 0.7, paint(C.green), 0.08), -1.3, 0], [glyph('4', 1, 0.5, paint(C.red)), 0, 0], [disc(0.42, 0.85, paint(C.ink)), 1.3, 0],
-  ]
-  goods.forEach(([o, gx, row]) => {
-    const h = new THREE.Box3().setFromObject(o)
-    o.position.set(gx, 0.18 + row * 1.6 - h.min.y, 0.05); shelf.add(o)
-    const toy = new Toy(o, o.position.clone(), o.rotation.clone()); toy.onTap = () => toy.hop(3.2, 'y')
-    st.toys.push(toy)
-  })
-  const dash = new THREE.Group(); dash.position.set(2.75, 0, 1); dash.rotation.y = -0.28; st.group.add(dash)
-  const dg = new THREE.Group(); dash.add(dg)
-  const slab = box(2.9, 3.3, 0.24, paint(C.ink, 0.5), 0.09); slab.position.y = 1.65; dg.add(slab)
-  const bars = [0.6, 1.05, 0.8, 1.45].map((h, i) => { const b = box(0.4, 1, 0.3, paint([C.cyan, C.green, C.cyan, C.red][i]), 0.05); b.position.set(-0.93 + i * 0.62, 0.4, 0.2); dg.add(b); return { b, h } })
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.1, 14, 48, Math.PI * 1.5), paint(C.green)); ring.position.set(-0.72, 2.6, 0.2); ring.rotation.z = Math.PI / 2; ring.castShadow = true; dg.add(ring)
-  for (let i = 0; i < 3; i++) { const b = box([1.1, 0.9, 0.6][i], 0.12, 0.1, paint(C.ivory), 0.05); b.position.set(0.15 + [1.1, 0.9, 0.6][i] / 2, 2.85 - i * 0.26, 0.16); dg.add(b) }
-  st.update = ({ p }) => {
-    shelf.rotation.x = -Math.PI / 2 * 0.985 * (1 - stand(p)); dg.rotation.x = -Math.PI / 2 * 0.985 * (1 - stand(p, 0.12))
-    bars.forEach(({ b, h }, i) => { const k = Math.max(0.12, h * settle(clamp01((p - i * 0.06) / 0.5))); b.scale.y = k; b.position.y = 0.32 + k / 2 })
-    return false
-  }
+/** A whole word on the floor: the sign that opens a part of the page. */
+export function word(id: string, x: number, text: string, color: string, height: number, z: number): Station & { width: number } {
+  const st = station(id, x, async () => {
+    const m = await loadModel('letters'), mat = toyMaterial({ ao: m.ao, tint: color }), k = height / SIZE
+    const ws = [...text].map((ch) => { const g = m.parts.get(ch)!.geometry; g.computeBoundingBox(); return (g.boundingBox!.max.x - g.boundingBox!.min.x) * k })
+    let at = -(ws.reduce((a, b) => a + b, 0) + (ws.length - 1) * 0.2) / 2
+    ;[...text].forEach((ch, i) => { hull(ch, put(st, m, ch, { mat, s: k, at: [at + ws[i] / 2, 0, z], yaw: 0, order: i / (ws.length - 1), tap: (t) => t.hop(6.5, i % 2 ? 'y' : 'x') })); at += ws[i] + 0.2 })
+  }) as Station & { width: number }
   return st
 }
+
+/* ---------- services ---------- */
+
+export const onePage = (x: number) => station('s-page', x, async (st) => {
+  const m = await loadModel('page'), sheet = put(st, m, 'sheet', { order: 0 })
+  const cursor = m.parts.has('cursor')
+  for (const [n, o] of spread(m.order.filter((q) => q !== 'sheet' && q !== 'cursor'), 0.2, 0.9)) put(st, m, n, { on: sheet, order: o, tap: pop })
+  if (cursor) put(st, m, 'cursor', { order: 1, on: sheet, tap: pop })
+})
+
+export const businessSite = (x: number) => station('s-business', x, async (st) => {
+  const m = await loadModel('business'), rack = put(st, m, 'rack', { order: 0 })
+  for (const [n, o] of spread(m.order.filter((q) => q !== 'rack').reverse(), 0.15, 1)) put(st, m, n, { on: rack, order: o, tap: (t) => t.hop(6.5) })
+})
+
+export const interactive = (x: number) => station('s-interactive', x, async (st) => {
+  const m = await loadModel('island')
+  const frame = bundle([m.parts.get('frame')!.clone(), m.parts.get('sky')!.clone()], [0, 0, 0]); frame.position.z = -0.05
+  add(st, frame, { order: 0 })
+  const land = put(st, m, 'island', { bob: 0.1, order: 0.25 })
+  for (const [n, o] of spread(['house', 'tree1', 'tree2', 'tree3', 'bush'], 0.45, 0.85)) put(st, m, n, { on: land, bob: 0.1, order: o })
+  put(st, m, 'cloud1', { bob: 0.12, phase: 1.4, order: 0.8 }); put(st, m, 'cloud2', { bob: 0.14, phase: 3, order: 0.85 })
+  put(st, m, 'balloon', { bob: 0.2, phase: 2.2, order: 0.95 }); put(st, m, 'rocket', { bob: 0.16, phase: 4.1, order: 1, tap: (t) => { t.vel.y = 13; t.rot.y -= Math.PI * 2 } })
+  st.update = ({ near }) => near
+})
+
+export const shopApp = (x: number) => station('s-custom', x, async (st) => {
+  const m = await loadModel('shop'), c = m.parts.get('shelf')!.position
+  const bx = (px: number, py: number, pz: number, a: number, b: number, d: number): [number, number, number, number, number, number] => [px - c.x, py - c.y, pz - c.z, a, b, d]
+  const shelf = put(st, m, 'shelf', { order: 0, boxes: [bx(0, 0.15, 0, 2.7, 0.15, 0.85), bx(0, 1.925, -0.12, 2.55, 0.075, 0.62), bx(0, 3.475, -0.12, 2.55, 0.075, 0.62), bx(0, 2.7, -0.72, 2.65, 2.5, 0.08), bx(-2.58, 2.7, -0.05, 0.1, 2.5, 0.75), bx(2.58, 2.7, -0.05, 0.1, 2.5, 0.75)] })
+  put(st, m, 'awning', { on: shelf, order: 0.3 })
+  const round = new Set(['mug', 'plant', 'candle', 'teapot'])
+  for (const [n, o] of spread(['gift', 'plant', 'bag', 'mug', 'candle', 'books', 'camera', 'headphones', 'teapot'], 0.4, 1)) put(st, m, n, { on: shelf, order: o, shape: round.has(n) ? 'cylinder' : 'box' })
+  const till = put(st, m, 'till', { order: 0.35 })
+  const bars = [0, 1, 2, 3].map((i) => put(st, m, 'bar' + i, { on: till, order: 0.6 + i * 0.12, tap: pop }))
+  void bars
+})
 
 /* ---------- work: a screen and its props ---------- */
 
@@ -205,46 +159,45 @@ const SCREEN_VERT = /* glsl */ `varying vec2 vUv; void main(){ vUv=uv; gl_Positi
 const SCREEN_FRAG = /* glsl */ `
 uniform sampler2D a, b; uniform float k, on; varying vec2 vUv;
 void main(){
-  vec2 q=abs(vUv-.5)*vec2(6.96,4.35)-vec2(3.48,2.175)+.1; float r=length(max(q,0.))-.1; if(r>0.) discard;
+  vec2 q=abs(vUv-.5)*vec2(6.96,4.35)-vec2(3.48,2.175)+.12; float r=length(max(q,0.))-.12; if(r>0.) discard;
   float e=smoothstep(0.,1.,k);
   vec3 c = vUv.x < 1.-e ? texture2D(a, vec2(vUv.x+e*.35, vUv.y)).rgb*(1.-.45*e) : texture2D(b, vec2(vUv.x-(1.-e), vUv.y)).rgb;
   gl_FragColor=vec4(c*on,1.);
   #include <colorspace_fragment>
 }`
 
-export interface Work extends Station { go: (d: number) => void; load: () => void; screen: Toy; url: string }
-export function workScreen(id: string, x: number, shots: string[], body: string, props: (st: Station) => ((k: Parameters<NonNullable<Station['update']>>[0]) => boolean) | void): Work {
-  const st = station('w-' + id, x) as Work
-  const g = new THREE.Group(); st.group.add(g)
-  const slab = box(7.3, 4.7, 0.34, paint(body, 0.35), 0.14)
-  const holder = new THREE.Group(); holder.position.set(0, 3.15, 0); holder.add(slab)
+export interface Work extends Station { go: (d: number) => void }
+interface WorkSetup { id: string; shots: number; body: string; at: [number, number, number]; s?: number; props: (st: Station) => Promise<((k: Tick) => boolean) | void> }
+export function workScreen(x: number, w: WorkSetup): Work {
+  let extra: ((k: Tick) => boolean) | void
+  const n = w.shots, tex: (THREE.Texture | null)[] = Array(n).fill(null)
   const blank = new THREE.DataTexture(new Uint8Array([20, 20, 20, 255]), 1, 1); blank.needsUpdate = true
   const mat = new THREE.ShaderMaterial({ vertexShader: SCREEN_VERT, fragmentShader: SCREEN_FRAG, uniforms: { a: { value: blank }, b: { value: blank }, k: { value: 0 }, on: { value: 0 } } })
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(6.96, 4.35), mat); face.position.z = 0.176; holder.add(face)
-  g.add(holder)
-  const foot = box(2.6, 0.8, 1.5, paint(body, 0.35), 0.1); foot.position.y = 0.4; g.add(foot)
-  st.screen = new Toy(holder, holder.position.clone(), holder.rotation.clone(), 0.8, true)
-  st.screen.obj.userData.screen = st
-  st.toys.push(st.screen)
-  const tex: (THREE.Texture | null)[] = shots.map(() => null)
-  let cur = 0, want = 0, k = 0, dir = 1, loading = false, on = 0, auto = -1
-  const loader = new THREE.TextureLoader()
-  st.load = () => {
-    if (loading) return
-    loading = true
-    shots.forEach((s, i) => loader.load(s, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; tex[i] = t; st.group.userData.wake?.() }))
-  }
+  const st = station('w-' + w.id, x, async () => {
+    const m = plastic(w.body, 0.3), s = w.s ?? 1
+    const body = box(7.34, 4.73, 0.3, m, 0.15), lip = box(7.1, 4.49, 0.06, plastic('#0c0d0c', 0.2), 0.03), back = box(5.4, 3, 0.3, m, 0.14); back.position.z = -0.2
+    lip.position.z = 0.14
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(6.96, 4.35), mat); face.position.z = 0.176
+    const head = new THREE.Group(); head.add(body, lip, back, face); head.position.set(w.at[0], w.at[1], w.at[2]); head.rotation.x = -0.04; head.scale.setScalar(s)
+    head.userData.screen = st
+    const bottom = w.at[1] - 2.3 * s, neck = box(1.1, bottom + 0.7, 0.36, m, 0.12), foot = box(3.2, 0.2, 1.8, m, 0.09)
+    neck.position.set(w.at[0], (bottom + 0.7) / 2, w.at[2] - 0.34 * s); foot.position.set(w.at[0], 0.1, w.at[2] - 0.2)
+    const base = new THREE.Group(); base.add(neck, foot)
+    add(st, base, { fixed: true, order: 0, tap: () => {} })
+    add(st, head, { fixed: true, order: 0.2, tap: () => {} })
+    const loader = new THREE.TextureLoader()
+    for (let i = 0; i < n; i++) loader.load(`/shots/${w.id}-${i}.webp`, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; tex[i] = t; st.group.userData.wake?.() })
+    extra = await w.props(st)
+  }) as Work
+  let cur = 0, want = 0, k = 0, dir = 1, on = 0, auto = -1
   st.go = (d) => { want += d; auto = -2; st.group.userData.wake?.() }
-  const extra = props(st)
-  const n = shots.length, mod = (i: number) => ((i % n) + n) % n
+  const mod = (i: number) => ((i % n) + n) % n
   st.update = (tick) => {
     const { p, dt } = tick
-    if (p > -1.2) st.load()
     // scrolling through the stop turns the screens until the visitor takes over
     if (auto !== -2) { const a = Math.min(2, Math.floor(clamp01(p) * 3)); if (a !== auto) { want += auto < 0 ? 0 : a - auto; auto = a } }
-    g.rotation.x = -Math.PI / 2 * 0.985 * (1 - stand(p))
-    const lit = tex[mod(cur)] ? smooth(p, -0.2, 0.05) : 0
-    on += (lit - on) * (1 - Math.exp(-dt * 7))
+    const lit = tex[mod(cur)] ? smooth(st.made, 0.4, 0.8) * smooth(p, -0.35, 0) : 0
+    on += (lit - on) * (1 - Math.exp(-dt * 8))
     if (k > 0 || (want !== cur && tex[mod(cur + Math.sign(want - cur))])) {
       if (k === 0) dir = Math.sign(want - cur)
       k = Math.min(1, k + dt * (Math.abs(want - cur) > 1 ? 2.6 : 1.5))
@@ -260,89 +213,94 @@ export function workScreen(id: string, x: number, shots: string[], body: string,
   return st
 }
 
-const bottle: [number, number][] = [[0, 0], [0.5, 0], [0.56, 0.06], [0.56, 1.25], [0.5, 1.42], [0.26, 1.56], [0.24, 1.72], [0, 1.72]]
-const jar: [number, number][] = [[0, 0], [0.66, 0], [0.74, 0.07], [0.74, 0.62], [0.68, 0.7], [0, 0.7]]
-
-export function dewenProps(st: Station) {
-  const make = (kind: 'bottle' | 'jar', color: string, x: number, z: number, s: number) => {
-    const g = new THREE.Group()
-    const glass = lathe(kind, kind === 'bottle' ? bottle : jar, tinted(color, 0.14)); glass.renderOrder = 2
-    const core = lathe(kind + 'in', (kind === 'bottle' ? bottle : jar).map(([a, b]) => [a * 0.84, 0.08 + b * (kind === 'bottle' ? 0.62 : 0.74)] as [number, number]), paint(color, 0.3))
-    const cap = kind === 'bottle' ? disc(0.28, 0.55, paint('#101512', 0.35)) : disc(0.76, 0.34, paint('#101512', 0.35)); cap.position.y = kind === 'bottle' ? 1.98 : 0.87
-    const collar = disc(kind === 'bottle' ? 0.3 : 0.77, 0.08, new THREE.MeshStandardMaterial({ color: '#c79a52', metalness: 0.9, roughness: 0.3 }), 0.02); collar.position.y = kind === 'bottle' ? 1.72 : 0.71
-    g.add(core, glass, cap, collar); g.scale.setScalar(s); g.position.set(x, 0, z); st.group.add(g)
-    const t = new Toy(g); t.onTap = () => t.hop(4.6, 'y'); st.toys.push(t)
+export async function dewenProps(st: Station) {
+  const [m, labels] = await Promise.all([loadModel('vessels'), new THREE.TextureLoader().loadAsync('/models/labels.webp')])
+  labels.colorSpace = THREE.SRGBColorSpace; labels.anisotropy = 8
+  const print = new THREE.MeshStandardMaterial({ map: labels, transparent: true, depthWrite: false, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2 })
+  const stone = put(st, m, 'stone', { at: [0.1, 0, 2.2], yaw: 0.06, s: 1.12, order: 0, fixed: true, tap: () => {} })
+  const top = stone.half.y * 2 - 0.05
+  // name, quarter of the label sheet, radius and height of its label, glass, place
+  const make = (name: string, q: number, r: number, y: number, tint: string, body: number, at: [number, number, number], yaw: number, s: number, order: number) => {
+    const solid = m.parts.get(name)!.clone(), shell = m.parts.get(name + '_glass')!.clone()
+    shell.material = glass(tint, body); shell.renderOrder = 2; shell.castShadow = false
+    const arc = Math.min(2.1, 1.5 / r * 0.62), h = (arc * r) / 1.6
+    const g = new THREE.CylinderGeometry(r + 0.012, r + 0.012, h, 40, 1, true, -arc / 2, arc), uv = g.getAttribute('uv')
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) + (q % 2)) / 2, (uv.getY(i) + (q < 2 ? 1 : 0)) / 2)
+    const label = new THREE.Mesh(g, print); label.position.y = y; label.renderOrder = 3; label.userData.noBounds = true
+    add(st, bundle([solid, shell, label], [at[0], top + at[1], at[2]], yaw, s), { on: stone, order, shape: 'cylinder', tap: (t) => t.hop(5, 'y') })
   }
-  make('bottle', '#e9a94e', 4.45, 0.7, 1.15); make('jar', '#7fe0a8', 3.35, 2.0, 0.95); make('bottle', '#a583f2', -4.4, 0.7, 0.95)
+  make('airless', 3, 0.38, 0.86, '#ffd2c8', 0.1, [-3.0, 0, 1.75], 0.16, 1.9, 0.45)
+  make('pump', 1, 0.52, 0.72, '#cdbcff', 0.1, [-1.3, 0, 2.2], 0.04, 1.86, 0.6)
+  make('jar', 2, 0.82, 0.4, '#e6fff0', 0.14, [0.72, 0, 2.85], -0.06, 1.46, 0.75)
+  make('dropper', 0, 0.46, 0.5, '#ffd58a', 0.1, [2.85, 0, 2.3], -0.12, 2.05, 0.9)
+  put(st, m, 'sprig1', { at: [3.95, 0, 0.9], yaw: 0.2, s: 1.5, order: 0.95 }); put(st, m, 'sprig2', { at: [-4.1, 0, 0.8], yaw: -0.2, s: 1.35, order: 1 })
 }
 
-export function wrenfieldProps(st: Station) {
-  const wood = paint('#a8703d', 0.55), cloth = paint('#f0e7d6', 0.95)
-  const sofa = new THREE.Group()
-  const p = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, r = 0.14) => { const o = box(w, h, d, m, r); o.position.set(x, y, z); sofa.add(o) }
-  p(3, 0.3, 1.25, 0, 0.32, 0, wood, 0.06); p(1.3, 0.36, 1.1, -0.67, 0.62, 0.05, cloth); p(1.3, 0.36, 1.1, 0.67, 0.62, 0.05, cloth)
-  p(3, 0.85, 0.34, 0, 0.95, -0.52, cloth); p(0.32, 0.7, 1.25, -1.5, 0.72, 0, cloth); p(0.32, 0.7, 1.25, 1.5, 0.72, 0, cloth)
-  for (const lx of [-1.3, 1.3]) for (const lz of [-0.45, 0.45]) p(0.12, 0.2, 0.12, lx, 0.1, lz, wood, 0.03)
-  sofa.position.set(-4.7, 0, 1.0); sofa.rotation.y = 0.62; sofa.scale.setScalar(0.92); st.group.add(sofa)
-  const t = new Toy(sofa); t.onTap = () => t.hop(3.4); st.toys.push(t)
-  const lamp = new THREE.Group()
-  const base = disc(0.4, 0.1, paint(C.ink)); base.position.y = 0.05
-  const pole = disc(0.045, 3, paint(C.ink), 0.01); pole.position.y = 1.55
-  const shadeM = new THREE.MeshStandardMaterial({ color: '#fff0d4', roughness: 0.8, emissive: '#ffb45e', emissiveIntensity: 0.9 })
-  const shade = lathe('shade', [[0.42, 0.8], [0.72, 0], [0.7, 0], [0.4, 0.8]], shadeM); shade.position.y = 2.75; shadeM.side = THREE.DoubleSide
-  lamp.add(base, pole, shade); lamp.position.set(4.5, 0, 0.5); st.group.add(lamp)
-  const glow = new THREE.PointLight('#ffb060', 14, 7, 1.8); glow.position.set(4.5, 2.7, 0.9); st.group.add(glow)
+export async function wrenfieldProps(st: Station) {
+  const m = await loadModel('room'), K = 1.3, lampMat = toyMaterial({ ao: m.ao })
+  const at = (x: number, y: number, z: number): [number, number, number] => [x, y, z]
+  put(st, m, 'rug', { at: at(0, 0, 1.7), yaw: undefined, s: 1.15, order: 0, fixed: true, tap: () => {} })
+  const sofa = put(st, m, 'sofa', { at: at(-0.7, 0.06, 0.7), yaw: 0.05, s: K, order: 0.2 })
+  const seat = 0.06 + 1.02 * K
+  put(st, m, 'cushion1', { at: at(-2.35, seat, 0.75), yaw: 0.35, s: K, on: sofa, order: 0.55 }); put(st, m, 'cushion2', { at: at(0.85, seat, 0.75), yaw: -0.4, s: K, on: sofa, order: 0.6 })
+  put(st, m, 'chair', { at: at(3.35, 0.04, 2.0), yaw: -0.75, s: K, order: 0.35 })
+  put(st, m, 'plant', { at: at(-4.35, 0, 0.3), yaw: 0, s: K, order: 0.45, shape: 'cylinder' })
   let lit = 1, target = 1
-  const lt = new Toy(lamp); lt.onTap = () => { target = target ? 0 : 1; lt.rvel.z += 1.6 }; st.toys.push(lt)
-  const table = new THREE.Group()
-  const top = disc(0.8, 0.12, wood); top.position.y = 0.66; const leg = disc(0.3, 0.6, wood); leg.position.y = 0.3
-  const vase = lathe('vase', [[0, 0], [0.16, 0], [0.24, 0.2], [0.12, 0.42], [0.14, 0.5], [0, 0.5]], paint('#5f6b52')); vase.position.y = 0.72
-  table.add(top, leg, vase); table.position.set(3.1, 0, 2.0); st.group.add(table)
-  const tt = new Toy(table); tt.onTap = () => tt.hop(3.6, 'y'); st.toys.push(tt)
-  return ({ dt }: { dt: number }) => { lit += (target - lit) * (1 - Math.exp(-dt * 8)); shadeM.emissiveIntensity = lit * 0.9; glow.intensity = lit * 14; return Math.abs(target - lit) > 0.01 }
+  const lamp = put(st, m, 'lamp', { at: at(2.5, 0.04, 0.1), yaw: 0, s: K, order: 0.5, mat: lampMat, tap: (t) => { target = target ? 0 : 1; t.rvel.z += 1.6 } })
+  const table = put(st, m, 'table', { at: at(-0.5, 0.06, 2.75), yaw: 0.05, s: K, order: 0.65 }), y = 0.06 + 0.83 * K
+  put(st, m, 'books', { at: at(-1.05, y, 2.7), yaw: 0.3, s: K, on: table, order: 0.85 }); put(st, m, 'cup', { at: at(0.25, y, 2.85), yaw: -0.5, s: K, on: table, order: 0.95, shape: 'cylinder' })
+  // the light itself lives in the scene the whole time: one that comes and goes makes every material compile again
+  const glow = new THREE.Object3D(); lamp.obj.add(glow); glow.position.set(-0.55, 1.0, 0.25); st.group.userData.lamp = glow
+  return ({ dt }: Tick) => {
+    const to = target * smooth(st.made, 0.7, 1)
+    lit += (to - lit) * (1 - Math.exp(-dt * 8)); lampMat.userData.glow.value = 0.12 + lit * 0.88; st.group.userData.lit = lit * 16
+    return Math.abs(to - lit) > 0.01
+  }
 }
 
-export function glyphixProps(st: Station) {
-  const N = 9, bars: { m: THREE.MeshStandardMaterial; o: THREE.Mesh; ph: number }[] = []
+export async function glyphixProps(st: Station) {
+  const m = await loadModel('phone')
+  const strips = m.order.filter((n) => n.startsWith('strip')).sort().map((n) => { const o = m.parts.get(n)!.clone(), mat = toyMaterial({ ao: m.ao, coat: 0 }); o.material = mat; o.castShadow = false; return { o, k: mat.userData.glow as { value: number } } })
+  // the strips light on their own, so the plastic under them stays dark
+  for (const s of strips) { const c = s.o.geometry.getAttribute('col'); const g = s.o.geometry.clone(), a = new Float32Array(c.count * 4); for (let i = 0; i < c.count; i++) a.set([c.getX(i), c.getY(i), c.getZ(i), 0], i * 4); g.setAttribute('col', new THREE.BufferAttribute(a, 4)); s.o.geometry = g }
   let kick = 0
-  for (const side of [-1, 1]) for (let i = 0; i < N; i++) {
-    const m = new THREE.MeshStandardMaterial({ color: '#1c2208', emissive: '#c8f135', emissiveIntensity: 0.4, roughness: 0.4 })
-    const o = box(0.2, 1, 0.2, m, 0.09)
-    const a = (i / (N - 1)) * 1.1
-    o.position.set(side * (4.15 + Math.sin(a) * 2.6), 0, -0.3 + (1 - Math.cos(a)) * 4.2)
-    st.group.add(o); bars.push({ m, o, ph: i * 0.55 + (side > 0 ? 0 : 0.4) })
-    const t = new Toy(o); t.onTap = () => { kick = 1 }; st.toys.push(t)
-  }
-  return ({ t, dt, near, reduced }: { t: number; dt: number; near: boolean; reduced: boolean }) => {
+  const beatTap = (t: Toy) => { kick = 1; t.hop(4) }
+  add(st, bundle([m.parts.get('phone')!.clone(), ...strips.map((s) => s.o)], [3.3, 0, 1.6], -0.32, 0.98), { order: 0.5, tap: beatTap })
+  const speaker = put(st, m, 'speaker', { at: [-3.5, 0, 1.6], yaw: 0.38, s: 1.12, order: 0.65, tap: beatTap })
+  put(st, m, 'buds', { at: [0.2, 0, 2.9], yaw: 0.2, s: 1.05, order: 0.85 })
+  const barM = Array.from({ length: 13 }, () => new THREE.MeshStandardMaterial({ color: '#161a08', emissive: '#c8f135', emissiveIntensity: 0.4, roughness: 0.4 }))
+  const bars = barM.map((mat, i) => { const o = box(0.24, 1, 0.24, mat, 0.11); o.position.set(-1.75 + i * 0.3, 0, 0.9); o.castShadow = false; st.group.add(o); return o })
+  return ({ t, dt, near }: Tick) => {
     kick = Math.max(0, kick - dt * 0.9)
-    const beat = reduced ? 0.4 : Math.pow(0.5 + 0.5 * Math.sin(t * 5.4), 6)
-    bars.forEach((b) => {
-      const lvl = reduced ? 0.5 + 0.3 * Math.sin(b.ph * 2) : clamp01(0.28 + 0.3 * Math.sin(t * 2.3 + b.ph * 2.1) * Math.sin(t * 1.1 - b.ph) + 0.35 * beat * Math.max(0, Math.cos(b.ph * 0.8)) + kick * 0.6)
-      const h = 0.3 + lvl * 3.4
-      b.o.scale.y = h; b.o.position.y = h / 2; b.m.emissiveIntensity = 0.25 + lvl * 1.5
-    })
-    return near && !reduced
+    const beat = Math.pow(0.5 + 0.5 * Math.sin(t * 5.4), 6), up = smooth(st.made, 0.7, 1)
+    strips.forEach((s, i) => { const l = clamp01(0.18 + 0.5 * Math.pow(0.5 + 0.5 * Math.sin(t * 5.4 - i * 1.1), 3) + 0.4 * beat + kick); s.k.value = (0.1 + l * 1.25) * up })
+    bars.forEach((o, i) => { const l = clamp01(0.25 + 0.3 * Math.sin(t * 2.3 + i * 1.2) * Math.sin(t * 1.1 - i * 0.6) + 0.35 * beat * Math.max(0, Math.cos((i - 6) * 0.45)) + kick * 0.5), h = 0.26 + l * 2 * up; o.scale.y = h; o.position.y = h / 2; barM[i].emissiveIntensity = (0.25 + l * 1.5) * up })
+    if (speaker.state === 'home') speaker.off.z = beat * 0.04
+    return near
   }
 }
 
-/* ---------- process: numerals ---------- */
+/* ---------- process: a numeral and a prop for each step ---------- */
 
-export const STEP_GAP = 4.3
 export function numerals(x: number): Station {
-  const st = station('process', x)
-  const base = new THREE.Color('#86a83f'), lit = new THREE.Color(C.ivory)
-  const all = ['1', '2', '3', '4'].map((ch, i) => {
-    const m = new THREE.MeshStandardMaterial({ color: base, roughness: 0.42 })
-    const o = glyph(ch, 3.6, 1.3, m); o.position.set(i * STEP_GAP, 0, -0.4)
-    st.group.add(o)
-    const t = new Toy(o); t.onTap = () => t.hop(6, 'y'); st.toys.push(t)
-    return { t, m, was: -1 }
+  const base = new THREE.Color('#8fb043'), lit = new THREE.Color(C.ivory)
+  let all: { t: Toy; prop: Toy; m: THREE.MeshPhysicalMaterial; was: number }[] = []
+  const st = station('process', x, async () => {
+    const [m, p] = await Promise.all([loadModel('letters'), loadModel('steps')])
+    all = ['envelope', 'laptop', 'list', 'flag'].map((name, i) => {
+      const mat = toyMaterial({ ao: m.ao, tint: '#8fb043' })
+      const t = put(st, m, String(i + 1), { mat, s: 1.3, at: [i * STEP_GAP - 1.15, 0, -0.3], yaw: 0, order: i * 0.2, tap: (q) => q.hop(6, 'y') })
+      const prop = put(st, p, name, { at: [i * STEP_GAP + 1.55, 0, 1.0], yaw: -0.22, s: name === 'flag' ? 1.12 : 1.08, order: 0.3 + i * 0.2 })
+      return { t, prop, m: mat, was: -1 }
+    })
   })
   st.update = ({ p, dt }) => {
     let moving = false
     all.forEach((n, i) => {
       const now = p * 4 > i + 0.04 ? 1 : 0
-      if (n.was >= 0 && now !== n.was) { if (now) { n.t.vel.y = 4.6; n.t.rvel.z = -1.4 } moving = true }
+      // steps the camera has passed come apart, so they never stand behind the words
+      n.t.obj.userData.k = n.prop.obj.userData.k = 1 - smooth((st.group.userData.at ?? 0) - i, 0.78, 1.12)
+      if (n.was >= 0 && now !== n.was) { if (now) { if (n.t.state === 'home') { n.t.vel.y = 4.6; n.t.rvel.z = -1.4 } if (n.prop.state === 'home') n.prop.hop(5.4) } moving = true }
       n.was = now
       const to = now ? lit : base
       n.m.color.lerp(to, 1 - Math.exp(-dt * 7))
@@ -353,18 +311,17 @@ export function numerals(x: number): Station {
   return st
 }
 
-/* ---------- care: three stacks ---------- */
+/* ---------- care: three stacks of servers ---------- */
 
-export function stacks(x: number): Station {
-  const st = station('care', x)
-  const cols = [C.ivory, C.red, C.ink]
-  ;[1, 3, 6].forEach((n, i) => {
-    for (let j = 0; j < n; j++) {
-      const o = disc(1.05, 0.56, paint(j % 2 ? C.ivory : cols[i]), 0.09)
-      o.position.set((i - 1) * 2.7, 0.28 + j * 0.57, 0); st.group.add(o)
-      const t = new Toy(o); t.onTap = () => { for (const q of st.toys) if (Math.abs(q.home.x - t.home.x) < 0.1 && q.home.y >= t.home.y) q.hop(3 + (q.home.y - t.home.y) * 0.9) }
-      st.toys.push(t)
-    }
+export const stacks = (x: number) => station('care', x, async (st) => {
+  const m = await loadModel('care'), S = 1.12, h = m.parts.get('ivory')!, H = (() => { h.geometry.computeBoundingBox(); const b = h.geometry.boundingBox!; return (b.max.y - b.min.y) * S })()
+  const plans = [['ivory'], ['red', 'ivory', 'red'], ['ink', 'ivory', 'ink', 'ivory', 'ink', 'ivory']]
+  plans.forEach((pucks, i) => {
+    let under: Toy | undefined
+    pucks.forEach((name, j) => {
+      under = put(st, m, name, { at: [(i - 1) * 2.85, j * (H - 0.03), 0], yaw: 0.05 * ((j * 7) % 3 - 1), s: S, on: under, order: (i + j) / 7, shape: 'cylinder', tap: (t) => { for (const q of st.toys) if (Math.abs(q.home.x - t.home.x) < 0.2 && q.home.y >= t.home.y) q.hop(3 + (q.home.y - t.home.y) * 0.9) } })
+    })
+    if (i === 0) put(st, m, 'lock', { at: [-2.85, H - 0.02, 0], yaw: 0.12, s: 1.05, on: under, order: 0.7 })
+    if (i === 1) put(st, m, 'wrench', { at: [0, 3 * (H - 0.03), 0], yaw: -0.1, s: 0.86, on: under, order: 0.9 })
   })
-  return st
-}
+})
