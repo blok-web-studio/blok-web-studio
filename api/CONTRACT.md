@@ -2,10 +2,10 @@
 
 Part 1 is the public brief form. Part 2 is the private API behind the dashboard and the phone app.
 
-| Part | State on 22 December 2026 |
+| Part | State on 23 December 2026 |
 |---|---|
 | 1. `POST /api/brief` | Built and tested |
-| 2. Everything else | Agreed shape, NOT built yet. Mock it from this file. |
+| 2. Everything else | Built and tested |
 
 # Part 1. Brief form
 
@@ -157,11 +157,11 @@ async function sendBrief(payload) {
 }
 ```
 
-Local development: `npm run dev` and `npm run preview` serve `/api/brief` with the real function and an in-memory store (`scripts/brief-dev.mjs`).
+Local development: `npm run dev` and `npm run preview` serve every route here with the real server code, an in-memory store and made-up test data (`scripts/brief-dev.mjs`, which also holds the local-only login).
 
-# Part 2. Private API (not built yet)
+# Part 2. Private API
 
-All bodies are JSON. Success is `{ "ok": true, ... }`. Errors are `{ "ok": false, "error": "code", "message": "text" }`, with `fields` on `validation_failed`. Times are ISO 8601 UTC. Ignore keys you do not know: fields may be added, never renamed.
+Base URL: the site's origin plus `/api`, so `https://blok.muvex.dev/api` once deployed. All bodies are JSON. Money is a number in US dollars, at most two decimals (`1000`, `49.5`). `price` is the agreed total, `paid` is what has arrived so far. Success is `{ "ok": true, ... }`. Errors are `{ "ok": false, "error": "code", "message": "text" }`, with `fields` on `validation_failed`. Times are ISO 8601 UTC. Ignore keys you do not know: fields may be added, never renamed.
 
 Common errors: `401 unauthorized` (no session, expired or revoked: sign in again), `404 not_found`, `400 validation_failed`, `429 rate_limited` (with `Retry-After`), `503 not_configured` (server settings missing), `503 unavailable` (database down, retry later).
 
@@ -197,7 +197,7 @@ Changing the admin password revokes every session. There is no default login. Mi
   "message": "...", "lang": "en",
   "notes": [{ "id": "n_1", "at": "...", "text": "..." }],
   "history": [{ "at": "...", "from": "new", "to": "replied" }],
-  "order": { "price": 1000, "paid": 500, "currency": "USD", "due": "2027-01-20" },
+  "order": { "price": 1000, "paid": 500, "due": "2027-01-20" },
   "visit": { "source": "google.com", "country": "TR", "device": "mobile" }
 }
 ```
@@ -234,18 +234,34 @@ Polling for new briefs: `GET /api/briefs?since=<createdAt of the newest one seen
   "countries": [{ "name": "TR", "visitors": 0 }],
   "devices": [{ "name": "mobile", "visitors": 0 }],
   "actions": [{ "name": "whatsapp", "visitors": 0 }],
+  "briefTypes": [{ "name": "business", "briefs": 0 }],
+  "briefBudgets": [{ "name": "1k-2k", "briefs": 0 }],
   "funnel": [{ "step": "visited", "visitors": 0 }, { "step": "saw_brief", "visitors": 0 }, { "step": "started_brief", "visitors": 0 }, { "step": "sent_brief", "visitors": 0 }]
 }
 ```
 
-`trackingSince` is `null` while no visit has been recorded. Show "no visits recorded yet" then, not a zero. `visitors` counts each person once per day.
+`trackingSince` is `null` while no visit has been recorded. Show "no visits recorded yet" then, not a zero. `visitors` counts each person once per day. `orderedValue` is the sum of agreed prices, in US dollars, for orders that reached `ordered` in the range. `medianReplyMinutes` is the time from a web brief arriving to its status first leaving `new`, `null` when none has. `previous` is the same length of time just before the range.
 
-## Push (optional)
+## Notifications
 
-Polling needs none of this. It works without any account or key.
+The phone app polls (see Briefs) and needs nothing here. Browser notifications for the dashboard use Web Push, which needs a VAPID key pair on the server but no account.
 
-- `POST /api/push/devices`: `{ "provider": "fcm", "token": "...", "name": "..." }`. Registering the same token again updates it. Returns `{ ok, id }`. `503 push_not_configured` while the server has no key for that provider: keep polling.
+- `GET /api/push/key`: `{ ok, publicKey }`, or `503 push_not_configured`
+- `POST /api/push/devices`: `{ "name": "Laptop", "subscription": { "endpoint": "https://...", "keys": { "p256dh": "...", "auth": "..." } } }`. Registering the same endpoint again updates it. Returns `{ ok, id }`
+- `GET /api/push/devices`: `{ ok, devices: [{ id, name, createdAt }] }`
 - `DELETE /api/push/devices/:id`
-- `POST /api/push/test`: sends a test message to every registered device.
+- `POST /api/push/test`: `{ ok, sent, failed }`
 
-When a brief is saved, the server sends one message per device before it answers the form, with a 4 second limit. A failed push never fails the brief. Tokens the provider reports as gone are removed. Data payload: `{ "type": "brief.created", "id": "brief_..." }`. Title and body hold the name, project type and budget, never the email, phone or message. FCM needs a Firebase project that Musa creates.
+When a brief is saved, the server sends one encrypted message per device before it answers the form, with a 4 second limit. A failed message never fails the brief. Devices the push service reports as gone are removed. Payload: `{ "type": "brief.created", "id": "brief_...", "title": "...", "body": "..." }`. Title and body hold the name, project type and budget, never the email, phone or message.
+
+`BRIEF_NOTIFY_WEBHOOK_URL`, when set, also receives every brief as `{ "event": "brief.created", "brief": { ... } }`.
+
+## Sign-ins and setup
+
+- `GET /api/auth/sessions`: `{ ok, sessions: [{ id, client, device, createdAt, lastSeenAt, current }] }`
+- `DELETE /api/auth/sessions/:id`: signs that device out
+- `GET /api/setup`: `{ ok, checks: [{ name, ok, detail }] }`
+
+## Visits (public)
+
+`POST /api/visit`, sent by `/visits.js` on the public site. Same-origin only. `{ "type": "view", "path": "/", "referrer": "", "utm": "" }` or `{ "type": "event", "name": "saw_brief" }`. Always answers `204`.

@@ -1,6 +1,5 @@
-// ── BLOK. Brief form core ────────────────────────────────────
-// Pure logic for POST /api/brief. No platform or npm imports, so the
-// test script can run it under plain node. The wiring lives in brief.js.
+// POST /api/brief, the public form: validation, honeypot, rate limit and saving.
+// Shapes: api/CONTRACT.md. The routing and settings are in app.js.
 
 import crypto from 'node:crypto';
 
@@ -43,8 +42,8 @@ export const TIMELINES = Object.freeze(['asap', '1-month', '2-3-months', '3plus'
 export const HONEYPOT_FIELD = 'website';
 export const INDEX_KEY = 'briefs:index';
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const PHONE_RE = /^\+?[0-9 ()\-.]{6,30}$/;
+export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+export const PHONE_RE = /^\+?[0-9 ()\-.]{6,30}$/;
 // Single-line fields reject every control character.
 const LINE_CONTROL_RE = /[\u0000-\u001f\u007f]/;
 // The message keeps tab, newline and carriage return.
@@ -145,20 +144,13 @@ export function validateBrief(input) {
 
 // ── Request helpers ──────────────────────────────────────────
 
-export function clientIp(request) {
-  // On Vercel the first x-forwarded-for entry is the client.
-  const forwarded = request.headers.get('x-forwarded-for');
-  if (forwarded) return forwarded.split(',')[0].trim() || 'unknown';
-  return (request.headers.get('x-real-ip') || '').trim() || 'unknown';
-}
-
 // Keyed HMAC, so a stored value cannot be reversed to an address by
 // brute-forcing the IPv4 space without the salt.
 export function hashIp(ip, salt) {
   return crypto.createHmac('sha256', salt).update(ip).digest('hex');
 }
 
-function defaultId(nowMs) {
+export function newBriefId(nowMs) {
   return `brief_${nowMs.toString(36)}_${crypto.randomBytes(6).toString('hex')}`;
 }
 
@@ -178,19 +170,22 @@ function publicRecord(record) {
 
 // ── Handler ──────────────────────────────────────────────────
 
-// deps.store:   { incr, expire, set, zadd } (see _brief-store.js), or null
+// deps.store:   the client from store.js, or null
 // deps.ipSalt:  secret used to hash client IPs. Required.
 // deps.notify:  optional async (record) => void. Off unless provided.
+// deps.visitOf: optional async (request, info) => visit summary or null. Also counts the brief in the funnel.
+// info.ip:      the client address, supplied by the host adapter.
 export function createBriefHandler({
   store = null,
   ipSalt = '',
   notify = null,
+  visitOf = null,
   now = () => Date.now(),
-  newId = defaultId,
+  newId = newBriefId,
   log = console,
   limits = LIMITS,
 } = {}) {
-  return async function handleBrief(request) {
+  return async function handleBrief(request, { ip = 'unknown', ...info } = {}) {
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: BASE_HEADERS });
     }
@@ -245,14 +240,13 @@ export function createBriefHandler({
     }
 
     const nowMs = now();
-    const ipHash = hashIp(clientIp(request), ipSalt);
+    const ipHash = hashIp(ip, ipSalt);
     const windowSec = limits.rateWindowSeconds;
     const rateKey = `brief:rl:${ipHash}:${Math.floor(nowMs / (windowSec * 1000))}`;
 
     let hits;
     try {
-      hits = await store.incr(rateKey);
-      await store.expire(rateKey, windowSec * 2);
+      [hits] = await store.pipe([['INCR', rateKey], ['EXPIRE', rateKey, windowSec * 2]]);
     } catch (err) {
       log.error('[brief] rate limit store failed:', err.message);
       return json(503, fail('unavailable', 'Briefs cannot be received right now. Try again later.'));
@@ -275,27 +269,21 @@ export function createBriefHandler({
 
     const id = newId(nowMs);
     const createdAt = new Date(nowMs).toISOString();
-    const record = {
-      id,
-      createdAt,
-      status: 'new',
-      source: 'web',
-      ...checked.value,
-      ipHash,
-    };
+    let visit = null;
+    if (visitOf) {
+      try {
+        visit = await visitOf(request, { ip, ...info });
+      } catch (err) {
+        log.error('[brief] visit lookup failed for', id, err.message);
+      }
+    }
+    const record = { id, createdAt, status: 'new', source: 'web', ...checked.value, visit, ipHash };
 
     try {
-      await store.set(`brief:${id}`, JSON.stringify(record));
+      await store.multi([['SET', `brief:${id}`, JSON.stringify(record)], ['ZADD', INDEX_KEY, nowMs, id]]);
     } catch (err) {
       log.error('[brief] save failed:', err.message);
       return json(503, fail('unavailable', 'Briefs cannot be received right now. Try again later.'));
-    }
-
-    try {
-      await store.zadd(INDEX_KEY, nowMs, id);
-    } catch (err) {
-      // The brief is saved under its own key. Only the listing index is behind.
-      log.error('[brief] index update failed for', id, err.message);
     }
 
     if (notify) {
