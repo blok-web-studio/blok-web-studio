@@ -2,6 +2,18 @@
   "outputDirectory": ".",
   "rewrites": [
     {
+      "source": "/trial/kitchen_slice/",
+      "destination": "https://kitchen-slice-concept.vercel.app/"
+    },
+    {
+      "source": "/trial/kitchen_slice/:path*/",
+      "destination": "https://kitchen-slice-concept.vercel.app/:path*/"
+    },
+    {
+      "source": "/trial/kitchen_slice/:path*",
+      "destination": "https://kitchen-slice-concept.vercel.app/:path*"
+    },
+    {
       "source": "/trial/:path*/",
       "destination": "https://blok-web-studio.github.io/blok-trials/:path*/index.html"
     },
@@ -11,6 +23,26 @@
     }
   ],
   "redirects": [
+    {
+      "source": "/slice",
+      "destination": "/trial/kitchen_slice/",
+      "permanent": false
+    },
+    {
+      "source": "/slice/",
+      "destination": "/trial/kitchen_slice/",
+      "permanent": false
+    },
+    {
+      "source": "/trial/kitchen_slice",
+      "destination": "/trial/kitchen_slice/",
+      "permanent": false
+    },
+    {
+      "source": "/trial/kitchen_slice/admin",
+      "destination": "/trial/kitchen_slice/admin/",
+      "permanent": false
+    },
     {
       "source": "/sosun",
       "destination": "/trial/sosundatavuk/",

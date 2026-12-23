@@ -7,6 +7,10 @@ Disallow: /admin/
 Disallow: /api/
 Disallow: /trial/
 
+# Link previews for the Kitchen Slice concept
+User-agent: facebookexternalhit
+Allow: /trial/kitchen_slice/
+
 # AI search/citability crawlers (allowed)
 User-agent: OAI-SearchBot
 Allow: /
