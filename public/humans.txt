@@ -1,6 +1,6 @@
 /* TEAM */
 Studio: BLOK. WebDev Studio
-Contact: blok_webdev@proton.me
+Contact: blok@muvex.dev
 WhatsApp: +90 506 781 46 86
 Instagram: @blok.webdev
 Location: Istanbul, Turkey

@@ -5,7 +5,7 @@
  */
 export const SITE = 'https://blok.muvex.dev'
 /** The day the public text last changed. Goes into the sitemap. */
-export const UPDATED = '2026-12-23'
+export const UPDATED = '2026-12-24'
 
 export const PRICES = {
   currency: '$',
@@ -32,7 +32,7 @@ export const lira = (n: number) => {
 }
 
 export const LINKS = {
-  email: 'blok_webdev@proton.me',
+  email: 'blok@muvex.dev',
   whatsapp: 'https://wa.me/905067814686',
   whatsappLabel: '+90 506 781 46 86',
   instagram: 'https://instagram.com/blok.webdev',

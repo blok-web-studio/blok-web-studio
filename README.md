@@ -32,7 +32,7 @@ This is the BLOK. studio website — the main landing page, portfolio showcase, 
 
 ## Contact
 
-- Email: blok_webdev@proton.me
+- Email: blok@muvex.dev
 - Instagram: [@blok.webdev](https://instagram.com/blok.webdev)
 - WhatsApp: [+90 506 781 46 86](https://wa.me/905067814686)
 - Fiverr: [musa_murad](https://www.fiverr.com/musa_murad)
