@@ -1,6 +1,6 @@
 # How the dashboard and the app keep themselves current
 
-An open page asks `GET /api/changes` whether anything it shows has changed, and fetches again only then. The question is one Redis command: the numbers are read together with the session.
+An open page asks `GET /api/changes` whether anything it shows has changed, and fetches again only then. The question is one Redis command: the numbers are read together with the session. The app reads the same numbers from `GET /api/auth/session`, at the same cost.
 
 ## Pace
 
@@ -44,3 +44,7 @@ Every write adds one command, `INCR rev:<kind>`, in the same transaction or righ
 `public/admin/js/live.js` keeps the pace. `main.js` compares the numbers with those the open page was read at. `update.js` changes the elements already on the page, so typed text, focus, scroll position and open lists stay, and moves only what changed. An answer that was read while something was being saved is thrown away and asked for again.
 
 When the sign-in runs out, a sign-in page covers the dashboard. What was typed is still there afterwards.
+
+## In the app
+
+`AppModel.kt` keeps the pace, `Motion.kt` holds the movement. An app that was on screen for 2 hours a day in constant use asks 10,800 times a month. A server that does not send the numbers yet is asked for the open tab once per round instead, and an open brief is left alone.
