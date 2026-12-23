@@ -65,3 +65,6 @@ export function tierFor(parts: readonly PartId[]): Tier {
   if (parts.includes('pages') || parts.length + 1 > PAGE_SECTIONS) return 'business'
   return 'page'
 }
+
+/** What comes out of the box beside the questions, one for each of them in their order. Parts of models/faq.py. */
+export const FAQ_TOYS = ['page', 'tag', 'gift', 'clock', 'server', 'wrench', 'letter'] as const

@@ -28,7 +28,7 @@ export function sideScroll(whose: () => '' | 'maybe' | 'toy' | 'page') {
   addEventListener('touchstart', (e) => {
     halt(); on = up = false
     const p = e.touches[0], el = e.target as Element
-    start = e.touches.length === 1 && whose() !== 'toy' && !el.closest('input:not([type=radio]), textarea, .run, .loader') && !document.documentElement.classList.contains('menu-open') ? { x: p.clientX, y: p.clientY, top: scrollY } : null
+    start = e.touches.length === 1 && whose() !== 'toy' && !el.closest('input:not([type=radio]), textarea, .run, .faq-toy, .loader') && !document.documentElement.classList.contains('menu-open') ? { x: p.clientX, y: p.clientY, top: scrollY } : null
     trail = [{ t: e.timeStamp, x: p.clientX }]
   }, { passive: true })
   addEventListener('touchmove', (e) => {

@@ -9,12 +9,16 @@ export function setupBuilder(c: Content, changed: (parts: PartId[]) => void) {
   let parts: PartId[] = [...START_PARTS]
   const $ = <T extends Element>(s: string) => document.querySelector<T>(s)!
   const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-part]')]
-  const list = $<HTMLOListElement>('.order'), status = $<HTMLElement>('#build-status')
+  const list = $<HTMLOListElement>('.order'), mix = $<HTMLButtonElement>('#shuffle'), quote = $<HTMLElement>('.quote'), status = $<HTMLElement>('#build-status')
   const tier = (): Tier => tierFor(parts)
+  let was = tier()
 
   function draw() {
     for (const b of buttons) b.setAttribute('aria-pressed', String(parts.includes(b.dataset.part as PartId)))
+    mix.disabled = parts.length < 3
     const t = tier()
+    // a new starting price rolls in
+    if (t !== was) { was = t; quote.classList.remove('turn'); void quote.offsetWidth; quote.classList.add('turn') }
     $('.quote-name').textContent = c.build.tierNames[t]
     showPrice($('.quote-price'), c, t)
     $('.quote-why').textContent = c.build.why[t]
@@ -42,6 +46,13 @@ export function setupBuilder(c: Content, changed: (parts: PartId[]) => void) {
     status.textContent = on ? c.build.removed(c.build.parts[p]) : c.build.added(c.build.parts[p])
     draw(); changed(parts)
   })
+  mix.addEventListener('click', () => {
+    const old = parts
+    do { parts = [...old]; for (let i = parts.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [parts[i], parts[j]] = [parts[j], parts[i]] } } while (parts.every((p, i) => p === old[i]))
+    status.textContent = c.build.shuffled
+    draw(); changed(parts)
+  })
   draw()
-  return { parts: () => parts, tier, price: () => showPrice($('.quote-price'), c, tier()), names: () => parts.map((p) => c.build.parts[p]), setOrder: (p: PartId[]) => { parts = p; draw() } }
+  return { parts: () => parts, tier, price: () => showPrice($('.quote-price'), c, tier()), names: () => parts.map((p) => c.build.parts[p]), /** The order after a block was moved, or taken off the page, in the scene. */
+    setOrder: (p: PartId[]) => { const gone = parts.find((q) => !p.includes(q)); if (gone) status.textContent = c.build.removed(c.build.parts[gone]); parts = p; draw() } }
 }

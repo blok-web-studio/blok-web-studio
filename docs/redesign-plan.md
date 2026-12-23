@@ -172,7 +172,7 @@ Musa's review: track too complex, toys too detailed, camera too close, no device
 
 - Stop `craft`, straight after the hero (`src/world/craft.ts`, `models/craft.py`). One toy page goes through four steps: plain blocks, colour, a 3D boat, the narrow layout. "First message to launch" is the client's path, this is the making.
 - Scrolling, step names, arrows and swipes all move through the steps. Tapping a block flips it, and everything can be thrown.
-- The text states a model size under 1 MB. Check it when models are added: `du -cb public/models/*.glb public/models/*.webp`.
+- The text states a model size under 1.5 MB. Check it when models are added: `du -cb public/models/*.glb public/models/*.webp`.
 
 ## Sideways swipes
 
@@ -227,3 +227,11 @@ Musa's review: track too complex, toys too detailed, camera too close, no device
 - `src/world/rider.ts`. When the budget question opens, the marble jumps off the track into the rail and is its handle. The form lies over the 3D canvas, so the marble is drawn into a corner of that canvas, copied to a small one above the form, and the scene is drawn over the corner. Same marble, same renderer.
 - `slot()` in `src/ui/brief.ts` says where it belongs. The answer itself is still the radio group, so keyboard and screen readers are unchanged. With nothing picked, or "Not sure yet", it waits on the block at the end of the rail.
 - Without 3D the drawn bead (`.bead`) does the job as before.
+
+## Builder, servers and question box
+
+- Builder (`src/world/builder.ts`, `models/rows.py`): a page with two blocks to a line. A block slides within its line. To another line it shrinks away and comes back, so no block crosses another. Dragged off the page it is taken out, and `onOrder` then hands back a shorter list. Block sizes are written in both files.
+- `public/tiles/block-*.webp` are renders of the same blocks from `models/view.html` with `bg=none`. Render them again when `rows.py` changes.
+- After the first year (`src/world/servers.ts`, `models/care.py`): one server per plan, in the order of the prices.
+- Questions (`src/ui/faq.ts`, `src/world/box.ts`, `models/faq.py`): the box has its own small renderer that draws only while something moves. `FAQ_TOYS` in `site/config.ts` pairs each question with what springs out, in the same order as the questions.
+- The main scene stops drawing while the questions cover it (`World.cover`).
