@@ -121,7 +121,7 @@ export function createAuth({ store, config, now }) {
           id: idOf(hash), client: row.client, device: row.device, createdAt: row.createdAt,
           lastSeenAt: row.lastSeenAt, current: hash === session.hash,
         }))
-        .sort((a, b) => b.lastSeenAt.localeCompare(a.lastSeenAt));
+        .sort((a, b) => (a.lastSeenAt < b.lastSeenAt ? 1 : -1));
       return ok({ sessions });
     },
     async remove(id) {

@@ -2,7 +2,7 @@
 
 Shapes: [CONTRACT.md](CONTRACT.md). Settings: [.env.example](../.env.example).
 
-`index.js` is the only function on Vercel. `vercel.json` sends every `/api` path to it. Netlify uses `netlify/functions/api.mjs`. Both pass the request to `server/app.js`, which holds every route.
+The site is set up for Cloudflare, where `cloudflare/worker.js` answers every `/api` path. `index.js` does the same on Vercel, through `vercel.json`, and `netlify/functions/api.mjs` on Netlify. All three pass the request to `server/app.js`, which holds every route.
 
 | File in `server/` | Holds |
 |---|---|

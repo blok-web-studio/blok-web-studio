@@ -22,7 +22,7 @@ const tally = (items, pick) => {
   return out;
 };
 
-const ranked = (map, key) => [...map].map(([name, n]) => ({ name, [key]: n })).sort((a, b) => b[key] - a[key] || a.name.localeCompare(b.name));
+const ranked = (map, key) => [...map].map(([name, n]) => ({ name, [key]: n })).sort((a, b) => b[key] - a[key] || (a.name < b.name ? -1 : 1));
 
 const orderedAt = (b) => b.history.find((h) => h.to === 'ordered' || h.to === 'live')?.at;
 

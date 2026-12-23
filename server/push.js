@@ -29,15 +29,15 @@ export function encrypt(payload, keys, { salt = crypto.randomBytes(16), privateK
   return Buffer.concat([head, ours, body]);
 }
 
-export function vapidHeader(endpoint, vapid, nowMs) {
+export async function vapidHeader(endpoint, vapid, nowMs) {
   const pub = raw(vapid.publicKey);
-  const key = crypto.createPrivateKey({
-    format: 'jwk',
-    key: { kty: 'EC', crv: 'P-256', x: b64(pub.subarray(1, 33)), y: b64(pub.subarray(33, 65)), d: vapid.privateKey },
-  });
+  // Web Crypto here, because Cloudflare's node:crypto cannot sign in the format push services expect.
+  const { subtle } = globalThis.crypto;
+  const jwk = { kty: 'EC', crv: 'P-256', x: b64(pub.subarray(1, 33)), y: b64(pub.subarray(33, 65)), d: vapid.privateKey };
+  const key = await subtle.importKey('jwk', jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
   const part = (o) => b64(JSON.stringify(o));
   const claim = `${part({ typ: 'JWT', alg: 'ES256' })}.${part({ aud: new URL(endpoint).origin, exp: Math.floor(nowMs / 1000) + 12 * 3600, sub: vapid.subject })}`;
-  return `vapid t=${claim}.${b64(crypto.sign('sha256', Buffer.from(claim), { key, dsaEncoding: 'ieee-p1363' }))}, k=${vapid.publicKey}`;
+  return `vapid t=${claim}.${b64(await subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, Buffer.from(claim)))}, k=${vapid.publicKey}`;
 }
 
 function checkSubscription(sub) {
@@ -72,9 +72,9 @@ export function createPush({ store, config, now, fetchImpl, log }) {
       try {
         const res = await fetchImpl(subscription.endpoint, {
           method: 'POST',
-          redirect: 'error',
+          redirect: 'manual', // a redirect counts as a failure
           headers: {
-            Authorization: vapidHeader(subscription.endpoint, config.vapid, now()),
+            Authorization: await vapidHeader(subscription.endpoint, config.vapid, now()),
             'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '86400', Urgency: 'high',
           },
           body: encrypt(payload, subscription.keys),

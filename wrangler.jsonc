@@ -1,0 +1,26 @@
+// Cloudflare Workers. Files in dist are served first and cost nothing. Everything else runs cloudflare/worker.js.
+// Setup and deploy steps: docs/cloudflare-setup.md
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "blok-web-studio",
+  "main": "cloudflare/worker.js",
+  // From 2026-08-04 on, the date alone turns on the Node APIs (node:crypto, Buffer) that nodejs_compat used to.
+  "compatibility_date": "2026-12-17",
+  "assets": {
+    "directory": "dist",
+    "binding": "ASSETS",
+    // The Worker answers for missing files, so /trial, /admin and the 404 page are decided in one place.
+    "not_found_handling": "none",
+    // Cloudflare would redirect /privacy.html to /privacy, so the Worker keeps that address working.
+    "run_worker_first": ["/api/*", "/trial/*", "/privacy.html"]
+  },
+  "routes": [{ "pattern": "blok.muvex.dev", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+  // Errors are logged. Per-request logs stay off because they hold visitors' IP addresses.
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
+  "env": {
+    // A copy on a workers.dev address, for checking before the domain moves.
+    "test": { "name": "blok-web-studio-test", "workers_dev": true, "routes": [] }
+  }
+}

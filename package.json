@@ -9,7 +9,10 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "node --test \"tests/*.test.js\"",
-    "keys": "node scripts/make-keys.mjs"
+    "keys": "node scripts/make-keys.mjs",
+    "cloudflare": "npm run build && node scripts/cloudflare-dev.mjs",
+    "deploy": "npm run build && wrangler deploy --env=\"\"",
+    "deploy:test": "npm run build && wrangler deploy --env test"
   },
   "dependencies": {
     "@fontsource-variable/gabarito": "^5.3.1",
@@ -20,6 +23,7 @@
     "@types/node": "^26.6.12",
     "@types/three": "^0.187.0",
     "typescript": "^7.1.2",
-    "vite": "^8.4.5"
+    "vite": "^8.4.5",
+    "wrangler": "4.177.0"
   }
 }

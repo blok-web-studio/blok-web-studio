@@ -15,9 +15,13 @@ const BOT_RE = /bot|crawl|spider|slurp|preview|headless|lighthouse|monitor|curl|
 const EVENT_RE = /^(saw_brief|started_brief|used_builder|contact:(whatsapp|instagram|email|fiverr)|work:[a-z0-9-]{1,24})$/;
 const FUNNEL = ['saw_brief', 'started_brief', 'sent_brief'];
 
+const formats = new Map(); // making a formatter is slow, using one is not
+
 export function dayOf(ms, timeZone) {
-  return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(ms);
+  if (!formats.has(timeZone)) formats.set(timeZone, new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }));
+  return formats.get(timeZone).format(ms);
 }
+dayOf(0, 'Europe/Istanbul'); // loads the date tables at start-up, outside any request's CPU limit
 
 export const shiftDay = (day, by) => new Date(Date.parse(`${day}T00:00:00Z`) + by * 86400000).toISOString().slice(0, 10);
 
@@ -44,6 +48,8 @@ export const deviceOf = (ua) => (/ipad|tablet|android(?!.*mobile)/i.test(ua) ? '
 
 export function createVisits({ store, config, now }) {
   let salt = { day: '', value: '' };
+  let since = null;
+  const finished = new Map(); // counters of past days, which no longer change
 
   async function saltFor(day) {
     if (salt.day === day) return salt.value;
@@ -106,13 +112,17 @@ export function createVisits({ store, config, now }) {
   }
 
   async function days(list) {
-    const rows = await store.pipe([['GET', 'visits:since'], ...list.map((d) => ['HGETALL', `day:${d}`])]);
-    const since = rows.shift();
-    return { since, rows: rows.map((flat) => {
+    since ??= await store.cmd('GET', 'visits:since');
+    const settled = shiftDay(dayOf(now(), config.timeZone), -1);
+    const rows = new Map(finished);
+    const wanted = since ? list.filter((d) => d >= since && !rows.has(d)) : [];
+    (await store.pipe(wanted.map((d) => ['HGETALL', `day:${d}`]))).forEach((flat, n) => {
       const out = {};
       for (let i = 0; i < flat.length; i += 2) out[flat[i]] = Number(flat[i + 1]);
-      return out;
-    }) };
+      rows.set(wanted[n], out);
+      if (wanted[n] < settled) finished.set(wanted[n], out);
+    });
+    return { since, rows: list.map((d) => rows.get(d) || {}) };
   }
 
   return { track, visitOf, days };

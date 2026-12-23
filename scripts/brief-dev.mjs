@@ -33,14 +33,15 @@ function startRedis() {
   return new Promise((ok) => server.listen(0, '127.0.0.1', () => { server.unref(); ok(`http://127.0.0.1:${server.address().port}`) }))
 }
 
-async function start() {
+/** Settings for a local run, with a fresh test database behind them. */
+export async function localEnv() {
   const ec = crypto.createECDH('prime256v1')
   ec.generateKeys()
-  return createApp({ env: {
+  return {
     KV_REST_API_URL: await startRedis(), KV_REST_API_TOKEN: 'local', BRIEF_IP_SALT: 'local-only-not-a-secret', BLOK_TEST_DATA: '1',
     ADMIN_USERNAME: LOCAL_LOGIN.username, ADMIN_PASSWORD: LOCAL_LOGIN.password,
     VAPID_PUBLIC_KEY: ec.getPublicKey('base64url'), VAPID_PRIVATE_KEY: ec.getPrivateKey('base64url'),
-  } })
+  }
 }
 
 // The headers and the fallback vercel.json gives the dashboard, so problems with them show up here.
@@ -58,7 +59,7 @@ function middleware() {
     }
     if (!path.startsWith('/api/')) return next()
     try {
-      const handle = await (app ??= start())
+      const handle = await (app ??= localEnv().then((env) => createApp({ env })))
       const headers = new Headers(Object.entries(req.headers).filter(([k, v]) => typeof v === 'string' && !k.startsWith(':')))
       const hasBody = !['GET', 'HEAD'].includes(req.method)
       const out = await handle(new Request(`http://${req.headers.host}${req.url}`, { method: req.method, headers, body: hasBody ? await body(req) : undefined }), { ip: req.socket.remoteAddress })
