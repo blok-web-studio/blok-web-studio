@@ -191,7 +191,7 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
       // it opens exactly on the flat word, then steps back until the whole table is in the picture
       const k = smooth(intro), unit = Math.min((heroPose.w * vw) / (b.x1 - b.x0) / 1.2, (words.hero - HEAD) / (b.y1 + PLINTH + 1.4)), full = tall ? (unit * (b.x1 - b.x0)) / vw : Math.min(0.5, (0.8 * vh * (b.x1 - b.x0)) / (SIZE + PLINTH) / vw)
       o.cx = lerp(heroPose.cx, tall ? 0.02 : 0.96 - full - 0.06, k); o.cy = lerp(heroPose.cy, tall ? 1 - (2 * (HEAD + (b.y1 / 2 + 0.7) * unit)) / vh : 0.3, k); o.fw = lerp(heroPose.w, full, k); o.fh = 1
-      if (STILL) { o.cx = -0.02; o.cy = 0.3; o.fw = Math.min(0.62, (0.84 * vh * (b.x1 - b.x0)) / (SIZE + PLINTH) / vw) }
+      if (STILL) { o.cx = -0.02; o.cy = 0.36; o.fw = Math.min(0.62, (0.7 * vh * (b.x1 - b.x0)) / (SIZE + PLINTH) / vw) }
       o.yaw = lerp(0, tall ? -0.36 : -0.3, k); o.pitch = lerp(0, tall ? 0.14 : 0.17, k)
     }
     if (id === 'build') { const h = build.size(); const k = STILL ? 1 : tall ? BACK_TALL : BACK; o.h = Math.max(4.6, h + 0.9) * k; o.y = h / 2 + 0.05; o.w = 5.8 * k; if (tall && !STILL) { o.pitch += 0.1; const room = words.build - HEAD; o.fh = (room * 0.72) / vh; o.cy = 1 - (2 * (HEAD + room * 0.38)) / vh } }
