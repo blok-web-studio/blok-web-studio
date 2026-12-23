@@ -20,7 +20,7 @@ const SCREEN: Region = [0.36, -0.03, 0.62, 0.84], SCREEN_TALL: Region = [0, 0.24
 const SAND = '#dcc9ab', BLUE = '#27b0d3', LEAF = '#a7c957', AMBER = '#f2ae3d'
 const LAST = STEP_GAP * 3
 /** Where the scene sits on a short phone, where the words need more of the height. */
-const SMALL: Record<string, Region> = { build: [0, 0.64, 0.55, 0.25], brief: [0, 0.72, 0.5, 0.18], process: [0, 0.42, 0.9, 0.4], care: [0, 0.72, 0.6, 0.16] }
+const SMALL: Record<string, Region> = { build: [0, 0.64, 0.55, 0.25], brief: [0, 0.72, 0.5, 0.18], process: [0, 0.46, 0.9, 0.36], craft: [0, 0.47, 0.9, 0.36], care: [0, 0.72, 0.6, 0.16] }
 const STOPS: Record<string, Stop> = {
   hero: { x: X.hero, run: [0, 0], bg: C.redDeep, track: '#b01c2a', at: [0, 0, 0], size: [1, 1], yaw: -0.3, pitch: 0.16, wide: [0, 0, 1, 1], tall: [0, 0, 1, 1] },
   craft: { x: X.craft, run: [-3.4, 3.4], bg: '#17324a', track: '#2c5474', at: [0, 3.2, 0.4], size: [9, 6.6], yaw: -0.42, pitch: 0.13, wide: RIGHT, tall: [0, 0.3, 0.94, 0.5], tallSize: [9, 6.6] },
@@ -180,7 +180,7 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
   const words = { hero: 0, build: 0 }, HEAD = 64
   interface Pose { x: number; y: number; z: number; w: number; h: number; yaw: number; pitch: number; cx: number; cy: number; fw: number; fh: number }
   const pose = (id: string, p: number): Pose => {
-    const s = STOPS[id], r: Region = STILL ? [0, 0, 0.84, 0.86] : tall && vh < 700 && SMALL[id] ? SMALL[id] : tall ? s.tall : s.wide, size = (tall && s.tallSize) || s.size, at = (tall && s.tallAt) || s.at
+    const s = STOPS[id], r: Region = STILL ? [0, 0, 0.84, 0.86] : tall && vh < (id === 'craft' || id === 'process' ? 780 : 700) && SMALL[id] ? SMALL[id] : tall ? s.tall : s.wide, size = (tall && s.tallSize) || s.size, at = (tall && s.tallAt) || s.at
     const o: Pose = { x: s.x + at[0], y: at[1], z: at[2], w: size[0], h: size[1], yaw: s.yaw + (p - 0.5) * 0.12, pitch: s.pitch + (id === 'hero' || id === 'brief' ? 0 : 0.05), cx: r[0], cy: r[1], fw: r[2], fh: r[3] }
     // squarer windows have less room beside the text
     if (!tall && !STILL && id !== 'hero' && vw / vh < 1.5) { const n = smooth(1.5 - vw / vh, 0, 0.2); o.fw *= 1 - 0.14 * n; o.fh *= 1 - 0.16 * n; o.cx += Math.sign(o.cx) * 0.07 * n }
