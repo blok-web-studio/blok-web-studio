@@ -171,6 +171,7 @@ async function start() {
   brief.stepped(); world.answered(answers); if (sent) world.finish(true)
   world.onOrder((p) => build.setOrder(p))
   world.onStop(onStop)
+  world.slot(brief.slot)
   world.onOpen((id) => window.open(WORK_URLS[id as WorkId], '_blank', 'noopener'))
   load.end()
   root.classList.add('has-world')

@@ -11,7 +11,9 @@ export interface Track {
   length: number; mesh: THREE.Group; pieces: { g: THREE.Group; x: number }[]
   at: (s: number, pos: THREE.Vector3) => void
   sAt: (x: number) => number
-  samples: (x0: number, x1: number) => THREE.Vector3[]
+  samples: (x0: number, x1: number, high?: number) => THREE.Vector3[]
+  /** The part of the block under a place on the way. */
+  pieceAt: (s: number) => THREE.Group
 }
 
 export function buildTrack(before: P[], loop: { x: number; y: number; height: number; z0: number; z1: number }, after: P[], tail: P[], colorAt: (x: number) => THREE.Color, startX: number): Track {
@@ -105,10 +107,9 @@ export function buildTrack(before: P[], loop: { x: number; y: number; height: nu
     x.castShadow = i >= start + per * 2; mesh.add(g); pieces.push({ g, x: pts[Math.floor((i + to) / 2)].x })
   }
 
+  const below = (q: number) => { let lo = 0, hi = s.length - 1; while (hi - lo > 1) { const c = (lo + hi) >> 1; if (s[c] <= q) lo = c; else hi = c } return lo }
   const at = (d: number, out: THREE.Vector3) => {
-    const q = Math.min(length, Math.max(0, d))
-    let lo = 0, hi = s.length - 1
-    while (hi - lo > 1) { const c = (lo + hi) >> 1; if (s[c] <= q) lo = c; else hi = c }
+    const q = Math.min(length, Math.max(0, d)), lo = below(q), hi = lo + 1
     out.lerpVectors(pts[lo], pts[hi], s[hi] > s[lo] ? (q - s[lo]) / (s[hi] - s[lo]) : 0)
   }
   const sAt = (x: number) => {
@@ -116,10 +117,11 @@ export function buildTrack(before: P[], loop: { x: number; y: number; height: nu
     if (i < 0) return length; if (i === 0) return 0
     return s[i] - (s[i] - s[i - 1]) * ((pts[i].x - x) / Math.max(1e-6, pts[i].x - pts[i - 1].x))
   }
-  const samples = (x0: number, x1: number) => {
+  const samples = (x0: number, x1: number, high = 2.6) => {
     const out: THREE.Vector3[] = []; let last = -9
-    for (let i = start; i < end; i++) if (pts[i].x >= x0 && pts[i].x <= x1 && pts[i].y < 2.6 && s[i] - last > 0.95) { out.push(pts[i]); last = s[i] }
+    for (let i = start; i < end; i++) if (pts[i].x >= x0 && pts[i].x <= x1 && pts[i].y < high && s[i] - last > 0.95) { out.push(pts[i]); last = s[i] }
     return out
   }
-  return { length, at, sAt, samples, mesh, pieces }
+  const pieceAt = (d: number) => pieces[THREE.MathUtils.clamp(Math.floor((below(d) - start) / per), 0, pieces.length - 1)].g
+  return { length, at, sAt, samples, pieceAt, mesh, pieces }
 }

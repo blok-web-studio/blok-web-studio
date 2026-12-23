@@ -39,6 +39,8 @@ export class Toy {
   /** Something stands on it. */
   bears = false
   hot = false; lift = 0; click = 0; phase = 0
+  /** Seconds it has been out of the picture. */
+  away = 0
   /** Where physics last put it. */
   pos = new THREE.Vector3(); turn = new THREE.Quaternion()
   half = new THREE.Vector3(); mid = new THREE.Vector3(); bounds = new THREE.Box3()
@@ -117,6 +119,12 @@ const tmpM = new THREE.Matrix4()
 
 const weight = (t: Toy) => Math.min(6, 0.5 + t.half.x * t.half.y * t.half.z * 3)
 const STEP = 1 / 90
+/** A marble lying on the track. */
+export interface Lying { pos: THREE.Vector3; gone: boolean; v: number }
+/** How far to either side of a stop the track can be hit. */
+const SIDE = 30
+/** Toys slide on the walls in front and behind: friction there would let one hang in the air on something nobody can see. */
+const SKIN = new CANNON.Material('toy'), GLASS = new CANNON.Material('wall')
 /** One simulation, holding only the stop in view. */
 export class Physics {
   world = new CANNON.World({ gravity: new CANNON.Vec3(0, -26, 0) })
@@ -125,29 +133,44 @@ export class Physics {
   private target = new THREE.Vector3(); private pull = 0; private acc = 0
   private walls: CANNON.Body[] = []; private rails: CANNON.Body[] = []
   private marble: CANNON.Body
+  private others: CANNON.Body[] = []; private lying: Lying[] = []
+  /** Called when a toy knocks a marble, with the speed it passes on. */
+  onKnock?: (m: Lying, v: number) => void
   private limits = { x0: -8, x1: 8, z0: -4, z1: 5 }
-  constructor(private samples: (x0: number, x1: number) => THREE.Vector3[], radius: number) {
+  constructor(private samples: (x0: number, x1: number, high?: number) => THREE.Vector3[], radius: number) {
     const w = this.world
     w.allowSleep = true; w.defaultContactMaterial.friction = 0.42; w.defaultContactMaterial.restitution = 0.28
+    w.addContactMaterial(new CANNON.ContactMaterial(SKIN, GLASS, { friction: 0, restitution: 0.3 }))
     ;(w.solver as CANNON.GSSolver).iterations = 14
     this.marble = new CANNON.Body({ type: CANNON.Body.KINEMATIC, shape: new CANNON.Sphere(radius) })
+    this.others = Array.from({ length: 6 }, (_, i) => {
+      const b = new CANNON.Body({ type: CANNON.Body.KINEMATIC, shape: new CANNON.Sphere(radius) })
+      b.addEventListener('collide', (e: { body: CANNON.Body }) => {
+        const m = this.lying[i], o = e.body
+        if (!m || m.gone || o.type !== CANNON.Body.DYNAMIC || !o.collisionResponse) return
+        const rel = o.velocity.x - m.v
+        if (Math.abs(rel) > 0.6 && Math.sign(rel) === Math.sign(b.position.x - o.position.x)) this.onKnock?.(m, rel * Math.min(1.2, 0.5 + o.mass * 0.3))
+      })
+      return b
+    })
   }
-  /** Moves the simulation to a stop. Toys left loose at the last one stay where they are. */
-  enter(st: Station, limits: { x0: number; x1: number; z0: number; z1: number }) {
+  /** Moves the simulation to a stop. Toys left loose at the last one stay where they are. Only the depth has walls: to the sides and up there is room for everything. */
+  enter(st: Station, limits: { x0: number; x1: number; z0: number; z1: number }, lying: Lying[] = []) {
     if (this.st === st) return
     const w = this.world
     for (const b of [...w.bodies]) w.removeBody(b)
-    this.st = st; this.limits = limits; this.walls = []; this.rails = []
+    this.st = st; this.limits = limits; this.lying = lying; this.walls = []; this.rails = []
     const at = st.group.position, V = (x: number, y: number, z: number) => new CANNON.Vec3(x, y, z)
     const wall = (p: CANNON.Vec3, rx: number, ry: number) => { const b = new CANNON.Body({ type: CANNON.Body.STATIC, shape: new CANNON.Plane(), position: p }); b.quaternion.setFromEuler(rx, ry, 0); w.addBody(b); this.walls.push(b) }
     wall(V(0, st.table ? 0 : st.ground, 0), -Math.PI / 2, 0)
-    if (st.table) { const { x0, x1, z } = st.table; w.addBody(new CANNON.Body({ type: CANNON.Body.STATIC, shape: new CANNON.Box(V((x1 - x0) / 2, 0.4, z)), position: V(at.x + (x0 + x1) / 2, st.ground - 0.4, 0) })) }
-    wall(V(limits.x0, 0, 0), 0, Math.PI / 2); wall(V(limits.x1, 0, 0), 0, -Math.PI / 2)
-    wall(V(0, 0, limits.z0), 0, 0); wall(V(0, 0, limits.z1), 0, Math.PI)
-    if (st.ground === 0) for (const p of this.samples(limits.x0 - 1, limits.x1 + 1)) {
+    if (st.table) { const { x0, x1, z } = st.table; w.addBody(new CANNON.Body({ type: CANNON.Body.STATIC, shape: new CANNON.Box(V((x1 - x0) / 2, st.ground / 2, z)), position: V(at.x + (x0 + x1) / 2, st.ground / 2, 0) })) }
+    wall(V(0, 0, limits.z0), 0, 0); wall(V(0, 0, limits.z1), 0, Math.PI); for (const b of this.walls.slice(1)) b.material = GLASS
+    // beside the bridge the track comes down through the air
+    if (st.table) for (const p of this.samples(at.x, at.x + SIDE, 9)) { const h = Math.min(0.5, p.y / 2); w.addBody(new CANNON.Body({ type: CANNON.Body.STATIC, shape: new CANNON.Box(V(0.55, h, 0.77)), position: V(p.x, p.y - h, p.z) })) }
+    if (st.ground === 0) for (const p of this.samples(at.x - SIDE, at.x + SIDE)) {
       const b = new CANNON.Body({ type: CANNON.Body.STATIC, shape: new CANNON.Box(V(0.55, p.y / 2, 0.77)), position: V(p.x, p.y / 2, p.z) }); w.addBody(b); this.rails.push(b)
     }
-    w.addBody(this.marble)
+    w.addBody(this.marble); lying.slice(0, this.others.length).forEach((m, i) => { const b = this.others[i]; b.position.set(m.pos.x, m.gone ? -50 : m.pos.y, m.pos.z); b.velocity.setZero(); w.addBody(b) })
     for (const t of st.toys) {
       if (!t.body) this.make(t, at)
       if (t.state === 'home') { t.body!.type = CANNON.Body.STATIC; t.body!.position.set(t.home.x + at.x, t.home.y + at.y, t.home.z + at.z); t.body!.quaternion.set(t.homeQ.x, t.homeQ.y, t.homeQ.z, t.homeQ.w); t.body!.updateMassProperties() }
@@ -160,7 +183,7 @@ export class Physics {
   settle(t: Toy) { const b = t.body, at = this.st?.group.position; if (b && at && t.state === 'home') b.position.set(t.home.x + at.x, t.home.y + at.y, t.home.z + at.z) }
   leave() { this.st = null }
   private make(t: Toy, at: THREE.Vector3) {
-    const h = t.half, k = 0.95, b = new CANNON.Body({ mass: 1, type: CANNON.Body.STATIC, linearDamping: 0.06, angularDamping: 0.22, allowSleep: true, sleepSpeedLimit: 0.22, sleepTimeLimit: 0.45 })
+    const h = t.half, k = 0.95, b = new CANNON.Body({ mass: 1, material: SKIN, type: CANNON.Body.STATIC, linearDamping: 0.06, angularDamping: 0.22, allowSleep: true, sleepSpeedLimit: 0.22, sleepTimeLimit: 0.45 })
     const mid = new CANNON.Vec3(t.mid.x, t.mid.y, t.mid.z)
     if (t.boxes) for (const q of t.boxes) b.addShape(new CANNON.Box(new CANNON.Vec3(q[3], q[4], q[5])), new CANNON.Vec3(q[0], q[1], q[2]))
     else if (t.shape === 'ball') b.addShape(new CANNON.Sphere(Math.max(h.x, h.y) * k), mid)
@@ -170,7 +193,7 @@ export class Physics {
     b.position.set(p.x + at.x, p.y + at.y, p.z + at.z); b.quaternion.set(q.x, q.y, q.z, q.w)
     b.addEventListener('collide', (e: { body: CANNON.Body; contact: CANNON.ContactEquation }) => {
       const hit = Math.abs(e.contact.getImpactVelocityAlongNormal()), light = Math.min(1, (e.body.mass / weight(t)) * 2.5)
-      // the walls around a stop cannot be seen, so nothing breaks on them. The first is the floor
+      // the walls in front and behind cannot be seen, so nothing breaks on them. The first is the floor
       const unseen = this.walls.indexOf(e.body) > 0
       if (t.brittle && t.onBreak && !unseen && ((t.state === 'free' && hit > 7.5 && (e.body.type !== CANNON.Body.DYNAMIC || hit * light > 6)) || (t.state === 'home' && e.body.type === CANNON.Body.DYNAMIC && e.body.collisionResponse && hit * light > 6))) { const f = t.onBreak; t.onBreak = undefined; this.queue.push(f); return }
       if (t.domino && t.state === 'home' && e.body.type === CANNON.Body.DYNAMIC && e.body.collisionResponse && hit > (this.held ? 2 : 0.25)) {
@@ -198,6 +221,15 @@ export class Physics {
   grab(t: Toy) { const fresh = t.state === 'home'; this.release(t); if (fresh) t.onGrab?.(); if (t.state === 'back') t.state = 'free'; if (t.state !== 'free') return false; t.state = 'held'; this.held = t; t.body!.wakeUp(); return true }
   /** Where the hand wants the held toy, in world space, and how strongly its own place pulls, 0 to 1. */
   drag(p: THREE.Vector3, pull: number) { this.target.copy(p); this.pull = pull }
+  /** Front and back of the room a toy has, for its middle. */
+  depth(t: Toy): [number, number] { const h = Math.min(t.half.z, 1); return [this.limits.z0 + h, this.limits.z1 - h] }
+  /** Brings a toy back that has left the picture: to its own place, or in from above when it has none to go to. */
+  fetch(t: Toy) {
+    const b = t.body; if (!b || t.state !== 'free' || !this.st) return
+    t.away = 0; b.wakeUp()
+    if (this.canHome(t) && t.home.y > -50) { t.state = 'back'; return }
+    const { x0, x1 } = this.limits; b.position.set((x0 + x1) / 2 + (Math.random() - 0.5) * 2, this.st.ground + 9, 1.2); b.velocity.setZero(); b.angularVelocity.setZero()
+  }
   /** A toy only locks when what it stands on is in place. */
   canHome(t: Toy) { return !t.on || t.on.state === 'home' }
   drop(t: Toy, fling: THREE.Vector3) {
@@ -213,13 +245,19 @@ export class Physics {
     const st = this.st
     if (!st) return false
     const at = st.group.position, live = st.toys.some((t) => t.loose && (t.state !== 'free' || t.body!.sleepState !== CANNON.Body.SLEEPING))
-    const m = this.marble
-    m.velocity.set((marble.x - m.position.x) / Math.max(dt, STEP), (marble.y - m.position.y) / Math.max(dt, STEP), (marble.z - m.position.z) / Math.max(dt, STEP))
-    if (m.velocity.length() > 60) { m.position.set(marble.x, marble.y, marble.z); m.velocity.setZero() }
+    const m = this.marble, roll = (b: CANNON.Body, x: number, y: number, z: number) => {
+      b.velocity.set((x - b.position.x) / Math.max(dt, STEP), (y - b.position.y) / Math.max(dt, STEP), (z - b.position.z) / Math.max(dt, STEP))
+      if (b.velocity.length() > 60) { b.position.set(x, y, z); b.velocity.setZero() }
+    }
+    roll(m, marble.x, marble.y, marble.z)
+    this.lying.forEach((q, i) => { const b = this.others[i]; if (b) roll(b, q.pos.x, q.gone ? -50 : q.pos.y, q.pos.z) })
     if (!live) {
-      m.position.set(marble.x, marble.y, marble.z)
       // a rolling marble wakes what lies in its way
-      if (m.velocity.length() > 0.3) for (const t of st.toys) if (t.state === 'free' && tmp.set(t.body!.position.x, t.body!.position.y, t.body!.position.z).distanceTo(marble) < t.size + 1) t.body!.wakeUp()
+      const wakes = (b: CANNON.Body, p: THREE.Vector3) => {
+        b.position.set(p.x, p.y, p.z)
+        if (b.velocity.length() > 0.3) for (const t of st.toys) if (t.state === 'free' && tmp.set(t.body!.position.x, t.body!.position.y, t.body!.position.z).distanceTo(p) < t.size + 1) t.body!.wakeUp()
+      }
+      wakes(m, marble); this.lying.forEach((q, i) => { if (!q.gone && this.others[i]) wakes(this.others[i], q.pos) })
       return false
     }
     this.acc = Math.min(this.acc + dt, STEP * 5)
@@ -235,7 +273,8 @@ export class Physics {
           b.wakeUp()
         } else if (t.state === 'back') {
           tmp.copy(t.home).add(at); const dx = tmp.x - b.position.x, dy = tmp.y - b.position.y, dz = tmp.z - b.position.z
-          b.velocity.set(dx * 24, dy * 24, dz * 24); this.turn(b, t.homeQ, 0.3, 0)
+          b.velocity.set(dx * 24, dy * 24, dz * 24); const sp = b.velocity.length(); if (sp > 55) b.velocity.scale(55 / sp, b.velocity)
+          this.turn(b, t.homeQ, 0.3, 0)
           if (dx * dx + dy * dy + dz * dz < 0.0016 && Math.abs(b.quaternion.x * t.homeQ.x + b.quaternion.y * t.homeQ.y + b.quaternion.z * t.homeQ.z + b.quaternion.w * t.homeQ.w) > 0.9995) {
             t.state = 'home'; t.click = 1; b.type = CANNON.Body.STATIC; b.velocity.setZero(); b.angularVelocity.setZero(); b.position.set(tmp.x, tmp.y, tmp.z); b.updateMassProperties()
           }
@@ -249,7 +288,7 @@ export class Physics {
     }
     for (const t of st.toys) if (t.loose) {
       const b = t.body!
-      if (b.position.y < (st.table ? 0 : st.ground) - 3 || Math.abs(b.position.x - at.x) > 60) { b.position.set((this.limits.x0 + this.limits.x1) / 2, st.ground + 6, 1); b.velocity.setZero() }
+      if (t.state === 'free' && (b.position.y < (st.table ? 0 : st.ground) - 3 || Math.abs(b.position.x - at.x) > SIDE - 2)) this.fetch(t)
       t.pos.set(b.position.x - at.x, b.position.y - at.y, b.position.z - at.z); t.turn.set(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w)
     }
     return true

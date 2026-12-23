@@ -78,9 +78,10 @@ export function setupBrief(c: Content, answered: (n: number) => void, finished: 
     bead.style.setProperty('--x', x + 'px'); bead.style.setProperty('--r', (((x - Math.max(0, beadX)) / r) * 180) / Math.PI + 'deg'); beadX = x
   }
   addEventListener('resize', place)
-  let sliding = false
+  let sliding = false, hand = 0
   const slide = (ev: PointerEvent) => {
     const cups = [...run.querySelectorAll<HTMLElement>('.stopper:not(.unsure)')], b = run.getBoundingClientRect()
+    hand = ev.clientX
     const box = cups[Math.min(4, Math.max(0, Math.floor(((ev.clientX - b.left) / b.width) * 5)))].querySelector('input')!
     if (!box.checked) { box.checked = true; box.dispatchEvent(new Event('change', { bubbles: true })) }
   }
@@ -172,6 +173,14 @@ export function setupBrief(c: Content, answered: (n: number) => void, finished: 
   else if (earlier) { showDone(earlier.answers, earlier); finished(true, false) }
 
   return {
+    /** Where the scene's marble belongs in the budget question: in the cup of the answer, under the finger, or on the block at the end while nothing is picked. */
+    slot() {
+      if (!one || at !== 1 || form.hidden) return null
+      const b = run.getBoundingClientRect(), r = bead.offsetWidth / 2, cups = [...run.querySelectorAll<HTMLElement>('.stopper:not(.unsure)')], i = cups.findIndex((s) => s.querySelector('input')!.checked)
+      if (b.bottom < 0 || b.top > innerHeight) return null
+      const mid = (s: HTMLElement) => s.offsetLeft + s.offsetWidth / 2, x = sliding ? Math.min(mid(cups[4]), Math.max(mid(cups[0]), hand - b.left)) : i >= 0 ? mid(cups[i]) : bead.offsetLeft + r
+      return { x: b.left + x, y: b.top + bead.offsetTop + (sliding || i >= 0 ? r : -r * 0.12), r, held: sliding }
+    },
     /** One question at a time. Without the scene the whole form stays on the page. */
     stepped() { one = true; copy.classList.add('stepped'); marks.hidden = false; const said = unsentNote.textContent; show(at, false); unsentNote.textContent = said },
     /** Carries the builder's choices over, keeping anything already written. */
