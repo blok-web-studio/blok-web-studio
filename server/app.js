@@ -1,0 +1,112 @@
+// Every /api route. Takes a web Request and returns a Response, so the same code runs on Vercel,
+// Netlify and the local dev server. The host adapter passes `ip` and `country`.
+
+import { createAuth } from './auth.js';
+import { createBriefHandler, createWebhookNotifier } from './brief-form.js';
+import { createBriefs } from './briefs.js';
+import { readConfig } from './config.js';
+import { HttpError, errorResponse, ok } from './http.js';
+import { createPush } from './push.js';
+import { createStats } from './stats.js';
+import { createRestStore } from './store.js';
+import { createVisits } from './visits.js';
+
+export function createApp({ env = process.env, fetchImpl = fetch, now = () => Date.now(), log = console } = {}) {
+  const config = readConfig(env);
+  const store = config.kv ? createRestStore({ ...config.kv, fetchImpl }) : null;
+  const deps = { store, config, now, fetchImpl, log };
+  const auth = createAuth(deps);
+  const briefs = createBriefs(deps);
+  const visits = createVisits(deps);
+  const push = createPush(deps);
+  const stats = createStats({ ...deps, briefs, visits });
+  const webhook = createWebhookNotifier(config.webhookUrl, fetchImpl);
+
+  const briefForm = createBriefHandler({
+    store, now, log,
+    ipSalt: config.secret,
+    visitOf: visits.visitOf,
+    async notify(brief) {
+      const results = await Promise.allSettled([push.briefCreated(brief), webhook && webhook(brief)]);
+      const failed = results.find((r) => r.status === 'rejected');
+      if (failed) throw failed.reason;
+    },
+  });
+
+  function setup() {
+    const checks = [
+      { name: 'Database', ok: true, detail: 'Connected.' },
+      { name: 'Browser notifications', ok: Boolean(config.vapid), detail: config.vapid ? 'Keys are set.' : 'Set VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY.' },
+      { name: 'Brief webhook', ok: Boolean(webhook), detail: webhook ? 'Every new brief is forwarded.' : 'Optional. Set BRIEF_NOTIFY_WEBHOOK_URL to forward briefs to another service.' },
+    ];
+    return ok({ checks });
+  }
+
+  // [method, path pattern, handler(request, { params, query, session, info })]
+  const routes = [
+    ['GET', /^\/auth\/session$/, (_, c) => auth.show(c.session)],
+    ['POST', /^\/auth\/logout$/, (r, c) => auth.logout(r, c.session)],
+    ['GET', /^\/auth\/sessions$/, (_, c) => auth.list(c.session)],
+    ['DELETE', /^\/auth\/sessions\/([a-f0-9]{16})$/, (_, c) => auth.remove(c.params[0])],
+    ['GET', /^\/briefs$/, (_, c) => briefs.list(c.query)],
+    ['POST', /^\/briefs$/, (r) => briefs.add(r)],
+    ['GET', /^\/briefs\/(\w+)$/, (_, c) => briefs.get(c.params[0])],
+    ['PATCH', /^\/briefs\/(\w+)$/, (r, c) => briefs.patch(c.params[0], r)],
+    ['DELETE', /^\/briefs\/(\w+)$/, (_, c) => briefs.remove(c.params[0])],
+    ['POST', /^\/briefs\/(\w+)\/notes$/, (r, c) => briefs.addNote(c.params[0], r)],
+    ['DELETE', /^\/briefs\/(\w+)\/notes\/(\w+)$/, (_, c) => briefs.removeNote(...c.params)],
+    ['GET', /^\/stats$/, (_, c) => stats(c.query)],
+    ['GET', /^\/push\/key$/, () => push.key()],
+    ['GET', /^\/push\/devices$/, () => push.list()],
+    ['POST', /^\/push\/devices$/, (r) => push.register(r)],
+    ['DELETE', /^\/push\/devices\/([a-f0-9]{16})$/, (_, c) => push.remove(c.params[0])],
+    ['POST', /^\/push\/test$/, () => push.test()],
+    ['GET', /^\/setup$/, () => setup()],
+  ];
+
+  async function route(request, info) {
+    const url = new URL(request.url);
+    // Hosts differ on whether a rewritten request keeps its own path, so the rewrite passes it too.
+    const inner = /^\/api(\/index(\.js)?)?\/?$/.test(url.pathname) ? `/${url.searchParams.get('__path') || ''}` : url.pathname.replace(/^\/api/, '');
+    const path = inner.replace(/(.)\/+$/, '$1');
+
+    if (path === '/brief') return briefForm(request, info);
+    if (path === '/visit') {
+      if (request.method !== 'POST') throw new HttpError(405, 'method_not_allowed', 'Send a POST request.', { headers: { Allow: 'POST' } });
+      if (store) {
+        try {
+          await visits.track(request, info);
+        } catch (err) {
+          if (!(err instanceof HttpError)) log.error('[visit]', err.message);
+        }
+      }
+      return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
+    }
+    if (path === '/auth/login') {
+      if (request.method !== 'POST') throw new HttpError(405, 'method_not_allowed', 'Send a POST request.', { headers: { Allow: 'POST' } });
+      return auth.login(request, info);
+    }
+
+    const matches = routes.filter(([, pattern]) => pattern.test(path));
+    if (!matches.length) throw new HttpError(404, 'not_found', 'There is nothing at this address.');
+    const session = await auth.require(request);
+    const match = matches.find(([method]) => method === request.method);
+    if (!match) {
+      const allow = matches.map(([m]) => m).join(', ');
+      throw new HttpError(405, 'method_not_allowed', `Use ${allow}.`, { headers: { Allow: allow } });
+    }
+    const res = await match[2](request, { params: path.match(match[1]).slice(1), query: url.searchParams, session, info });
+    if (session.setCookie && !res.headers.has('Set-Cookie')) res.headers.set('Set-Cookie', session.setCookie);
+    return res;
+  }
+
+  return async function handle(request, info = {}) {
+    try {
+      return await route(request, { ip: 'unknown', country: null, ...info });
+    } catch (err) {
+      if (err instanceof HttpError) return errorResponse(err);
+      log.error('[api]', request.method, new URL(request.url).pathname, err.message);
+      return errorResponse(new HttpError(503, 'unavailable', 'The server could not finish this. Try again in a minute.'));
+    }
+  };
+}

@@ -11,43 +11,24 @@ import {
   validateBrief,
   LIMITS,
   INDEX_KEY,
-} from '../api/_brief-core.js';
-import { createRestStore } from '../api/_brief-store.js';
+} from '../server/brief-form.js';
+import { memoryRedis } from '../scripts/memory-redis.mjs';
+import { createRestStore } from '../server/store.js';
 
 const SALT = 'test-salt-not-a-secret';
 
-// In-memory stand-in for the REST store. `failing` makes every call throw.
+// The in-memory Redis behind the store interface. `failing` makes every call throw.
 function memoryStore({ failing = false } = {}) {
-  const data = new Map();
-  const zsets = new Map();
-  const guard = () => {
+  const redis = memoryRedis();
+  const run = (c) => {
     if (failing) throw new Error('store unavailable');
+    return redis.run(c);
   };
   return {
-    data,
-    zsets,
-    async incr(key) {
-      guard();
-      const next = (Number(data.get(key)) || 0) + 1;
-      data.set(key, next);
-      return next;
-    },
-    async expire() {
-      guard();
-      return 1;
-    },
-    async set(key, value) {
-      guard();
-      data.set(key, value);
-      return 'OK';
-    },
-    async zadd(key, score, member) {
-      guard();
-      const set = zsets.get(key) || new Map();
-      set.set(member, score);
-      zsets.set(key, set);
-      return 1;
-    },
+    data: redis.db,
+    cmd: async (...c) => run(c),
+    pipe: async (list) => list.map(run),
+    multi: async (list) => list.map(run),
   };
 }
 
@@ -81,7 +62,6 @@ function request({ method = 'POST', body, raw, headers = {} } = {}) {
     method,
     headers: {
       'content-type': 'application/json',
-      'x-forwarded-for': '203.0.113.7',
       ...headers,
     },
   };
@@ -92,7 +72,7 @@ function request({ method = 'POST', body, raw, headers = {} } = {}) {
 }
 
 async function call(handler, opts) {
-  const res = await handler(request(opts));
+  const res = await handler(request(opts), { ip: opts?.ip ?? '203.0.113.7' });
   const text = await res.text();
   return { status: res.status, headers: res.headers, body: text ? JSON.parse(text) : null };
 }
@@ -195,13 +175,13 @@ test('a valid brief is stored under its own key with a timestamp and id', async 
   assert.equal(stored.email, 'ada@example.com');
   assert.equal(stored.projectType, 'business');
   assert.equal(stored.honeypot, undefined);
-  assert.equal(store.zsets.get(INDEX_KEY).get('brief_test_id'), Date.UTC(2026, 11, 22, 12, 0, 0));
+  assert.equal(store.data.get(INDEX_KEY).get('brief_test_id'), Date.UTC(2026, 11, 22, 12, 0, 0));
 });
 
 test('the stored record holds a salted hash of the IP, never the address', async () => {
   const store = memoryStore();
   const handler = makeHandler({ store });
-  await call(handler, { body: VALID, headers: { 'x-forwarded-for': '198.51.100.23, 10.0.0.1' } });
+  await call(handler, { body: VALID, ip: '198.51.100.23' });
 
   const raw = store.data.get('brief:brief_test_id');
   assert.equal(raw.includes('198.51.100.23'), false);
@@ -227,7 +207,7 @@ test('invalid briefs return field errors and store nothing', async () => {
   assert.ok(res.body.fields.email);
   assert.ok(res.body.fields.message);
   assert.equal([...store.data.keys()].some((k) => k.startsWith('brief:brief_')), false);
-  assert.equal(store.zsets.size, 0);
+  assert.equal(store.data.has(INDEX_KEY), false);
 });
 
 test('a filled honeypot reports success and stores nothing', async () => {
@@ -305,7 +285,7 @@ test('the sixth brief in a window from one IP is rate limited', async () => {
   assert.equal(blocked.body.error, 'rate_limited');
   assert.ok(blocked.body.retry_after_seconds > 0);
   assert.equal(blocked.headers.get('retry-after'), String(blocked.body.retry_after_seconds));
-  assert.equal(store.zsets.get(INDEX_KEY).size, LIMITS.rateMax);
+  assert.equal(store.data.get(INDEX_KEY).size, LIMITS.rateMax);
 });
 
 test('rate limits are per IP', async () => {
@@ -314,7 +294,7 @@ test('rate limits are per IP', async () => {
     await call(handler, { body: VALID });
   }
   assert.equal((await call(handler, { body: VALID })).status, 429);
-  const other = await call(handler, { body: VALID, headers: { 'x-forwarded-for': '198.51.100.99' } });
+  const other = await call(handler, { body: VALID, ip: '198.51.100.99' });
   assert.equal(other.status, 201);
 });
 
@@ -328,15 +308,6 @@ test('the rate limit resets when the window rolls over', async () => {
 
   clock += (LIMITS.rateWindowSeconds + 1) * 1000;
   assert.equal((await call(handler, { body: VALID })).status, 201);
-});
-
-test('an IP given by x-real-ip is limited when no forwarded header is present', async () => {
-  const handler = makeHandler();
-  const headers = { 'x-forwarded-for': '', 'x-real-ip': '192.0.2.44' };
-  for (let i = 0; i < LIMITS.rateMax; i++) {
-    await call(handler, { body: VALID, headers });
-  }
-  assert.equal((await call(handler, { body: VALID, headers })).status, 429);
 });
 
 // ── Configuration and storage failures ───────────────────────
@@ -362,14 +333,14 @@ test('a failing store returns 503 and never reports success', async () => {
   assert.equal(res.body.id, undefined);
 });
 
-test('a failing index write still returns 201, since the brief is saved', async () => {
+test('a failing save returns 503, never a brief the dashboard cannot list', async () => {
   const store = memoryStore();
-  store.zadd = async () => {
-    throw new Error('zadd down');
+  store.multi = async () => {
+    throw new Error('transaction refused');
   };
   const res = await call(makeHandler({ store }), { body: VALID });
-  assert.equal(res.status, 201);
-  assert.equal(store.data.has('brief:brief_test_id'), true);
+  assert.equal(res.status, 503);
+  assert.equal(store.data.has('brief:brief_test_id'), false);
 });
 
 // ── Notifications ────────────────────────────────────────────
@@ -436,45 +407,28 @@ test('the webhook notifier posts JSON and throws on a non-2xx reply', async () =
 
 // ── REST store client ────────────────────────────────────────
 
-test('the REST store sends each command as a JSON array with the bearer token', async () => {
+test('the REST store sends commands as JSON arrays with the bearer token', async () => {
   const sent = [];
   const store = createRestStore({
-    url: 'https://example-redis.test',
+    url: 'https://example-redis.test/',
     token: 'token-123',
     fetchImpl: async (url, init) => {
-      sent.push({ url, init });
-      return { ok: true, status: 200, json: async () => ({ result: 1 }) };
+      sent.push({ url, body: JSON.parse(init.body), auth: init.headers.Authorization });
+      return { ok: true, status: 200, json: async () => (url.endsWith('.test') ? { result: 1 } : [{ result: 1 }, { result: 'OK' }]) };
     },
   });
-  await store.incr('k');
-  await store.expire('k', 60);
-  await store.set('brief:x', '{}');
-  await store.zadd('briefs:index', 5, 'x');
-
-  assert.deepEqual(
-    sent.map((s) => JSON.parse(s.init.body)),
-    [['INCR', 'k'], ['EXPIRE', 'k', 60], ['SET', 'brief:x', '{}'], ['ZADD', 'briefs:index', 5, 'x']],
-  );
-  assert.equal(sent[0].url, 'https://example-redis.test');
-  assert.equal(sent[0].init.headers.Authorization, 'Bearer token-123');
+  assert.equal(await store.cmd('INCR', 'k'), 1);
+  assert.deepEqual(await store.pipe([['INCR', 'k'], ['SET', 'a', 'b']]), [1, 'OK']);
+  await store.multi([['INCR', 'k'], ['SET', 'a', 'b']]);
+  assert.deepEqual(sent.map((s) => s.url), ['https://example-redis.test', 'https://example-redis.test/pipeline', 'https://example-redis.test/multi-exec']);
+  assert.deepEqual(sent[0].body, ['INCR', 'k']);
+  assert.equal(sent[0].auth, 'Bearer token-123');
 });
 
-test('the REST store throws when Redis returns an error', async () => {
-  const store = createRestStore({
-    url: 'https://example-redis.test',
-    token: 'token-123',
-    fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ error: 'WRONGTYPE' }) }),
-  });
-  await assert.rejects(store.incr('k'), /INCR failed: WRONGTYPE/);
-});
-
-test('the route exports one handler per method, which is what Vercel calls with a web Request', async () => {
-  const route = await import('../api/brief.js');
-  assert.equal(route.default, undefined);
-  const res = await route.GET(new Request('http://localhost/api/brief'));
-  assert.equal(res.status, 405);
-  assert.equal(typeof route.POST, 'function');
-  assert.equal(typeof route.OPTIONS, 'function');
+test('the REST store throws when any command fails', async () => {
+  const answer = (body) => createRestStore({ url: 'https://r.test', token: 't', fetchImpl: async () => ({ ok: true, status: 200, json: async () => body }) });
+  await assert.rejects(answer({ error: 'WRONGTYPE' }).cmd('INCR', 'k'), /INCR failed: WRONGTYPE/);
+  await assert.rejects(answer([{ result: 1 }, { error: 'OOM' }]).pipe([['INCR', 'k'], ['SET', 'a', 'b']]), /SET failed: OOM/);
 });
 
 test('the reply language is stored and falls back to English', () => {

@@ -1,53 +1,68 @@
 /*
- * Local stand-in for Vercel and Upstash, used by `npm run dev` and `npm run preview`.
- * Runs the real api/brief.js over HTTP. Its store client talks to a small in-memory
- * server that answers the four Redis REST commands the function sends.
- * Nothing here ships: briefs sent locally disappear when the server stops.
+ * Local stand-in for the host and the database, used by `npm run dev` and `npm run preview`.
+ * Runs the real server code. Its store client talks over HTTP to an in-memory Redis filled with
+ * made-up test data. Nothing here ships, and everything resets when the server stops.
+ *
+ * Dashboard: /admin/   The login below works only here.
  */
+import crypto from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import http from 'node:http'
-import { pathToFileURL } from 'node:url'
-import { resolve } from 'node:path'
+import { createApp } from '../server/app.js'
+import { memoryRedis } from './memory-redis.mjs'
+import { seed } from './test-data.mjs'
 
-function startKv() {
-  const db = new Map()
-  const run = ([cmd, key, ...a]) => {
-    if (cmd === 'INCR') { const n = Number(db.get(key) ?? 0) + 1; db.set(key, String(n)); return n }
-    if (cmd === 'EXPIRE') return db.has(key) ? 1 : 0
-    if (cmd === 'SET') { db.set(key, a[0]); return 'OK' }
-    if (cmd === 'GET') return db.get(key) ?? null
-    if (cmd === 'ZADD') { const z = db.get(key) ?? []; z.push(a); db.set(key, z); return 1 }
-    throw new Error(`unknown command ${cmd}`)
-  }
+const LOCAL_LOGIN = { username: 'local-test', password: 'local-test-only' }
+
+async function body(req) {
+  const chunks = []
+  for await (const c of req) chunks.push(c)
+  return Buffer.concat(chunks)
+}
+
+function startRedis() {
+  const redis = memoryRedis()
+  seed(redis)
   const server = http.createServer(async (req, res) => {
-    let raw = ''
-    for await (const c of req) raw += c
     res.setHeader('content-type', 'application/json')
     if (req.headers.authorization !== 'Bearer local') { res.statusCode = 401; return res.end('{"error":"unauthorized"}') }
-    try { res.end(JSON.stringify({ result: run(JSON.parse(raw)) })) } catch (e) { res.statusCode = 400; res.end(JSON.stringify({ error: e.message })) }
+    const out = redis.rest(req.url === '/' ? '' : req.url, JSON.parse(await body(req)))
+    res.statusCode = out.status
+    res.end(JSON.stringify(out.body))
   })
   return new Promise((ok) => server.listen(0, '127.0.0.1', () => { server.unref(); ok(`http://127.0.0.1:${server.address().port}`) }))
 }
 
-async function load() {
-  process.env.KV_REST_API_URL = await startKv()
-  process.env.KV_REST_API_TOKEN = 'local'
-  process.env.BRIEF_IP_SALT = 'local-only'
-  return import(pathToFileURL(resolve(import.meta.dirname, '../api/brief.js')).href)
+/** Settings for a local run, with a fresh test database behind them. */
+export async function localEnv() {
+  const ec = crypto.createECDH('prime256v1')
+  ec.generateKeys()
+  return {
+    KV_REST_API_URL: await startRedis(), KV_REST_API_TOKEN: 'local', BRIEF_IP_SALT: 'local-only-not-a-secret', BLOK_TEST_DATA: '1',
+    ADMIN_USERNAME: LOCAL_LOGIN.username, ADMIN_PASSWORD: LOCAL_LOGIN.password,
+    VAPID_PUBLIC_KEY: ec.getPublicKey('base64url'), VAPID_PRIVATE_KEY: ec.getPrivateKey('base64url'),
+  }
 }
 
+// The headers and the fallback vercel.json gives the dashboard, so problems with them show up here.
+const adminHeaders = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')).headers.find((h) => h.source === '/admin(.*)').headers
+
 function middleware() {
-  let mod
+  let app
   return async (req, res, next) => {
-    if (!req.url.startsWith('/api/brief')) return next()
+    const path = req.url.split('?')[0]
+    if (path === '/admin') { res.statusCode = 302; res.setHeader('location', '/admin/'); return res.end() }
+    if (path.startsWith('/admin/')) {
+      for (const { key, value } of adminHeaders) res.setHeader(key, value)
+      if (!path.includes('.')) req.url = '/admin/index.html'
+      return next()
+    }
+    if (!path.startsWith('/api/')) return next()
     try {
-      const api = await (mod ??= load())
-      const handler = api[req.method]
-      if (!handler) { res.statusCode = 405; return res.end() }
-      const headers = new Headers(Object.entries(req.headers).filter(([, v]) => typeof v === 'string'))
-      const chunks = []
-      for await (const c of req) chunks.push(c)
-      const body = req.method === 'GET' || req.method === 'HEAD' ? undefined : Buffer.concat(chunks)
-      const out = await handler(new Request(`http://localhost${req.url}`, { method: req.method, headers, body }))
+      const handle = await (app ??= localEnv().then((env) => createApp({ env })))
+      const headers = new Headers(Object.entries(req.headers).filter(([k, v]) => typeof v === 'string' && !k.startsWith(':')))
+      const hasBody = !['GET', 'HEAD'].includes(req.method)
+      const out = await handle(new Request(`http://${req.headers.host}${req.url}`, { method: req.method, headers, body: hasBody ? await body(req) : undefined }), { ip: req.socket.remoteAddress })
       res.statusCode = out.status
       out.headers.forEach((v, k) => res.setHeader(k, v))
       res.end(Buffer.from(await out.arrayBuffer()))

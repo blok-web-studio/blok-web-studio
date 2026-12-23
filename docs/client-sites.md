@@ -2,8 +2,8 @@
 
 ## Domain
 
-- `muvex.dev` DNS: Namecheap.
-- Main studio: `blok.muvex.dev` -> Vercel project for `blok-web-studio`.
+- `muvex.dev` DNS: Namecheap, moving to Cloudflare. After the move, add the records below in Cloudflare with the grey cloud.
+- Main studio: `blok.muvex.dev` -> Vercel today, moving to a Cloudflare Worker. Steps: `docs/cloudflare-setup.md`.
 
 ## URL rules
 
