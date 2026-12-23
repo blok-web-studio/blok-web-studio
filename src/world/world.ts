@@ -7,13 +7,13 @@ import { plastic, shared, studio } from './look'
 import { DESIGNS, makeMarble } from './marble'
 import { DEPTH, PLINTH, SIZE, STEP_GAP, businessSite, dewenProps, glyphixProps, interactive, numerals, onePage, shopApp, stacks, word, wordmark, workScreen, wrenfieldProps, type Work } from './stations'
 import { Physics, type Toy } from './toys'
-import { R, buildTrack, type P } from './track'
+import { R, REST, buildTrack, type P } from './track'
 
 export interface StopRange { id: string; a: number; b: number }
 type Region = [cx: number, cy: number, w: number, h: number]
 interface Stop { x: number; run: [number, number]; bg: string; track: string; at: [number, number, number]; size: [number, number]; yaw: number; pitch: number; wide: Region; tall: Region; tallAt?: [number, number, number]; tallSize?: [number, number]; turn?: [number, number] }
 
-const X = { hero: 0, page: 28, business: 54, interactive: 80, custom: 106, demos: 142, dewen: 174, wrenfield: 202, clients: 238, glyphix: 266, process: 302, build: 350, care: 377, brief: 407 }
+const X = { hero: 0, page: 28, business: 54, interactive: 80, custom: 106, demos: 150, dewen: 184, wrenfield: 212, clients: 252, glyphix: 282, process: 320, build: 370, care: 399, brief: 431 }
 const RIGHT: Region = [0.42, -0.03, 0.52, 0.8], TOP: Region = [0, 0.25, 0.94, 0.5]
 const SCREEN: Region = [0.36, -0.03, 0.62, 0.84], SCREEN_TALL: Region = [0, 0.24, 1, 0.52]
 const SAND = '#dcc9ab', BLUE = '#27b0d3', LEAF = '#a7c957', AMBER = '#f2ae3d'
@@ -22,20 +22,22 @@ const LAST = STEP_GAP * 3
 const SMALL: Record<string, Region> = { build: [0, 0.64, 0.55, 0.25], brief: [0, 0.72, 0.5, 0.18], process: [0, 0.42, 0.9, 0.4], care: [0, 0.72, 0.6, 0.16] }
 const STOPS: Record<string, Stop> = {
   hero: { x: X.hero, run: [0, 0], bg: C.redDeep, track: '#b01c2a', at: [0, 0, 0], size: [1, 1], yaw: -0.3, pitch: 0.16, wide: [0, 0, 1, 1], tall: [0, 0, 1, 1] },
-  's-page': { x: X.page, run: [-3, 3], bg: C.ivory, track: '#fffaf0', at: [0.1, 2.95, 0.6], size: [6, 7.1], yaw: -0.38, pitch: 0.17, wide: RIGHT, tall: TOP },
-  's-business': { x: X.business, run: [-3.4, 3.4], bg: C.ivory, track: '#fffaf0', at: [0.35, 2.45, 0.6], size: [9.4, 6.4], yaw: -0.34, pitch: 0.2, wide: RIGHT, tall: TOP },
-  's-interactive': { x: X.interactive, run: [-3.2, 3.2], bg: C.ivory, track: '#fffaf0', at: [0, 2.9, 1], size: [7.4, 7], yaw: -0.4, pitch: 0.13, wide: RIGHT, tall: TOP },
-  's-custom': { x: X.custom, run: [-3.4, 3.4], bg: C.ivory, track: '#fffaf0', at: [1.1, 2.9, 0.6], size: [9.2, 7], yaw: -0.24, pitch: 0.14, wide: RIGHT, tall: TOP },
-  demos: { x: X.demos, run: [-6.5, 9], bg: AMBER, track: '#fff3dc', at: [0.7, 2.9, 1], size: [17.4, 7.2], yaw: -0.16, pitch: 0.12, wide: [0.45, -0.08, 0.53, 0.8], tall: [0, 0.24, 0.98, 0.5], tallSize: [18.5, 7.2] },
-  'w-dewen': { x: X.dewen, run: [-3.6, 3.6], bg: '#10291f', track: '#28594a', at: [0, 3.1, 2], size: [9.4, 7], yaw: -0.18, pitch: 0.09, wide: SCREEN, tall: SCREEN_TALL, tallSize: [8.7, 7] },
-  'w-wrenfield': { x: X.wrenfield, run: [-3.8, 3.8], bg: SAND, track: '#b98350', at: [0, 3.15, 1.4], size: [10.8, 7.2], yaw: -0.2, pitch: 0.15, wide: SCREEN, tall: SCREEN_TALL, tallSize: [9.8, 7] },
-  clients: { x: X.clients, run: [-5, 5], bg: '#d62839', track: '#ff5b66', at: [0, 2.3, 1], size: [15.4, 5.8], yaw: -0.16, pitch: 0.13, wide: [0.43, -0.1, 0.55, 0.74], tall: [0, 0.22, 0.98, 0.46], tallSize: [17, 5.8] },
-  'w-glyphix': { x: X.glyphix, run: [-3.8, 3.8], bg: '#0c0d0c', track: '#34382f', at: [0, 3.15, 1.4], size: [10.6, 7.2], yaw: -0.26, pitch: 0.1, wide: SCREEN, tall: SCREEN_TALL, tallSize: [9.8, 7] },
-  process: { x: X.process, run: [-1.8, LAST + 1.8], bg: LEAF, track: '#e4efbf', at: [0.2, 2.1, 0.6], size: [12.4, 6], yaw: -0.2, pitch: 0.15, wide: [0.44, -0.27, 0.52, 0.78], tall: [0, 0.2, 0.94, 0.5], tallSize: [7, 5.4] },
-  build: { x: X.build, run: [-3, 3], bg: BLUE, track: '#e6f7fb', at: [0, 3.1, 0.6], size: [6.2, 7.2], yaw: -0.34, pitch: 0.12, wide: RIGHT, tall: [0, 0.47, 0.88, 0.36] },
-  care: { x: X.care, run: [-3.2, 3.2], bg: BLUE, track: '#e6f7fb', at: [0, 1.95, 0.6], size: [9, 5.6], yaw: -0.28, pitch: 0.2, wide: RIGHT, tall: [0, 0.6, 0.72, 0.28] },
+  's-page': { x: X.page, run: [-3, 3], bg: C.ivory, track: '#f8efe0', at: [0.1, 2.95, 0.6], size: [6, 7.1], yaw: -0.38, pitch: 0.17, wide: RIGHT, tall: TOP },
+  's-business': { x: X.business, run: [-3.4, 3.4], bg: C.ivory, track: '#f8efe0', at: [0.35, 2.45, 0.6], size: [9.4, 6.4], yaw: -0.34, pitch: 0.2, wide: RIGHT, tall: TOP },
+  's-interactive': { x: X.interactive, run: [-3.2, 3.2], bg: C.ivory, track: '#f8efe0', at: [0, 2.9, 1], size: [7.4, 7], yaw: -0.4, pitch: 0.13, wide: RIGHT, tall: TOP },
+  's-custom': { x: X.custom, run: [-3.4, 3.4], bg: C.ivory, track: '#f8efe0', at: [1.1, 2.9, 0.6], size: [9.2, 7], yaw: -0.24, pitch: 0.14, wide: RIGHT, tall: TOP },
+  demos: { x: X.demos, run: [-6.5, 9], bg: AMBER, track: '#fbd48a', at: [0.7, 2.9, 1], size: [17.4, 7.2], yaw: -0.16, pitch: 0.12, wide: [0.45, -0.08, 0.53, 0.8], tall: [0, 0.24, 0.98, 0.5], tallSize: [18.5, 7.2] },
+  'w-dewen': { x: X.dewen, run: [-3.6, 3.6], bg: '#10291f', track: '#245444', at: [0, 3, 1], size: [10.4, 6.6], yaw: -0.18, pitch: 0.09, wide: SCREEN, tall: SCREEN_TALL, tallSize: [8.7, 7] },
+  'w-wrenfield': { x: X.wrenfield, run: [-3.8, 3.8], bg: SAND, track: '#cf9a63', at: [0, 3, 1], size: [10.8, 6.6], yaw: -0.2, pitch: 0.15, wide: SCREEN, tall: SCREEN_TALL, tallSize: [9.8, 7] },
+  clients: { x: X.clients, run: [-5, 5], bg: '#d62839', track: '#b81f2e', at: [0, 2.3, 1], size: [15.4, 5.8], yaw: -0.16, pitch: 0.13, wide: [0.43, -0.1, 0.55, 0.74], tall: [0, 0.22, 0.98, 0.46], tallSize: [17, 5.8] },
+  'w-glyphix': { x: X.glyphix, run: [-3.8, 3.8], bg: '#0c0d0c', track: '#2b2e27', at: [0, 3, 1], size: [10.6, 6.6], yaw: -0.26, pitch: 0.1, wide: SCREEN, tall: SCREEN_TALL, tallSize: [9.8, 7] },
+  process: { x: X.process, run: [-1.8, LAST + 1.8], bg: LEAF, track: '#8fb043', at: [0.2, 2.1, 0.6], size: [13.2, 6], yaw: -0.2, pitch: 0.15, wide: [0.44, -0.36, 0.52, 0.78], tall: [0, 0.2, 0.94, 0.5], tallSize: [7, 5.4] },
+  build: { x: X.build, run: [-3, 3], bg: BLUE, track: '#1c8fb0', at: [0, 3.1, 0.6], size: [6.2, 7.2], yaw: -0.34, pitch: 0.12, wide: RIGHT, tall: [0, 0.47, 0.88, 0.36] },
+  care: { x: X.care, run: [-3.2, 3.2], bg: BLUE, track: '#1c8fb0', at: [0, 1.95, 0.6], size: [9, 5.6], yaw: -0.28, pitch: 0.2, wide: [0.44, -0.18, 0.5, 0.8], tall: [0, 0.6, 0.72, 0.28] },
   brief: { x: X.brief, run: [-6.6, -5], bg: C.redDeep, track: '#b01c2a', at: [-3.1, 3.15, 0.4], size: [8.2, 7.4], yaw: 0.26, pitch: 0.12, wide: [-0.52, 0, 0.42, 0.76], tall: [0, 0.62, 0.66, 0.28] },
 }
+/** How much further off the camera stands than a scene strictly needs. */
+const BACK = 1.2, BACK_TALL = 1.1
 const FOV = 28
 // the fallback pictures in public/stills are this scene, framed on its own
 const STILL = import.meta.env.DEV && new URLSearchParams(location.search).has('still')
@@ -105,17 +107,15 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
   const colorAt = (x: number) => {
     let i = zones.findIndex((z) => z.x > x); if (i < 0) return zones[zones.length - 1].c; if (i === 0) return zones[0].c
     const a = zones[i - 1], b = zones[i], x0 = a.x + a.w, x1 = b.x - b.w
-    return zc.copy(a.c).lerp(b.c, smooth((x - x0) / (x1 - x0), 0.4, 0.6))
+    return zc.copy(a.c).lerp(b.c, smooth((x - x0) / (x1 - x0), 0.24, 0.42))
   }
-  const H = PLINTH + R, L = 0.82
-  /* Into every stop the track sweeps in from the front, under the words, passes the scene and swings away behind it. */
-  const past = (x: number): P[] => [[x - 9, L + 0.05, 7.9], [x - 4, L, 5.2], [x + 1.5, L, 4.1], [x + 6.5, 1.15, 2.9], [x + 11, 1.75, 0.9]]
-  // a wide scene is seen from further off, so its track comes round from further out
-  const wide = (x: number): P[] => [[x - 17, 1, 8.6], [x - 10, L + 0.05, 7.6]]
-  const before: P[] = [[0, H, 0], [1.1, H, 0], [3, PLINTH + 0.2, 0.1], [7, 4.4, 1.2], [11.5, 2.7, 3.7], [15.5, 1.5, 6.2], ...past(X.page).slice(0), ...past(X.business), ...past(X.interactive), ...past(X.custom), ...wide(X.demos), [X.demos - 5, 0.95, 5.4], [X.demos - 0.5, 0.95, 3.7]]
-  const after: P[] = [[X.demos + 12, 1.5, 0.9], [X.demos + 16.5, 1.45, 3.2], ...past(X.dewen), ...past(X.wrenfield), ...wide(X.clients), ...past(X.clients).slice(1), ...past(X.glyphix), ...wide(X.process), [X.process - 4, L, 5.6], [X.process + 2, L, 4.3], [X.process + 8, 0.95, 4.6], [X.process + 14, L, 4.1], [X.process + 20, 0.95, 4.5], [X.process + 26, 1.3, 3.2], [X.process + 31, 1.75, 1], ...past(X.build), ...past(X.care), [X.brief - 14, 1.2, 3], [X.brief - 9.8, 0.65, 3.6]]
+  const H = PLINTH + R, Y = REST
+  /* One soft bend per stop: in from the front left, under the words, and off to the right a little further back. */
+  const bend = (x: number, more = 0): P[] => [[x - 9 - more, Y, 7.2], [x - 3, Y, 5.6], [x + 4, Y, 4.2]]
+  const before: P[] = [[0, H, 0], [1.1, H, 0], [3, H - 0.25, 0.1], [7.5, 4.3, 0.9], [12, 2.1, 2.9], [15.5, 0.95, 4.9], ...bend(X.page), ...bend(X.business), ...bend(X.interactive), ...bend(X.custom), [X.demos - 13, Y, 6.8], [X.demos - 5, Y, 4.8]]
+  const after: P[] = [[X.demos + 13, Y, 2.6], ...bend(X.dewen), ...bend(X.wrenfield), ...bend(X.clients, 4), ...bend(X.glyphix), [X.process - 11, Y, 7], [X.process - 4, Y, 5.4], [X.process + 2, Y, 4.5], [X.process + LAST / 2, Y, 4.6], [X.process + LAST + 3, Y, 4.4], ...bend(X.build), ...bend(X.care), [X.brief - 14, Y, 4], [X.brief - 9.8, Y, 3.6]]
   const demosO = X.demos + 5
-  const track = buildTrack(before, { x: demosO, y: 0.95, height: 6.2, z0: 3.3, z1: 1.5 }, after, [[X.brief - 8.6, R + 0.02, 3.5], [X.brief - 7, R, 3.3], [X.brief - 2.6, R, 2.9], [X.brief - 0.5, R, 2], [X.brief + 0.15, R, 0.9], [X.brief, R, 0]], colorAt, 1.12)
+  const track = buildTrack(before, { x: demosO, y: REST, height: 5.2, z0: 3.6, z1: 1.7 }, after, [[X.brief - 8.6, R + 0.02, 3.5], [X.brief - 7, R, 3.3], [X.brief - 2.6, R, 2.9], [X.brief - 0.5, R, 2], [X.brief + 0.15, R, 0.9], [X.brief, R, 0]], colorAt, 1.12)
   scene.add(track.mesh)
   const phys = new Physics(track.samples, R)
 
@@ -124,9 +124,9 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
   const plinths = [16.2, 10].map((w) => { const b = box(w, PLINTH, 3.4, plastic('#b81c2b', 0.5, 0.3), 0.14); b.position.set(1.05 - w / 2, -PLINTH / 2, 0); hero.group.add(b); return b })
   hero.stand = (k) => { for (const b of plinths) b.position.y = -PLINTH / 2 - 11 * (1 - smooth(k, 0, 0.75)) }
   const works: Record<string, Work> = {
-    dewen: workScreen(X.dewen, { id: 'dewen', shots: 5, body: '#1f4a39', at: [0, 4.75, -2.4], s: 1.12, props: dewenProps }),
-    wrenfield: workScreen(X.wrenfield, { id: 'wrenfield', shots: 4, body: '#a8703d', at: [0, 4.7, -2.6], s: 1.12, props: wrenfieldProps }),
-    glyphix: workScreen(X.glyphix, { id: 'glyphix', shots: 3, body: '#26292a', at: [0, 4.4, -2.2], s: 1.12, props: glyphixProps }),
+    dewen: workScreen(X.dewen, { id: 'dewen', shots: 5, body: '#1f4a39', at: [0, 3.95, -1.6], s: 1, props: dewenProps }),
+    wrenfield: workScreen(X.wrenfield, { id: 'wrenfield', shots: 4, body: '#a8703d', at: [0, 3.95, -1.6], s: 1, props: wrenfieldProps }),
+    glyphix: workScreen(X.glyphix, { id: 'glyphix', shots: 3, body: '#26292a', at: [0, 3.95, -1.6], s: 1, props: glyphixProps }),
   }
   const build = builder(X.build, phys)
   const stations: Station[] = [hero, onePage(X.page), businessSite(X.business), interactive(X.interactive), shopApp(X.custom), word('demos', X.demos, 'DEMO', C.ink, 3.7, -0.7), works.dewen, works.wrenfield,
@@ -171,18 +171,19 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
   interface Pose { x: number; y: number; z: number; w: number; h: number; yaw: number; pitch: number; cx: number; cy: number; fw: number; fh: number }
   const pose = (id: string, p: number): Pose => {
     const s = STOPS[id], r: Region = STILL ? [0, 0, 0.84, 0.86] : tall && vh < 700 && SMALL[id] ? SMALL[id] : tall ? s.tall : s.wide, size = (tall && s.tallSize) || s.size, at = (tall && s.tallAt) || s.at
-    const o: Pose = { x: s.x + at[0], y: at[1], z: at[2], w: size[0], h: size[1], yaw: s.yaw + (p - 0.5) * 0.12, pitch: s.pitch, cx: r[0], cy: r[1], fw: r[2], fh: r[3] }
+    const o: Pose = { x: s.x + at[0], y: at[1], z: at[2], w: size[0], h: size[1], yaw: s.yaw + (p - 0.5) * 0.12, pitch: s.pitch + (id === 'hero' || id === 'brief' ? 0 : 0.05), cx: r[0], cy: r[1], fw: r[2], fh: r[3] }
     // squarer windows have less room beside the text
     if (!tall && !STILL && id !== 'hero' && vw / vh < 1.5) { const n = smooth(1.5 - vw / vh, 0, 0.2); o.fw *= 1 - 0.14 * n; o.fh *= 1 - 0.16 * n; o.cx += Math.sign(o.cx) * 0.07 * n }
+    if (id !== 'hero' && !STILL) { const k = tall ? BACK_TALL : BACK; o.w *= k; o.h *= k }
     if (id === 'hero') {
       const b = hero.box
       o.x = X.hero + (b.x0 + b.x1) / 2; o.y = PLINTH + (b.y0 + b.y1) / 2; o.z = DEPTH / 2; o.w = b.x1 - b.x0; o.h = 0.01
       o.cx = heroPose.cx; o.cy = heroPose.cy; o.fw = heroPose.w; o.fh = 1
       const k = smooth(intro)
       o.yaw = lerp(0, tall ? -0.36 : -0.3, k); o.pitch = lerp(0, tall ? 0.12 : 0.15, k)
-      o.w *= lerp(1, tall ? 1.04 : 1.02, k)
+      o.w *= lerp(1, tall ? 1.08 : 1.08, k)
     }
-    if (id === 'build') { const h = build.size(); o.h = Math.max(4.6, h + 0.9); o.y = h / 2 + 0.05; o.w = 5.8 }
+    if (id === 'build') { const h = build.size(); const k = STILL ? 1 : tall ? BACK_TALL : BACK; o.h = Math.max(4.6, h + 0.9) * k; o.y = h / 2 + 0.05; o.w = 5.8 * k }
     // the camera walks along the steps with the marble
     if (id === 'process') { const n = clamp01((p * 4 - 0.5) / 3) * 3, w = Math.min(2, Math.floor(n)), e = w + smooth(n - w, 0.2, 0.8); o.x = X.process + 0.2 + (tall ? STEP_GAP * e : lerp(STEP_GAP * 0.45, LAST - STEP_GAP * 0.45, e / 3)); numbersSt.group.userData.at = (o.x - X.process) / STEP_GAP; if (STILL) { o.x = X.process + LAST / 2 + 0.3; o.w = 24; numbersSt.group.userData.at = 0 } }
     return o

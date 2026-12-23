@@ -98,7 +98,8 @@ main { position: relative; z-index: 1; pointer-events: none; }
 
 /* ---------- process ---------- */
 .process { height: calc(var(--vh) * 2.6); }
-.process .stop-in { padding-bottom: 7rem; }
+.process .stop-in { padding-bottom: 9rem; }
+@media (min-width: 901px) { .care-stop .stop-in { padding-bottom: 8.5rem; } }
 .steps { display: grid; gap: 1.15rem; margin-top: 0.6rem; }
 .steps li { opacity: 0.62; transition: opacity 0.4s; }
 .steps li.on, .no-world .steps li { opacity: 1; }

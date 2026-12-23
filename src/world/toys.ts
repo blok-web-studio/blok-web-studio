@@ -18,6 +18,8 @@ export interface ToyOptions {
   /** Floats up and down on its own. */
   bob?: number
   phase?: number
+  /** Pops up in its own place instead of falling in from above. */
+  pops?: boolean
   tap?: (t: Toy) => void
 }
 const tmp = new THREE.Vector3(), tq = new THREE.Quaternion(), te = new THREE.Euler()
@@ -28,6 +30,8 @@ export class Toy {
   homeQ = new THREE.Quaternion()
   /** Small springy movement while it stands in its place. */
   off = new THREE.Vector3(); vel = new THREE.Vector3(); rot = new THREE.Vector3(); rvel = new THREE.Vector3()
+  /** Size while it appears or goes, 0 to 1, and while the whole row changes size. */
+  grow = 1; fit = 1; pops: boolean
   hot = false; lift = 0; click = 0; phase = 0
   /** Where physics last put it. */
   pos = new THREE.Vector3(); turn = new THREE.Quaternion()
@@ -44,7 +48,7 @@ export class Toy {
     obj.traverse((c) => { const m = c as THREE.Mesh; if (!m.isMesh || m.userData.noBounds) return; m.geometry.computeBoundingBox(); b.copy(m.geometry.boundingBox!).applyMatrix4(tmpM.multiplyMatrices(inv, m.matrixWorld)); this.bounds.union(b) })
     this.bounds.getSize(this.half).multiply(obj.scale).multiplyScalar(0.5); this.bounds.getCenter(this.mid).multiply(obj.scale)
     this.size = Math.max(this.half.x, this.half.y, this.half.z)
-    this.order = o.order ?? 0.5; this.on = o.on; this.fixed = !!o.fixed; this.bob = o.bob ?? 0; this.shape = o.shape ?? 'box'; this.boxes = o.boxes; this.onTap = o.tap
+    this.order = o.order ?? 0.5; this.on = o.on; this.fixed = !!o.fixed; this.pops = !!o.pops; this.bob = o.bob ?? 0; this.shape = o.shape ?? 'box'; this.boxes = o.boxes; this.onTap = o.tap
     obj.userData.toy = this
   }
   hop(v = 4.5, spin: 'x' | 'y' | 'z' | '' = '', dir = 1) {
@@ -77,11 +81,15 @@ export class Toy {
       o.quaternion.copy(this.homeQ)
       if (this.rot.lengthSq() > 0) o.quaternion.premultiply(tq.setFromEuler(te.set(this.rot.x, this.rot.y, this.rot.z)))
       const s = 1 + this.lift * 0.035 + Math.sin(this.click * Math.PI) * 0.09
-      o.scale.copy(this.scale0).multiplyScalar(s)
+      o.scale.copy(this.scale0).multiplyScalar(s * this.fit * Math.max(0.001, this.grow)); o.position.z += (1 - this.grow) * 0.5
     } else { o.position.copy(this.pos); o.quaternion.copy(this.turn); o.scale.copy(this.scale0) }
     const a = k >= 1 ? 1 : clamp01(k * 1.62 - this.order * 0.62)
-    o.visible = a > 0
-    if (a > 0 && a < 1) {
+    o.visible = a > 0 && this.grow > 0.01
+    if (this.pops && a > 0 && a < 1) {
+      // a little past its size, then back
+      const q = a - 1, s = 1 + 2.4 * q * q * q + 1.4 * q * q
+      o.scale.multiplyScalar(Math.max(0.001, s)); o.position.z += (1 - smooth(a, 0, 0.7)) * 0.5
+    } else if (a > 0 && a < 1) {
       // falls into place, then one small bounce
       const fall = a < 0.72 ? 1 - (a / 0.72) ** 2 : 0, bounce = a > 0.72 ? Math.sin(((a - 0.72) / 0.28) * Math.PI) * 0.045 : 0
       o.position.y += (fall + bounce) * (9 + this.order * 4)
@@ -121,7 +129,7 @@ export class Physics {
     wall(V(limits.x0, 0, 0), 0, Math.PI / 2); wall(V(limits.x1, 0, 0), 0, -Math.PI / 2)
     wall(V(0, 0, limits.z0), 0, 0); wall(V(0, 0, limits.z1), 0, Math.PI)
     if (st.ground === 0) for (const p of this.samples(limits.x0 - 1, limits.x1 + 1)) {
-      const b = new CANNON.Body({ type: CANNON.Body.STATIC, shape: new CANNON.Box(V(0.55, p.y / 2, 0.68)), position: V(p.x, p.y / 2, p.z) }); w.addBody(b); this.rails.push(b)
+      const b = new CANNON.Body({ type: CANNON.Body.STATIC, shape: new CANNON.Box(V(0.55, p.y / 2, 0.77)), position: V(p.x, p.y / 2, p.z) }); w.addBody(b); this.rails.push(b)
     }
     w.addBody(this.marble)
     for (const t of st.toys) {
