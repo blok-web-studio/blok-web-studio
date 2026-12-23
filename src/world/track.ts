@@ -94,12 +94,15 @@ export function buildTrack(before: P[], loop: { x: number; y: number; height: nu
     return g
   }
   const mesh = new THREE.Group(), pieces: Track['pieces'] = [], per = 48
-  let nextPost = start + 14
+  // the first post stands well away from the bridge, out of the opening picture
+  let nextPost = start + 80
   for (let i = start; i < end - 1; i += per) {
     const to = Math.min(end - 1, i + per), gs = [channel(i, to, i === start, to === end - 1)]
     for (; nextPost < to; nextPost += 38) if (nextPost < loopFrom - 60) { const q = post(nextPost); if (q) gs.push(q) }
     const g = new THREE.Group(), x = new THREE.Mesh(gs.length > 1 ? mergeGeometries(gs)! : gs[0], mat)
-    x.castShadow = x.receiveShadow = true; g.add(x); mesh.add(g); pieces.push({ g, x: pts[Math.floor((i + to) / 2)].x })
+    x.receiveShadow = true; g.add(x)
+    // the first stretch is high up beside the bridge: its shadow would lie behind the arches like something standing there
+    x.castShadow = i >= start + per * 2; mesh.add(g); pieces.push({ g, x: pts[Math.floor((i + to) / 2)].x })
   }
 
   const at = (d: number, out: THREE.Vector3) => {

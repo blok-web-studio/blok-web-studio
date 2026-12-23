@@ -82,7 +82,7 @@ export function craft(x: number, phys: Physics): Station {
       const colour = smooth(stage - t.at * 1.6, 0.7, 0.98), side = Math.abs(colour - t.turned), [x0, y0, w0, h0] = t.wide, [x1, y1, w1, h1] = t.tall
       const w = lerp(w0, w1, narrow), h = lerp(h0, h1, narrow), lift = Math.sin(side * Math.PI) * (h / 2 + 0.25)
       for (const f of t.faces) f.set(w, h)
-      t.toy.home.set(lerp(x0, x1, narrow), mid + lerp(y0, y1, narrow), 0.18 + T + lift + Math.sin(narrow * Math.PI) * (0.3 + (t.at % 0.22) * 14))
+      t.toy.home.set(lerp(x0, x1, narrow), mid + lerp(y0, y1, narrow), 0.18 + T + lift + Math.sin(narrow * Math.PI) * (0.3 + (t.at % 0.22) * 17))
       t.toy.homeQ.setFromAxisAngle(turn, (1 - side) * Math.PI)
       for (const i of t.items) {
         const s = lerp(i.wide[2], i.tall[2], narrow), up = i.rises ? 1 + k3 * 2.2 : 1
