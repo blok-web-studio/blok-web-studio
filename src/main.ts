@@ -137,6 +137,8 @@ sideScroll(() => (going ? 'toy' : world?.finger() ?? ''))
 for (const b of document.querySelectorAll<HTMLButtonElement>('[data-shot]')) b.addEventListener('click', () => world?.shot(b.dataset.work!, Number(b.dataset.shot)))
 
 /* ---------- start ---------- */
+/** For public/visits.js, which counts how loading went. */
+const report = (outcome: 'shown' | 'no_webgl' | 'load_error' | 'reduced_motion') => performance.mark('scene:' + outcome)
 function withoutWorld(able: boolean) {
   loader?.end(); root.classList.remove('loading')
   root.classList.add('no-world')
@@ -172,6 +174,7 @@ async function start() {
   world.onOpen((id) => window.open(WORK_URLS[id as WorkId], '_blank', 'noopener'))
   load.end()
   root.classList.add('has-world')
+  report('shown')
   if (matchMedia('(hover: hover)').matches) {
     lenis = new LenisClass({ lerp: 0.1, autoRaf: true })
   }
@@ -185,8 +188,8 @@ async function start() {
 
 addEventListener('scroll', onScroll, { passive: true })
 addEventListener('resize', measure)
-if (canDraw()) start().catch((e) => { console.error(e); root.classList.remove('has-world'); world = null; withoutWorld(true) })
-else withoutWorld(false)
+if (canDraw()) start().catch((e) => { console.error(e); root.classList.remove('has-world'); world = null; report('load_error'); withoutWorld(true) })
+else { if (!params.has('flat')) report(reduced ? 'reduced_motion' : 'no_webgl'); withoutWorld(false) }
 if (import.meta.env.DEV) (window as unknown as { __w: () => World | null }).__w = () => world
 // shows the offline page when there is no connection
 if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}) })

@@ -1,6 +1,7 @@
 import { api } from './api.js'
-import { dailyChart, funnel, ranked } from './charts.js'
-import { ACTION, BUDGET, DEVICE, TYPE, cameFrom, country, h, num, pageName, plural, shortDay, toast } from './dom.js'
+import { dailyChart, funnel, ranked, share } from './charts.js'
+import { ACTION, BUDGET, DEVICE, OUTCOME, QUESTION, SECTION, TYPE, WAIT, cameFrom, country, h, num, pageName, plural, shortDay, toast } from './dom.js'
+import { linksPanel } from './links.js'
 import { compare, figure } from './overview.js'
 
 const RANGES = { 7: '7 days', 30: '30 days', 90: '90 days', 365: 'A year' }
@@ -16,7 +17,7 @@ export async function visitsPage() {
       h('button', { class: 'chip', type: 'button', 'aria-pressed': String(Number(d) === days), onclick: () => load(Number(d)) }, name)))
     if (!s.trackingSince) {
       band.replaceChildren(h('h1', {}, 'No visits yet'), h('p', { class: 'band-text' }, 'Counting starts when the public site loads /visits.js. Browsers signed in here are never counted.'))
-      body.replaceChildren()
+      body.replaceChildren(linksPanel(s.links, () => load(days)))
       return
     }
     const rate = t.visitors ? (s.funnel.at(-1).visitors / t.visitors) * 100 : null
@@ -26,9 +27,16 @@ export async function visitsPage() {
       h('dl', { class: 'figures' }, figure('Visitors', num(t.visitors), whole ? compare(t.visitors, p.visitors, days) : `Counting since ${shortDay(s.trackingSince)}`),
         figure('Page views', num(t.views), whole && compare(t.views, p.views, days)), figure('Visitors who sent a brief', rate === null ? 'None yet' : `${rate.toFixed(1)}%`)),
       dailyChart(s.series))
-    body.replaceChildren(h('div', { class: 'flow' },
+    const { outcomes, loadTimes, halfWithin } = s.scene, present = s.sections[0].visitors
+    const some = (rows) => (rows.some((r) => r.visitors) ? rows : [])
+    const since = s.detailSince > s.series[0].date && `Counting since ${shortDay(s.detailSince)}`
+    body.replaceChildren(linksPanel(s.links, () => load(days)), h('div', { class: 'flow' },
       funnel(s.funnel),
-      ranked('Where they came from', s.sources, 'visitors', cameFrom, { extra: (r) => r.briefs && plural(r.briefs, 'brief') }),
+      ranked('How far they scrolled', some(s.sections), 'visitors', (n) => SECTION[n] || n, { extra: (r) => r.name !== 'hero' && share(r.visitors, present), note: since }),
+      ranked('Where they stopped in the brief', some(s.briefStops), 'visitors', (n) => QUESTION[n] || n, { none: 'Nobody left a brief unfinished in this range.' }),
+      ranked('How the 3D scene loaded', some(outcomes), 'visitors', (n) => OUTCOME[n] || n, { extra: (r) => share(r.visitors, present), note: since }),
+      ranked('Wait for the 3D scene', some(loadTimes), 'visitors', (n) => WAIT[n] || n, { note: halfWithin && `Half saw it within ${halfWithin} seconds` }),
+      ranked('Where they came from', s.sources.map((r) => ({ ...r, name: r.link || cameFrom(r.name) })), 'visitors', (n) => n, { extra: (r) => r.briefs && plural(r.briefs, 'brief') }),
       ranked('What they did', s.actions, 'visitors', (n) => ACTION[n] || n),
       ranked('Pages opened', s.pages, 'views', pageName),
       ranked('Countries', s.countries, 'visitors', country),

@@ -317,4 +317,6 @@ When a brief is saved, the server sends one encrypted message per device before 
 
 ## Visits (public)
 
+Scroll depth, brief stops, 3D loading and tracked links (`/api/links`): `docs/analytics-api.md`.
+
 `POST /api/visit`, sent by `/visits.js` on the public site. Same-origin only. `{ "type": "view", "path": "/", "referrer": "", "utm": "" }` or `{ "type": "event", "name": "saw_brief" }`. Always answers `204`.

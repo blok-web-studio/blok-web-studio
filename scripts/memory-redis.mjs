@@ -33,6 +33,7 @@ export function memoryRedis({ now = () => Date.now() } = {}) {
     HSET: (k, f, v) => { const h = make(k, new Map()), added = !h.has(f); h.set(f, String(v)); return Number(added) },
     HSETNX: (k, f, v) => { const h = make(k, new Map()); if (h.has(f)) return 0; h.set(f, String(v)); return 1 },
     HGET: (k, f) => live(k)?.get(f) ?? null,
+    HMGET: (k, ...fs) => fs.map((f) => live(k)?.get(f) ?? null),
     HDEL: (k, f) => Number(live(k)?.delete(f) ?? false),
     HGETALL: (k) => [...(live(k) ?? [])].flat(),
     HINCRBY: (k, f, n) => { const h = make(k, new Map()), v = Number(h.get(f) ?? 0) + Number(n); h.set(f, String(v)); return v },

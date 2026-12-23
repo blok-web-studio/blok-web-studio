@@ -75,23 +75,25 @@ export function dailyChart(series) {
     h('figcaption', {}, h('h2', {}, byWeek ? 'Visitors per week' : 'Visitors per day'), data.some((d) => d.briefs) && h('span', { class: 'key' }, h('span', { class: 'key-dot' }), 'Brief received')), box)
 }
 
-export function ranked(title, rows, key, name, { extra, none = 'Nothing in this range yet.' } = {}) {
+export function ranked(title, rows, key, name, { extra, note, none = 'Nothing in this range yet.' } = {}) {
   const max = Math.max(1, ...rows.map((r) => r[key]))
-  return h('section', { class: 'panel' }, h('h2', {}, title),
+  return h('section', { class: 'panel' }, h('h2', {}, title), note && h('p', { class: 'panel-note' }, note),
     rows.length ? h('ol', { class: 'ranked' }, rows.map((r) => h('li', {},
       h('span', { class: 'ranked-name' }, name(r.name)),
       h('span', { class: 'ranked-value' }, extra && extra(r) ? h('span', { class: 'ranked-extra' }, extra(r)) : '', num(r[key])),
       h('span', { class: 'bar', vars: { '--size': r[key] / max } })))) : h('p', { class: 'none' }, none))
 }
 
+/** "8%", or "0.8%" when small. Nothing without a whole to compare with. */
+export const share = (n, whole) => { const s = whole ? (n / whole) * 100 : 0; return s && `${s < 10 ? s.toFixed(1) : Math.round(s)}%` }
+
 export function funnel(steps, title = 'From visit to brief') {
   const first = steps[0].visitors
   return h('section', { class: 'panel' }, h('h2', {}, title),
     first ? h('ol', { class: 'funnel' }, steps.map((s, i) => {
-      const share = (s.visitors / first) * 100
       return h('li', {},
         h('span', { class: 'ranked-name' }, STEP[s.step]),
-        h('span', { class: 'ranked-value' }, i ? h('span', { class: 'ranked-extra' }, `${share > 0 && share < 10 ? share.toFixed(1) : Math.round(share)}%`) : '', num(s.visitors)),
+        h('span', { class: 'ranked-value' }, i ? h('span', { class: 'ranked-extra' }, share(s.visitors, first) || '0%') : '', num(s.visitors)),
         h('span', { class: 'bar', vars: { '--size': Math.min(1, s.visitors / first) } }))
     })) : h('p', { class: 'none' }, 'No visits in this range yet.'))
 }

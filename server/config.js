@@ -32,6 +32,7 @@ export function readConfig(env) {
     secret,
     kv: kvUrl && kvToken ? { url: kvUrl, token: kvToken } : null,
     vapid,
+    siteUrl: (val('BLOK_SITE_URL') || 'https://blok.muvex.dev').replace(/\/+$/, ''),
     webhookUrl: val('BRIEF_NOTIFY_WEBHOOK_URL'),
     timeZone: val('BLOK_TIMEZONE') || 'Europe/Istanbul',
     testData: val('BLOK_TEST_DATA') === '1',

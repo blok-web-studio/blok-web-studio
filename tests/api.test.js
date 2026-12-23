@@ -70,7 +70,7 @@ test('sign-in fails closed when any setting is missing, short or a placeholder',
 
 test('every private route refuses a request without a session', async () => {
   const { call } = setup();
-  for (const [m, p] of [['GET', '/briefs'], ['POST', '/briefs'], ['GET', '/briefs/brief_abcd'], ['PATCH', '/briefs/brief_abcd'], ['DELETE', '/briefs/brief_abcd'], ['GET', '/stats'], ['GET', '/auth/session'], ['GET', '/auth/sessions'], ['GET', '/push/devices'], ['POST', '/push/devices'], ['POST', '/push/test'], ['GET', '/setup']]) {
+  for (const [m, p] of [['GET', '/briefs'], ['POST', '/briefs'], ['GET', '/briefs/brief_abcd'], ['PATCH', '/briefs/brief_abcd'], ['DELETE', '/briefs/brief_abcd'], ['GET', '/stats'], ['GET', '/links'], ['POST', '/links'], ['DELETE', '/links/l_abc'], ['GET', '/auth/session'], ['GET', '/auth/sessions'], ['GET', '/push/devices'], ['POST', '/push/devices'], ['POST', '/push/test'], ['GET', '/setup']]) {
     const res = await call(m, `/api${p}`, { body: m === 'GET' ? undefined : {} });
     assert.equal(res.status, 401, `${m} ${p}`);
     assert.equal(res.body.error, 'unauthorized');
@@ -248,7 +248,7 @@ test('visitors count once a day, views each time, and a brief carries its source
   const token = await s.signedIn();
   const { body } = await s.call('GET', '/api/stats?days=7', { token });
   assert.deepEqual([body.totals.visitors, body.totals.views, body.totals.briefs], [2, 3, 1]);
-  assert.deepEqual(body.sources, [{ name: 'google.com', visitors: 1, briefs: 1 }, { name: 'instagram', visitors: 1, briefs: 0 }]);
+  assert.deepEqual(body.sources, [{ name: 'google.com', visitors: 1, briefs: 1, link: null }, { name: 'instagram', visitors: 1, briefs: 0, link: null }]);
   assert.deepEqual(body.funnel.map((f) => f.visitors), [2, 1, 0, 1]);
   assert.equal(body.actions.length, 0);
   assert.equal(body.trackingSince, '2026-12-22');

@@ -8,13 +8,13 @@ import { dayOf, shiftDay } from '../server/visits.js'
 const ZONE = 'Europe/Istanbul', HOUR = 3600e3, DAY = 24 * HOUR
 // [hours ago, name, company, type, budget, timeline, status, source, visit source, country, lang, message, order, reply hours]
 const BRIEFS = [
-  [0.6, 'Test Deniz', 'Test Bakery', 'one-page', 'under-500', 'asap', 'new', 'web', 'instagram.com', 'TR', 'tr', 'Mahallede küçük bir fırınımız var. Ürünler, adres ve çalışma saatleri olan tek sayfalık bir site istiyoruz.'],
+  [0.6, 'Test Deniz', 'Test Bakery', 'one-page', 'under-500', 'asap', 'new', 'web', 'instagram-bio', 'TR', 'tr', 'Mahallede küçük bir fırınımız var. Ürünler, adres ve çalışma saatleri olan tek sayfalık bir site istiyoruz.'],
   [5, 'Test Marcus', 'Test Joinery Ltd', 'business', '1k-2k', '1-month', 'new', 'web', 'google.com', 'GB', 'en', 'We make fitted kitchens and wardrobes. We need a gallery of past work, a page per service, and a form that asks for room sizes.\n\nWe have photos of about 40 jobs.'],
   [27, 'Test Amira', '', 'interactive', '2k-5k', 'flexible', 'new', 'web', 'direct', 'AE', 'en', 'I design perfume bottles and want visitors to turn one in 3D before they buy.'],
   [50, 'Test Elif', 'Test Pilates', 'business', '500-1k', '1-month', 'replied', 'web', 'google.com', 'TR', 'tr', 'Ders programı ve fiyatların olduğu bir site lazım. Şimdilik online ödeme gerekmiyor.', null, 1.4],
   [76, 'Test Jonas', 'Test Bikes', 'custom', '5k+', '2-3-months', 'replied', 'web', 'google.com', 'DE', 'en', 'Bike rental with booking per hour, three locations, and a deposit taken online.', null, 3.2],
   [120, 'Test Nora', 'Test Ceramics', 'one-page', 'under-500', 'flexible', 'demo', 'instagram', null, null, 'en', 'Wrote on Instagram. Wants a simple page for a pottery studio with class dates.', null, 2],
-  [190, 'Test Oliver', 'Test Dental', 'redesign', '1k-2k', '1-month', 'demo', 'web', 'google.com', 'IE', 'en', 'Our current site is ten years old and does not work on phones. Same content, new design.', null, 0.7],
+  [190, 'Test Oliver', 'Test Dental', 'redesign', '1k-2k', '1-month', 'demo', 'web', 'outreach-email', 'IE', 'en', 'Our current site is ten years old and does not work on phones. Same content, new design.', null, 0.7],
   [300, 'Test Selin', 'Test Kafe', 'business', '1k-2k', 'asap', 'ordered', 'web', 'instagram.com', 'TR', 'tr', 'Menü, galeri ve rezervasyon formu olan bir site.', { price: 1000, paid: 500, due: 9 }, 1.1],
   [430, 'Test Priya', 'Test Yoga', 'interactive', '2k-5k', '1-month', 'ordered', 'whatsapp', null, null, 'en', 'Came through WhatsApp. Wants an animated opening scene and a class timetable.', { price: 1800, paid: 900, due: -2 }, 4],
   [700, 'Test Henrik', 'Test Boats', 'one-page', '500-1k', 'flexible', 'live', 'web', 'google.com', 'SE', 'en', 'One page for a boat yard, with a map and a phone number people can tap.', { price: 400, paid: 400, due: -12 }, 2.6],
@@ -49,6 +49,9 @@ export function seed(redis, now = Date.now()) {
   redis.run(['SET', 'offers', JSON.stringify({ ...DEFAULTS, codes: [{ id: 'k_test', code: 'TEST10', percent: 10, ends: null, on: true }] })])
   redis.run(['HINCRBY', 'offers:uses', 'TEST10', 1])
 
+  const LINKS = [['Instagram bio', 'instagram-bio', 'en'], ['Outreach email', 'outreach-email', 'en'], ['Turkish outreach email', 'turkish-outreach-email', 'tr'], ['Business card', 'business-card', 'en']]
+  redis.run(['SET', 'links', JSON.stringify(LINKS.map(([name, tag, page], i) => ({ id: `l_test${i}`, name, tag, page, createdAt: new Date(now - (i + 20) * DAY).toISOString() })))])
+
   let state = 7
   const random = () => { state = (state * 16807) % 2147483647; return state / 2147483647 }
   for (let back = 0; back < 75; back++) {
@@ -57,13 +60,19 @@ export function seed(redis, now = Date.now()) {
     const visitors = Math.round((34 - back * 0.28) * (weekend ? 0.6 : 1) * (0.7 + random() * 0.6))
     const split = (prefix, shares) => { let left = visitors; shares.forEach(([k, s], i) => { const n = i === shares.length - 1 ? left : Math.min(left, Math.round(visitors * s * (0.8 + random() * 0.4))); left -= n; add(prefix + k, n) }) }
     add('visitors', visitors)
-    split('s:', [['google.com', 0.36], ['instagram.com', 0.28], ['fiverr.com', 0.08], ['linkedin.com', 0.05], ['direct', 0]])
+    split('s:', [['google.com', 0.36], ['instagram.com', 0.14], ['instagram-bio', 0.14], ['outreach-email', 0.06], ['turkish-outreach-email', 0.04], ['fiverr.com', 0.08], ['linkedin.com', 0.05], ['direct', 0]])
     split('c:', [['TR', 0.44], ['GB', 0.16], ['DE', 0.1], ['US', 0.12], ['IE', 0.05], ['unknown', 0]])
     split('d:', [['mobile', 0.63], ['tablet', 0.04], ['desktop', 0]])
     const home = Math.round(visitors * 1.1), tr = Math.round(visitors * 0.5)
     add('p:/', home); add('p:/tr/', tr); add('p:/privacy.html', Math.round(random() * 2)); add('views', home + tr)
     const saw = Math.round(visitors * 0.42), started = Math.round(saw * 0.28)
     add('f:saw_brief', saw); add('f:started_brief', started); add('f:sent_brief', BRIEFS.filter((b) => b[7] === 'web' && dayOf(now - b[0] * HOUR, ZONE) === day).length)
+    if (back < 24) {
+      for (const [k, s] of Object.entries({ craft: 0.71, services: 0.58, work: 0.5, process: 0.37, build: 0.34, care: 0.25, faq: 0.22, brief: 0.3 })) add(`r:${k}`, Math.round(visitors * s * (0.85 + random() * 0.3)))
+      let quits = Math.round(started * 0.9)
+      for (const [k, s] of [['budget', 0.25], ['message', 0.45], ['who', 0.2], ['projectType', 0]]) { const n = s ? Math.min(quits, Math.round(started * s)) : quits; quits -= n; add(`q:${k}`, n) }
+      split('', [['l:0-2', 0.22], ['l:2-4', 0.34], ['l:4-7', 0.16], ['l:7-12', 0.05], ['l:12+', 0.03], ['w:left_early', 0.07], ['w:no_webgl', 0.03], ['w:reduced_motion', 0.05], ['w:load_error', 0.02], ['w:shown', 0]])
+    }
     add('x:work:dewen', Math.round(visitors * 0.22)); add('x:work:wrenfield', Math.round(visitors * 0.17)); add('x:work:glyphix', Math.round(visitors * 0.12))
     add('x:used_builder', Math.round(visitors * 0.25)); add('x:contact:whatsapp', Math.round(visitors * 0.06)); add('x:contact:instagram', Math.round(random() * 2))
   }

@@ -6,6 +6,7 @@ import { createBriefHandler, createWebhookNotifier } from './brief-form.js';
 import { createBriefs } from './briefs.js';
 import { readConfig } from './config.js';
 import { HttpError, errorResponse, ok } from './http.js';
+import { createLinks } from './links.js';
 import { createOffers } from './offers.js';
 import { createPush } from './push.js';
 import { createStats } from './stats.js';
@@ -21,7 +22,8 @@ export function createApp({ env = process.env, fetchImpl = fetch, now = () => Da
   const briefs = createBriefs({ ...deps, offers });
   const visits = createVisits(deps);
   const push = createPush(deps);
-  const stats = createStats({ ...deps, briefs, visits });
+  const links = createLinks(deps);
+  const stats = createStats({ ...deps, briefs, visits, links });
   const webhook = createWebhookNotifier(config.webhookUrl, fetchImpl);
 
   const briefForm = createBriefHandler({
@@ -63,6 +65,10 @@ export function createApp({ env = process.env, fetchImpl = fetch, now = () => Da
     ['POST', /^\/offers\/(campaigns|codes)$/, (r, c) => offers.add(c.params[0], r)],
     ['PATCH', /^\/offers\/(campaigns|codes)\/(\w+)$/, (r, c) => offers.edit(...c.params, r)],
     ['DELETE', /^\/offers\/(campaigns|codes)\/(\w+)$/, (_, c) => offers.remove(...c.params)],
+    ['GET', /^\/links$/, () => links.list()],
+    ['POST', /^\/links$/, (r) => links.add(r)],
+    ['PATCH', /^\/links\/(\w+)$/, (r, c) => links.rename(c.params[0], r)],
+    ['DELETE', /^\/links\/(\w+)$/, (_, c) => links.remove(c.params[0])],
     ['GET', /^\/stats$/, (_, c) => stats(c.query)],
     ['GET', /^\/push\/key$/, () => push.key()],
     ['GET', /^\/push\/devices$/, () => push.list()],

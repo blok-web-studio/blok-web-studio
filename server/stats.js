@@ -1,7 +1,7 @@
 // GET /api/stats: visit counters and briefs, put together for one range and the one before it.
 
 import { invalid, ok } from './http.js';
-import { dayOf, shiftDay } from './visits.js';
+import { BRIEF_STEPS, LOAD_TIMES, SCENE, SECTIONS, dayOf, shiftDay } from './visits.js';
 
 export const RANGES = [7, 30, 90, 365];
 const TOP = 8;
@@ -26,14 +26,14 @@ const ranked = (map, key) => [...map].map(([name, n]) => ({ name, [key]: n })).s
 
 const orderedAt = (b) => b.history.find((h) => h.to === 'ordered' || h.to === 'live')?.at;
 
-export function createStats({ briefs, visits, config, now }) {
+export function createStats({ briefs, visits, links, config, now }) {
   return async function stats(params) {
     const days = params.has('days') ? Number(params.get('days')) : 30;
     if (!RANGES.includes(days)) throw invalid({ days: `Use ${RANGES.join(', ')}.` });
 
     const today = dayOf(now(), config.timeZone);
     const dates = Array.from({ length: days * 2 }, (_, i) => shiftDay(today, i - days * 2 + 1));
-    const [{ since, rows }, everything] = await Promise.all([visits.days(dates), briefs.all()]);
+    const [{ since, rows }, everything, tracked] = await Promise.all([visits.days(dates), briefs.all(), links.load()]);
     const day = (iso) => dayOf(Date.parse(iso), config.timeZone);
 
     function summary(from, to) {
@@ -71,6 +71,17 @@ export function createStats({ briefs, visits, config, now }) {
     for (const name of briefsBySource.keys()) if (!sources.has(name)) sources.set(name, 0);
     const briefsByDay = tally(current.received, (b) => day(b.createdAt));
 
+    const { sum, counters } = current;
+    const linkNames = new Map(tracked.map((l) => [l.tag, l.name]));
+    const loadTimes = LOAD_TIMES.map(([name]) => ({ name, visitors: sum(`l:${name}`) }));
+    const timed = loadTimes.reduce((n, t) => n + t.visitors, 0);
+    let reached = 0;
+    const half = LOAD_TIMES[loadTimes.findIndex((t) => (reached += t.visitors) * 2 >= timed)][1];
+    const outcomes = SCENE.map((name) => ({ name, visitors: sum(`w:${name}`) + (name === 'shown' ? timed : 0) }));
+    // Each visitor has one outcome, so together they are everyone who had the page in front of them.
+    const present = outcomes.reduce((n, o) => n + o.visitors, 0);
+    const firstDetail = counters.findIndex((row) => Object.keys(row).some((field) => /^[rqwl]:/.test(field)));
+
     return ok({
       days,
       trackingSince: since || null,
@@ -79,7 +90,7 @@ export function createStats({ briefs, visits, config, now }) {
       series: current.counters.map((row, i) => ({
         date: dates[days + i], visitors: row.visitors || 0, views: row.views || 0, briefs: briefsByDay.get(dates[days + i]) || 0,
       })),
-      sources: ranked(sources, 'visitors').map((s) => ({ ...s, briefs: briefsBySource.get(s.name) || 0 })).sort((a, b) => b.visitors - a.visitors || b.briefs - a.briefs).slice(0, TOP),
+      sources: ranked(sources, 'visitors').map((s) => ({ ...s, briefs: briefsBySource.get(s.name) || 0 })).sort((a, b) => b.visitors - a.visitors || b.briefs - a.briefs).slice(0, TOP).map((s) => ({ ...s, link: linkNames.get(s.name) || null })),
       pages: ranked(group('p:'), 'views').slice(0, TOP),
       countries: ranked(group('c:'), 'visitors').slice(0, TOP),
       devices: ranked(group('d:'), 'visitors'),
@@ -90,6 +101,11 @@ export function createStats({ briefs, visits, config, now }) {
         { step: 'visited', visitors: current.totals.visitors },
         ...['saw_brief', 'started_brief', 'sent_brief'].map((s) => ({ step: s, visitors: current.sum(`f:${s}`) })),
       ],
+      detailSince: firstDetail < 0 ? null : dates[days + firstDetail],
+      sections: [{ name: 'hero', visitors: present }, ...SECTIONS.map((name) => ({ name, visitors: sum(`r:${name}`) }))],
+      briefStops: BRIEF_STEPS.map((name) => ({ name, visitors: sum(`q:${name}`) })),
+      scene: { outcomes, loadTimes, halfWithin: timed && half !== Infinity ? half : null },
+      links: tracked.map((l) => ({ ...links.present(l), visitors: sum(`s:${l.tag}`), briefs: briefsBySource.get(l.tag) || 0 })).sort((a, b) => b.visitors - a.visitors || b.briefs - a.briefs),
     });
   };
 }

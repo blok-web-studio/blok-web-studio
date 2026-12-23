@@ -52,6 +52,15 @@ export const ACTION = {
   'contact:whatsapp': 'Tapped WhatsApp', 'contact:instagram': 'Tapped Instagram', 'contact:email': 'Tapped email', 'contact:fiverr': 'Tapped Fiverr',
 }
 
+export const SECTION = {
+  hero: 'Opening screen', craft: 'How we build a site', services: 'Services', work: 'Work', process: 'Process', build: 'Lay out your own', care: 'Care plans', faq: 'Questions', brief: 'Brief form',
+}
+export const QUESTION = { projectType: 'What they need', budget: 'Budget', message: 'About the business', who: 'Name and email' }
+export const OUTCOME = {
+  shown: 'Saw the 3D scene', left_early: 'Left before it appeared', load_error: 'It failed to load', no_webgl: 'Their browser cannot draw 3D', reduced_motion: 'Their device asks for less motion',
+}
+export const WAIT = { '0-2': 'Under 2 seconds', '2-4': '2 to 4 seconds', '4-7': '4 to 7 seconds', '7-12': '7 to 12 seconds', '12+': 'Over 12 seconds' }
+
 export const num = (n) => n.toLocaleString('en-US')
 export const money = (n) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })
 export const plural = (n, one, many = one + 's') => `${num(n)} ${n === 1 ? one : many}`

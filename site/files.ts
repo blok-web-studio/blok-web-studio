@@ -81,7 +81,8 @@ ${en.work.map((w) => `- [${w.name}](${WORK_URLS[w.id as WorkId]}) (${w.kind.toLo
 /* The service worker does one thing: show the offline page when a page cannot be reached. Everything else goes to the network as usual. */
 const KEPT = ['/offline.html', '/page.css', '/fonts/gabarito.woff2', '/fonts/LOT.otf', '/errors/offline.webp']
 const worker = (version: string) => `const CACHE = 'offline-${version}', KEPT = ${JSON.stringify(KEPT)}
-addEventListener('install', (e) => { skipWaiting(); e.waitUntil(caches.open(CACHE).then((c) => c.addAll(KEPT))) })
+// A request the page sends as it closes is lost if it has to pass through here, so the API goes straight to the network
+addEventListener('install', (e) => { skipWaiting(); if (e.addRoutes) e.waitUntil(e.addRoutes({ condition: { urlPattern: new URLPattern({ pathname: '/api/*', baseURL: location.origin }) }, source: 'network' })); e.waitUntil(caches.open(CACHE).then((c) => c.addAll(KEPT))) })
 addEventListener('activate', (e) => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k.startsWith('offline-') && k !== CACHE) await caches.delete(k)
   await registration.navigationPreload?.enable()

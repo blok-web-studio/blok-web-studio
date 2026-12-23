@@ -209,6 +209,12 @@ label span { font-weight: 400; }
 .dialog.small { width: min(28rem, calc(100vw - 2rem)); }
 .dialog.small > * + * { margin-top: 1rem; }
 
+/* tracked links */
+.panel-note { margin: -0.7rem 0 1.1rem; color: var(--soft); }
+.links th, .links td { vertical-align: middle; }
+.links th span { display: block; font-weight: 400; color: var(--soft); overflow-wrap: anywhere; }
+.links .line-tools { justify-content: flex-end; }
+
 /* offers */
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.7rem; }
 .numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 1rem; align-items: end; margin-top: 1rem; }
@@ -293,6 +299,7 @@ details[open] summary { margin-bottom: 1rem; }
   table:not(.plain) tbody tr:first-child { border-top: 0; padding-top: 0; }
   table:not(.plain) tbody th { padding: 0 0 0.3rem; font-size: 1.2rem; }
   table:not(.plain) td { display: flex; justify-content: space-between; gap: 1rem; padding: 0.15rem 0; text-align: right; }
+  .links .line-tools { justify-content: flex-start; }
   table:not(.plain) td::before { content: attr(data-name); color: var(--soft); font-weight: 400; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
