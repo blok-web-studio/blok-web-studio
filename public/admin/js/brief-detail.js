@@ -1,9 +1,16 @@
 import { api } from './api.js'
-import { field, showErrors } from './briefs.js'
-import { BUDGET, DEVICE, SOURCE, STATUS, TIMELINE, TYPE, ago, busy, cameFrom, country, dateTime, h, icon, money, toast } from './dom.js'
+import { field, options, showErrors } from './briefs.js'
+import { BUDGET, DEVICE, REWARD, SOURCE, STATUS, TIMELINE, TYPE, ago, busy, cameFrom, country, dateTime, h, icon, money, num, plural, toast } from './dom.js'
+
+/** A link for what someone typed as their page, or the bare text when it is not one. */
+function socialLink(v) {
+  const href = /^https?:\/\//i.test(v) ? v : /^@[\w.]+$/.test(v) ? `https://instagram.com/${v.slice(1)}` : /^[\w-]+(\.[\w-]+)+([/?#]\S*)?$/.test(v) ? `https://${v}` : ''
+  return href ? h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, v) : v
+}
+const off = (o) => (o.percent ? `${o.name}, ${o.percent}%` : o.name)
 
 /** Shows one brief and calls `changed` with the saved copy after every edit, or with null after a delete. */
-export function briefDetail(brief, changed) {
+export function briefDetail(brief, changed, { offers, brought, clients }) {
   const root = h('div', { class: 'detail-in' })
   const path = `/briefs/${brief.id}`
   async function save(method, sub, body, said) {
@@ -20,10 +27,46 @@ export function briefDetail(brief, changed) {
         try { await save('PATCH', '', { status: key }, `Moved to ${name}`) } catch (err) { toast(err.message) }
         status.disabled = false
         drawStatus()
+        drawOffer()
         drawOrder()
         drawHistory()
         status.querySelector('input:checked')?.focus()
       } }), h('span', {}, name))))
+  }
+
+  const discount = h('section', { class: 'discount' })
+  function drawOffer() {
+    const o = brief.offer, r = brief.referral, e = offers.earlyClient
+    const running = [
+      e.on && e.left > 0 && { key: 'early', name: 'Early client', percent: e.percent },
+      offers.smallBusiness.on && { key: 'small', name: 'Small business', percent: offers.smallBusiness.percent },
+      ...offers.campaigns.filter((c) => c.state === 'on').map((c) => ({ key: `campaign:${c.id}`, name: c.name.en, percent: c.percent })),
+      ...offers.codes.filter((c) => c.state === 'on').map((c) => ({ key: `code:${c.code}`, name: `Code ${c.code}`, percent: c.percent })),
+    ].filter(Boolean)
+    const choices = new Map([...running, ...brief.eligible, o].filter(Boolean).map((x) => [x.key, off(x)]))
+    const set = (body, said) => async (ev) => {
+      const control = ev.currentTarget, name = control.name
+      control.disabled = true
+      try { await save('PATCH', '', body(control.value), said) } catch (err) { toast(Object.values(err.fields || {})[0] || err.message) }
+      drawOffer(); drawOrder()
+      discount.querySelector(`[name="${name}"]`)?.focus()
+    }
+    const people = new Map(clients.filter((c) => c.id !== brief.id).map((c) => [c.id, c.company ? `${c.company}, ${c.name}` : c.name]))
+    if (r) people.set(r.by, people.get(r.by) || r.name || 'Deleted client')
+    const reward = { '': 'Not chosen yet', care: REWARD.care, discount: `${r?.percent}% off` }
+    const note = o?.key === 'small' ? `Check the account: home-run or handmade, under ${num(offers.smallBusiness.followers)} followers.`
+      : o?.key === 'early' ? `${plural(e.left, 'early client spot')} left.` : ''
+    discount.replaceChildren(...[h('h3', {}, 'Discount'),
+      h('div', { class: 'pair' },
+        field('offer', 'What applies', h('select', { value: o?.key ?? '', onchange: set((v) => ({ offer: v || null }), 'Discount saved') }, h('option', { value: '' }, 'No discount'), options(Object.fromEntries(choices)))),
+        field('by', 'Referred by', h('select', { value: r?.by ?? '', onchange: set((v) => ({ referral: v ? { by: v } : null }), 'Referral saved') }, h('option', { value: '' }, 'Nobody'), options(Object.fromEntries(people))))),
+      note && h('p', { class: 'none' }, note),
+      r && h('div', { class: 'pair' },
+        field('reward', `Reward for ${brief.company || brief.name}`, h('select', { value: r.reward ?? '', onchange: set((v) => ({ referral: { reward: v || null } }), 'Reward saved') }, options(reward))),
+        field('referrerReward', `Reward for ${r.name || 'the other client'}`, h('select', { value: r.referrerReward ?? '', onchange: set((v) => ({ referral: { referrerReward: v || null } }), 'Reward saved') }, options(reward)))),
+      brought.length > 0 && h('ul', { class: 'lines' }, brought.map((b) => h('li', {}, h('div', {}, h('strong', {}, 'Brought ', h('a', { href: `#/briefs/${b.id}` }, b.name)),
+        h('span', {}, b.reward === 'care' ? REWARD.care : b.reward ? `${b.percent}% off` : 'Reward not chosen yet'))))),
+    ].filter(Boolean))
   }
 
   const order = h('section', { class: 'order' })
@@ -32,6 +75,7 @@ export function briefDetail(brief, changed) {
     const o = brief.order || {}
     const button = h('button', { class: 'btn', type: 'submit' }, 'Save order')
     const amount = (value) => h('input', { type: 'number', min: 0, step: '0.01', inputmode: 'decimal', value: value ?? '' })
+    const after = brief.offer?.percent ? `USD, after ${brief.offer.percent}% off` : 'USD'
     const form = h('form', { novalidate: true, onsubmit: (e) => {
       e.preventDefault()
       const data = Object.fromEntries(new FormData(form)), number = (v) => (v === '' ? null : Number(v))
@@ -41,7 +85,7 @@ export function briefDetail(brief, changed) {
           drawOrder()
         } catch (err) { showErrors(form, err); if (!Object.keys(err.fields || {}).length) throw err }
       })
-    } }, field('price', 'Agreed price', amount(o.price), 'USD'), field('paid', 'Paid so far', amount(o.paid), 'USD'), field('due', 'Due', h('input', { type: 'date', value: o.due || '' })),
+    } }, field('price', 'Agreed price', amount(o.price), after), field('paid', 'Paid so far', amount(o.paid), 'USD'), field('due', 'Due', h('input', { type: 'date', value: o.due || '' })),
     h('div', { class: 'wide actions' }, button, o.price ? h('p', {}, o.price > (o.paid || 0) ? `${money(o.price - (o.paid || 0))} left to receive` : 'Paid in full') : ''))
     order.replaceChildren(h('h3', {}, 'Order'), form)
   }
@@ -94,10 +138,10 @@ export function briefDetail(brief, changed) {
     h('p', { class: 'message', lang: brief.lang }, brief.message),
     h('dl', { class: 'facts' },
       fact('Project', TYPE[brief.projectType]), fact('Budget', BUDGET[brief.budget]), fact('Timeline', TIMELINE[brief.timeline]), fact('Reply in', brief.lang === 'tr' ? 'Turkish' : 'English'),
-      fact('Email', brief.email), fact('Phone', brief.phone), fact('Sent through', SOURCE[brief.source]),
+      fact('Email', brief.email), fact('Phone', brief.phone), fact('Social link', brief.social && socialLink(brief.social)), fact('Code used', brief.code), fact('Sent through', SOURCE[brief.source]),
       brief.visit && fact('Found the site from', cameFrom(brief.visit.source)), brief.visit?.country && fact('Country', country(brief.visit.country)), brief.visit && fact('Device', DEVICE[brief.visit.device])),
-    order, h('section', {}, noteForm, notes), h('section', {}, h('h3', {}, 'History'), history),
+    discount, order, h('section', {}, noteForm, notes), h('section', {}, h('h3', {}, 'History'), history),
     h('button', { class: 'text-btn', type: 'button', onclick: askDelete }, 'Delete this brief'))
-  drawStatus(); drawOrder(); drawNotes(); drawHistory()
+  drawStatus(); drawOffer(); drawOrder(); drawNotes(); drawHistory()
   return root
 }

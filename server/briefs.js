@@ -3,6 +3,7 @@
 
 import { BUDGETS, EMAIL_RE, INDEX_KEY, LANGS, LIMITS, PHONE_RE, PROJECT_TYPES, TIMELINES, newBriefId } from './brief-form.js';
 import { HttpError, invalid, ok, readJson } from './http.js';
+import { SOCIAL_MAX, best } from './offers.js';
 
 export const STATUSES = Object.freeze(['new', 'replied', 'demo', 'ordered', 'live', 'closed']);
 export const SOURCES = Object.freeze(['web', 'whatsapp', 'instagram', 'fiverr', 'email', 'other']);
@@ -10,6 +11,9 @@ export const ID_RE = /^brief_[a-z0-9_]{4,60}$/;
 const NOTES_MAX = 200;
 const MONEY_MAX = 1_000_000;
 const CHUNK = 200;
+
+export const REWARDS = Object.freeze(['care', 'discount']);
+const CLIENT = ['ordered', 'live'];
 
 const keyOf = (id) => `brief:${id}`;
 const missing = () => new HttpError(404, 'not_found', 'That brief no longer exists.');
@@ -20,7 +24,8 @@ export function present(record) {
   const { ipHash: _omit, ...r } = record;
   return {
     company: '', phone: '', timeline: null, lang: 'en', source: 'web', status: 'new',
-    updatedAt: r.createdAt, readAt: null, notes: [], history: [], order: null, visit: null, ...r,
+    updatedAt: r.createdAt, readAt: null, notes: [], history: [], order: null, visit: null,
+    social: '', code: '', eligible: [], offer: null, referral: null, ...r,
   };
 }
 
@@ -46,7 +51,16 @@ function mergeOrder(current, change) {
   return order;
 }
 
-export function createBriefs({ store, now }) {
+const paidInFull = (b) => Boolean(b.order?.price) && (b.order.paid || 0) >= b.order.price;
+
+/** The new client's reward is their one discount, so choosing it replaces any other. */
+function referralOffer(referral) {
+  if (referral?.reward === 'discount') return { key: 'referral', name: 'Referral', percent: referral.percent };
+  if (referral?.reward === 'care') return { key: 'referral', name: 'Referral, 1 free year of Care Basic', percent: 0 };
+  return null;
+}
+
+export function createBriefs({ store, now, offers }) {
   const stampNow = () => new Date(now()).toISOString();
 
   async function all() {
@@ -54,6 +68,51 @@ export function createBriefs({ store, now }) {
     const chunks = [];
     for (let i = 0; i < ids.length; i += CHUNK) chunks.push(['MGET', ...ids.slice(i, i + CHUNK).map(keyOf)]);
     return (await store.pipe(chunks)).flat().filter(Boolean).map((raw) => present(JSON.parse(raw)));
+  }
+
+  const read = async (id) => {
+    const raw = ID_RE.test(id) ? await store.cmd('GET', keyOf(id)) : null;
+    return raw ? present(JSON.parse(raw)) : null;
+  };
+
+  /** Checks a change to who referred this client. Returns a function that applies it to the brief. */
+  async function referralEdit(id, sent) {
+    if (sent === null) return () => null;
+    if (typeof sent !== 'object' || Array.isArray(sent)) throw invalid({ referral: 'Send an object or null.' });
+    const brief = await read(id);
+    if (!brief) throw missing();
+    const by = sent.by ?? brief.referral?.by;
+    if (!by) throw invalid({ by: 'Choose who referred them.' });
+    const referrer = by === id ? null : await read(String(by));
+    if ('by' in sent && (!referrer || !CLIENT.includes(referrer.status))) throw invalid({ by: 'Choose a client whose brief is Ordered or Live.' });
+    const errors = {};
+    for (const key of ['reward', 'referrerReward']) {
+      if (sent[key] != null && !REWARDS.includes(sent[key])) errors[key] = `Use ${REWARDS.join(' or ')}.`;
+    }
+    if (sent.reward === 'discount' && paidInFull(brief)) errors.reward = 'This site is paid already. Choose Care Basic.';
+    if (sent.referrerReward === 'discount' && referrer && paidInFull(referrer)) errors.referrerReward = 'Their site is paid already. Choose Care Basic.';
+    if (Object.keys(errors).length) throw invalid(errors);
+    const { percent } = (await offers.load()).referral;
+    return (b) => {
+      const same = b.referral?.by === by ? b.referral : null;
+      return {
+        by, name: referrer ? referrer.company || referrer.name : same?.name || '',
+        percent: same?.percent ?? percent, reward: same?.reward ?? null, referrerReward: same?.referrerReward ?? null,
+        ...('reward' in sent && { reward: sent.reward }), ...('referrerReward' in sent && { referrerReward: sent.referrerReward }),
+      };
+    };
+  }
+
+  /** Finds a discount by its key: one the brief qualified for when it arrived, or one running now. */
+  async function offerEdit(id, key) {
+    if (key === null) return () => null;
+    if (key === 'referral') throw invalid({ offer: 'Choose the referral reward instead.' });
+    const running = offers.available(await offers.load());
+    return (b) => {
+      const found = b.eligible.find((o) => o.key === key) || running.find((o) => o.key === key);
+      if (!found) throw invalid({ offer: 'That offer is not running.' });
+      return found;
+    };
   }
 
   async function change(id, edit) {
@@ -95,7 +154,7 @@ export function createBriefs({ store, now }) {
         (!statuses.length || statuses.includes(b.status)) &&
         (params.get('unread') !== '1' || !b.readAt) &&
         (!since || Date.parse(b.createdAt) > Date.parse(since)) &&
-        (!q || [b.name, b.email, b.company, b.phone, b.message, ...b.notes.map((n) => n.text)].join('\n').toLocaleLowerCase().includes(q)));
+        (!q || [b.name, b.email, b.company, b.phone, b.message, b.code, b.social, ...b.notes.map((n) => n.text)].join('\n').toLocaleLowerCase().includes(q)));
       if (cursor) {
         // Position by time and id, so a brief arriving between pages does not shift them.
         const [at, id] = cursor.split('~');
@@ -107,27 +166,48 @@ export function createBriefs({ store, now }) {
     },
 
     async get(id) {
-      const raw = ID_RE.test(id) ? await store.cmd('GET', keyOf(id)) : null;
-      if (!raw) throw missing();
-      return ok({ brief: present(JSON.parse(raw)) });
+      const brief = await read(id);
+      if (!brief) throw missing();
+      // Only a client can have referred someone, so other briefs skip the search.
+      const brought = CLIENT.includes(brief.status) ? (await all()).filter((b) => b.referral?.by === id) : [];
+      return ok({ brief, brought: brought.map((b) => ({ id: b.id, name: b.company || b.name, reward: b.referral.referrerReward, percent: b.referral.percent })) });
     },
 
     async patch(id, request) {
       const body = await readJson(request);
       if ('status' in body && !STATUSES.includes(body.status)) throw invalid({ status: `Use ${STATUSES.join(', ')}.` });
       if ('read' in body && typeof body.read !== 'boolean') throw invalid({ read: 'Use true or false.' });
-      if (!['status', 'read', 'order'].some((k) => k in body)) throw invalid({ status: 'Send status, read or order.' });
-      return change(id, (b) => {
+      if (!['status', 'read', 'order', 'offer', 'referral'].some((k) => k in body)) throw invalid({ status: 'Send status, read, order, offer or referral.' });
+      const pickOffer = 'offer' in body && await offerEdit(id, body.offer);
+      const pickReferral = 'referral' in body && await referralEdit(id, body.referral);
+      let count = 0;
+      const res = await change(id, (b) => {
         const out = {};
+        count = 0;
+        if (pickOffer) {
+          out.offer = pickOffer(b);
+          if (b.referral?.reward) out.referral = { ...b.referral, reward: null };
+        }
+        if (pickReferral) {
+          out.referral = pickReferral(b);
+          const reward = referralOffer(out.referral);
+          if (reward) out.offer = reward;
+          else if (b.offer?.key === 'referral') out.offer = best(b.eligible);
+        }
         if ('read' in body) out.readAt = body.read ? b.readAt || stampNow() : null;
         if ('order' in body) out.order = mergeOrder(b.order, body.order);
         if ('status' in body && body.status !== b.status) {
           out.status = body.status;
           out.history = [...b.history, { at: stampNow(), from: b.status, to: body.status }];
           if (!b.readAt && !('read' in body)) out.readAt = stampNow();
+          // Only a client counted here is taken off again, never one from before the count began.
+          if (CLIENT.includes(body.status) && !CLIENT.includes(b.status) && !b.counted) { out.counted = true; count = 1; }
+          if (!CLIENT.includes(body.status) && b.counted) { out.counted = false; count = -1; }
         }
         return out;
       });
+      if (count) await offers.countClient(count);
+      return res;
     },
 
     async addNote(id, request) {
@@ -149,23 +229,27 @@ export function createBriefs({ store, now }) {
       const body = await readJson(request);
       const v = {
         name: text(body.name), email: text(body.email), company: text(body.company), phone: text(body.phone), message: text(body.message),
-        source: text(body.source), projectType: text(body.projectType) || 'other', budget: text(body.budget) || 'not-sure', timeline: text(body.timeline) || null,
+        social: text(body.social), source: text(body.source), projectType: text(body.projectType) || 'other', budget: text(body.budget) || 'not-sure', timeline: text(body.timeline) || null,
       };
       const errors = {};
       if (!v.name || v.name.length > LIMITS.nameMax) errors.name = 'Enter a name of up to 100 characters.';
       if (v.email && (v.email.length > LIMITS.emailMax || !EMAIL_RE.test(v.email))) errors.email = 'Enter an email address, such as name@example.com.';
       if (v.company.length > LIMITS.companyMax) errors.company = 'Use 120 characters or fewer.';
+      if (v.social.length > SOCIAL_MAX) errors.social = `Use ${SOCIAL_MAX} characters or fewer.`;
       if (v.phone && !PHONE_RE.test(v.phone)) errors.phone = 'Use digits, spaces and + ( ) - . only.';
       if (!v.message || v.message.length > LIMITS.messageMax) errors.message = 'Write 1 to 2000 characters.';
       if (v.source === 'web' || !SOURCES.includes(v.source)) errors.source = 'Choose where it came from.';
       if (!PROJECT_TYPES.includes(v.projectType)) errors.projectType = 'Choose a project type.';
       if (!BUDGETS.includes(v.budget)) errors.budget = 'Choose a budget.';
       if (v.timeline && !TIMELINES.includes(v.timeline)) errors.timeline = 'Choose a timeline.';
+      const { error, ...discount } = await offers.forBrief({ code: body.code, social: v.social });
+      if (error) errors.code = error;
       if (Object.keys(errors).length) throw invalid(errors);
       const at = stampNow();
       const id = newBriefId(now());
-      const record = { id, createdAt: at, updatedAt: at, readAt: at, status: 'new', ...v, lang: LANGS.includes(body.lang) ? body.lang : 'en' };
+      const record = { id, createdAt: at, updatedAt: at, readAt: at, status: 'new', ...v, ...discount, lang: LANGS.includes(body.lang) ? body.lang : 'en' };
       await store.multi([['SET', keyOf(id), JSON.stringify(record)], ['ZADD', INDEX_KEY, now(), id]]);
+      if (discount.code) await offers.used(discount.code);
       return ok({ brief: present(record) }, 201);
     },
 

@@ -44,6 +44,7 @@ export const TYPE = { 'one-page': 'One-page site', business: 'Business site', in
 export const BUDGET = { 'under-500': 'Under $500', '500-1k': '$500 to $1,000', '1k-2k': '$1,000 to $2,000', '2k-5k': '$2,000 to $5,000', '5k+': 'Over $5,000', 'not-sure': 'Not sure' }
 export const TIMELINE = { asap: 'As soon as possible', '1-month': 'Within a month', '2-3-months': '2 to 3 months', '3plus': 'More than 3 months', flexible: 'Flexible' }
 export const SOURCE = { web: 'Website form', whatsapp: 'WhatsApp', instagram: 'Instagram', fiverr: 'Fiverr', email: 'Email', other: 'Somewhere else' }
+export const REWARD = { care: '1 free year of Care Basic', discount: 'Discount' }
 export const DEVICE = { mobile: 'Phone', tablet: 'Tablet', desktop: 'Computer' }
 export const STEP = { visited: 'Visited the site', saw_brief: 'Reached the form', started_brief: 'Started writing', sent_brief: 'Sent a brief' }
 export const ACTION = {

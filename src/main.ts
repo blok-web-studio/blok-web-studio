@@ -4,6 +4,7 @@ import { WORK_URLS, type WorkId } from '../site/config'
 import { setupBrief } from './ui/brief'
 import { setupBuilder } from './ui/build'
 import { setupLoader } from './ui/loader'
+import { setupOffers } from './ui/offers'
 import { sideScroll } from './ui/swipe'
 import type { StopRange, World } from './world/world'
 
@@ -21,16 +22,21 @@ const loader = root.classList.contains('covered') ? setupLoader() : null
 const build = setupBuilder(content, (parts) => world?.setParts(parts))
 let answers = 0
 const brief = setupBrief(content, (n) => { answers = n; world?.answered(n) }, (done) => { world?.finish(done); if (done) { const y = document.getElementById('brief')!.getBoundingClientRect().top + scrollY; if (lenis) lenis.scrollTo(y); else scrollTo({ top: y, behavior: 'smooth' }) } })
+setupOffers(content, () => { build.price(); measure() })
 document.querySelector('#use-layout')?.addEventListener('click', () => brief.prefill(build.tier(), build.names()))
 
 /* ---------- where each stop starts and ends ---------- */
 let vh = innerHeight
+/** The questions are no part of the 3D page. The header takes their colours while it is over them. */
+const faq = document.getElementById('faq')!
+let faqTop = 0, faqEnd = 0, overFaq = false, lastStop = 'hero'
 function measure() {
   vh = document.getElementById('world')!.clientHeight || innerHeight
   ranges = stops.map((el) => {
     const top = el.getBoundingClientRect().top + scrollY
     return { id: el.dataset.stop!, a: top, b: Math.max(top + 1, top + el.offsetHeight - vh) }
   })
+  faqTop = faq.getBoundingClientRect().top + scrollY; faqEnd = faqTop + faq.offsetHeight
   world?.measure(ranges)
   onScroll()
 }
@@ -39,6 +45,8 @@ const smooth = (x: number, a: number, b: number) => { const t = Math.min(1, Math
 const shown = new Map<HTMLElement, number>()
 function onScroll() {
   const y = scrollY
+  const over = y + 36 >= faqTop && y + 36 < faqEnd
+  if (over !== overFaq) { overFaq = over; setHeader(lastStop) }
   world?.scroll(y)
   if (root.classList.contains('loading')) {
     const at = [...ranges].reverse().find((r) => y >= r.a - vh * 0.4)
@@ -48,7 +56,7 @@ function onScroll() {
   // text leaves before the world changes colour, and the next text arrives after it
   // stops taller than the screen scroll under the header, so it takes the stop's colour there
   const cur = ranges.findIndex((r, i) => y >= r.a - 4 && (y < r.b + vh * 0.5 || i === ranges.length - 1))
-  root.classList.toggle('head-solid', cur >= 0 && y > ranges[cur].a + 12 && getComputedStyle(stops[cur].firstElementChild!).position === 'relative')
+  root.classList.toggle('head-solid', overFaq || cur >= 0 && y > ranges[cur].a + 12 && getComputedStyle(stops[cur].firstElementChild!).position === 'relative')
   ranges.forEach((r, i) => {
     let v = 1
     if (y > r.b && i < ranges.length - 1) v = 1 - smooth((y - r.b) / vh, 0.06, 0.4)
@@ -66,9 +74,11 @@ const groupOf = (id: string) => (id.startsWith('s-') ? 'services' : id.startsWit
 const steps: Record<string, HTMLElement[]> = {}
 for (const s of stops) { const l = [...s.querySelectorAll<HTMLElement>('[data-step]')]; if (l.length) { steps[s.dataset.stop!] = l; l[0].classList.add('on') } }
 function setHeader(id: string) {
+  lastStop = id
+  if (overFaq) id = 'faq'
   root.style.setProperty('--head', DARK.has(id) ? 'var(--ivory)' : 'var(--ink)')
   root.style.setProperty('--head-on', DARK.has(id) ? 'var(--ink)' : 'var(--ivory)')
-  root.style.setProperty('--head-bg', id === 'brief' ? '#c8202f' : id === 'build' ? '#27b0d3' : 'transparent')
+  root.style.setProperty('--head-bg', id === 'brief' ? '#c8202f' : id === 'build' ? '#27b0d3' : id === 'faq' ? 'var(--ivory)' : 'transparent')
   root.classList.toggle('past-hero', id !== 'hero')
   for (const a of links) { if (a.hash === '#' + groupOf(id)) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current') }
 }

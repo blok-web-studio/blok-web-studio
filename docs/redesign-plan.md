@@ -199,3 +199,15 @@ Musa's review: track too complex, toys too detailed, camera too close, no device
 ## Lira estimates
 
 - Turkish page only. Rate and date are `LIRA` in `site/config.ts`, change both together. The FAQ answer on prices says the figures are estimates and gives the date. Structured data offers stay in USD.
+
+## The ending
+
+- The brief is a screen of its own. One question at a time, and the question is the heading. The section's own title stays in the page for screen readers and for the version without 3D.
+- Questions (`#faq`) are a plain ivory section before the brief, outside the 3D stops. The scene flies on behind it, and the header takes its colours (`overFaq` in `src/main.ts`). The structured data uses the same strings.
+- Direct links and the small print are in the dark footer.
+
+## Offers
+
+- `src/ui/offers.ts` asks `GET /api/offers` once the page is open. The banner, crossed-out prices and the small business and referral notes appear only from that answer, so the built page always holds the normal prices.
+- The banner shows over the opening scene only. A page left open drops it when the offer ends.
+- Rules and settings: `server/offers.js` and `api/CONTRACT.md`.

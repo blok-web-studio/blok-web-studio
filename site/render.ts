@@ -50,6 +50,7 @@ export function renderBody(c: Content) {
 
   return `
 <a class="skip" href="#main">${esc(c.skip)}</a>
+<p class="offer-bar" hidden></p>
 <header class="top">
   <a class="logo" href="#hero" aria-label="BLOK.">${wordmark('logo-svg')}</a>
   <nav class="nav" id="nav" aria-label="${esc(c.menu)}">${nav}</nav>
@@ -64,7 +65,7 @@ ${stop('hero', 'hero', `<div class="copy"><h1>${esc(c.hero.title)}</h1><p>${esc(
   <div class="row"><a class="btn" href="#brief">${esc(c.hero.primary)}</a><a class="btn quiet" href="#work">${esc(c.hero.secondary)}</a></div><p class="no-webgl" hidden>${esc(c.noWebgl)}</p></div>`, 'hero')}
 ${steps(c, 'craft', c.craft)}
 <div id="services">
-${c.services.map((s) => stop('s-' + s.tier, 's-' + s.tier, `<div class="copy"><h2>${esc(s.name)}</h2><p>${esc(s.text)}</p><p class="price">${esc(c.from(PRICES.tiers[s.tier as Tier]))}${local(c, PRICES.tiers[s.tier as Tier])}</p></div>${still(c, 's-' + s.tier)}`)).join('\n')}
+${c.services.map((s) => stop('s-' + s.tier, 's-' + s.tier, `<div class="copy"><h2>${esc(s.name)}</h2><p>${esc(s.text)}</p><p class="price" data-price="${s.tier}">${esc(c.from(PRICES.tiers[s.tier as Tier]))}${local(c, PRICES.tiers[s.tier as Tier])}</p><p class="small" data-note="small" hidden></p></div>${still(c, 's-' + s.tier)}`)).join('\n')}
 </div>
 <div id="work">
 ${sign(c, 'demos')}
@@ -80,7 +81,9 @@ ${stop('build', 'build', `<div class="copy"><h2>${esc(c.build.title)}</h2><p><sp
   <a class="btn" href="#brief" id="use-layout">${esc(c.build.use)}</a><p class="sr" role="status" id="build-status"></p></div>${still(c, 'build')}`, 'build')}
 ${stop('care', 'care', `<div class="copy"><h2>${esc(c.care.title)}</h2><p>${esc(c.care.text)}</p>
   <dl class="care">${c.care.plans.map((p) => `<div><dt>${esc(p.name)}<span>${esc(p.text)}</span></dt><dd>${money(PRICES.care[p.id as keyof typeof PRICES.care])} <span>${esc(c.care.month)}</span>${local(c, PRICES.care[p.id as keyof typeof PRICES.care])}</dd></div>`).join('')}</dl>
-  <p class="small">${esc(c.care.hourly)}</p></div>${still(c, 'care')}`, 'care-stop')}
+  <p class="small" data-note="referral" hidden></p><p class="small">${esc(c.care.hourly)}</p></div>${still(c, 'care')}`, 'care-stop')}
+<section class="faq" id="faq" aria-labelledby="faq-title"><h2 id="faq-title">${esc(c.faq.title)}</h2>
+  <div class="faq-list">${c.faq.items.map((f) => `<details><summary><h3>${esc(f.q)}</h3></summary><p>${esc(f.a)}</p></details>`).join('')}</div></section>
 ${stop('brief', 'brief', `<div class="copy"><h2>${esc(b.title)}</h2><p>${esc(b.text)}</p>
   <form id="brief-form" novalidate method="post" action="/api/brief">
     <fieldset class="q" data-q="projectType" aria-describedby="e-projectType"><legend>${esc(b.type)}</legend>
@@ -94,18 +97,21 @@ ${stop('brief', 'brief', `<div class="copy"><h2>${esc(b.title)}</h2><p>${esc(b.t
     <fieldset class="q" data-q="who"><legend>${esc(b.who)}</legend>
       ${line('name', b.name, 'autocomplete="name" maxlength="100" required')}
       ${line('company', b.company, 'autocomplete="organization" maxlength="120"', b.optional)}
-      ${line('email', b.email, 'type="email" inputmode="email" autocomplete="email" maxlength="254" required')}</fieldset>
+      ${line('email', b.email, 'type="email" inputmode="email" autocomplete="email" maxlength="254" required')}
+      ${line('social', b.social, 'autocapitalize="none" autocomplete="url" spellcheck="false" maxlength="200"', b.optional)}
+      <button class="have-code" type="button">${esc(b.haveCode)}</button>
+      ${line('code', b.code, 'autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="24"').replace('class="line"', 'class="line code-line" hidden')}</fieldset>
     <div class="trap" aria-hidden="true"><label for="f-website">Website</label><input id="f-website" name="website" tabindex="-1" autocomplete="off"></div>
     <div class="send"><button class="btn quiet q-back" type="button" hidden>${esc(b.back)}</button><button class="btn q-go" type="submit">${esc(b.send)}</button>
       <div class="marks" hidden>${[b.type, b.budget, b.message, b.who].map((q, i) => `<button type="button" data-go="${i}" aria-label="${esc(b.question(i + 1, q))}">${wordmark('mark', ['BLOK'[i]])}</button>`).join('')}</div></div>
     <p class="form-note" role="alert"></p>
   </form>
   <div class="done" hidden tabindex="-1"><h3>${esc(b.doneTitle)}</h3><p></p><button type="button" class="btn quiet">${esc(b.again)}</button></div>
-  <div class="direct"><h3>${esc(b.direct)}</h3><ul><li><a href="mailto:${LINKS.email}">${LINKS.email}</a></li><li><a href="${LINKS.whatsapp}" target="_blank" rel="noopener">WhatsApp ${LINKS.whatsappLabel}</a></li><li><a href="${LINKS.instagram}" target="_blank" rel="noopener">Instagram</a></li><li><a href="${LINKS.fiverr}" target="_blank" rel="noopener">Fiverr</a></li></ul></div>
-  <section class="faq" id="faq" aria-labelledby="faq-title"><h2 id="faq-title">${esc(c.faq.title)}</h2>${c.faq.items.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}</section>
 </div>`, 'brief')}
 </main>
-<footer class="foot"><p>${esc(c.footer.place)}</p><a href="#faq">${esc(c.footer.questions)}</a><a href="/privacy.html">${esc(c.footer.privacy)}</a></footer>`
+<footer class="foot"><h2>${esc(c.footer.direct)}</h2>
+  <ul class="direct"><li><a href="mailto:${LINKS.email}">${LINKS.email}</a></li><li><a href="${LINKS.whatsapp}" target="_blank" rel="noopener">WhatsApp ${LINKS.whatsappLabel}</a></li><li><a href="${LINKS.instagram}" target="_blank" rel="noopener">Instagram</a></li><li><a href="${LINKS.fiverr}" target="_blank" rel="noopener">Fiverr</a></li></ul>
+  <div class="foot-end"><p>${esc(c.footer.place)}</p><a href="#faq">${esc(c.footer.questions)}</a><a href="/privacy.html">${esc(c.footer.privacy)}</a></div></footer>`
 }
 
 /** One line of the last question, read as a sentence: words, then the gap to fill. */

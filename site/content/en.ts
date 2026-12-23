@@ -29,8 +29,16 @@ export const en = {
     ],
   },
   from: (n: number) => `From ${money(n)}`,
+  dollars: (n: number) => money(n),
   /** The price in the reader's own money, where that is not the dollar. */
   local: (_n: number) => '',
+  /** Shown only while the dashboard has the offer switched on. */
+  offers: {
+    banner: (name: string, percent: number, until: string) => `${name}: ${percent}% off until ${until}`,
+    small: (percent: number, followers: number) => `${percent}% off for home-run and handmade businesses with fewer than ${followers.toLocaleString('en-US')} followers.`,
+    referral: (percent: number) => `Bring us a new client, and you each choose a free year of Care Basic or ${percent}% off a site that is not paid yet.`,
+    was: 'Normal price',
+  },
   services: [
     { tier: 'page', name: 'One-page site', text: 'For a business people need to find and contact. Up to six sections, a contact form and the basics search engines look for.' },
     { tier: 'business', name: 'Business site', text: 'Up to six pages, your Google Business profile set up, and two rounds of changes.' },
@@ -116,7 +124,10 @@ export const en = {
     name: 'My name is',
     email: 'Write to me at',
     company: 'My business is called',
+    social: 'My social page is',
     optional: 'optional',
+    haveCode: 'Have a code?',
+    code: 'My code is',
     type: 'What do you need?',
     types: { 'one-page': 'One-page site', business: 'Business site', interactive: 'Interactive 3D', custom: 'Shop or web app', redesign: 'Redesign of a site I have', other: 'Something else' },
     budget: 'What is your budget?',
@@ -132,18 +143,20 @@ export const en = {
     sending: 'Sending',
     doneTitle: 'Your brief is in',
     doneText: (email: string) => `We will write to ${email} within 1 to 4 hours.`,
+    doneCode: (code: string) => `Code ${code} is saved with it.`,
     again: 'Write another brief',
     errors: {
       name: 'Enter your name, at least 2 characters.',
       email: 'Enter an email address, such as name@example.com.',
       company: 'Keep the business name under 120 characters.',
+      social: 'Keep the link under 200 characters.',
+      code: 'This code does not exist or has ended. Check it, or leave it empty.',
       projectType: 'Choose what you need.',
       budget: 'Choose a budget, or "Not sure yet".',
       message: 'Write between 10 and 2,000 characters.',
       rate: 'Too many briefs from this network. Try again in a few minutes, or write to us directly.',
       down: 'The brief was not sent. Your text is still here. Try again, or write to us directly.',
     },
-    direct: 'Or write to us directly',
   },
   faq: {
     title: 'Common questions',
@@ -157,6 +170,6 @@ export const en = {
       { q: 'How do I start?', a: 'Send a brief with the form on this page, or write to us by email or WhatsApp in English or Turkish. We reply within 1 to 4 hours.' },
     ],
   },
-  footer: { place: 'BLOK. WebDev Studio, Istanbul', questions: 'Common questions', privacy: 'Privacy' },
+  footer: { direct: 'Write to us directly', place: 'BLOK. WebDev Studio, Istanbul', questions: 'Common questions', privacy: 'Privacy' },
 }
 export type Content = typeof en

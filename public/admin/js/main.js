@@ -2,6 +2,7 @@
 import { api, whenSignedOut } from './api.js'
 import { failed, h, icon } from './dom.js'
 import { briefsPage } from './briefs.js'
+import { offersPage } from './offers.js'
 import { ordersPage } from './orders.js'
 import { overviewPage } from './overview.js'
 import { settingsPage } from './settings.js'
@@ -12,6 +13,7 @@ const PAGES = {
   '': { name: 'Overview', icon: 'squares-four', world: 'red', render: overviewPage },
   briefs: { name: 'Briefs', icon: 'tray', world: 'blue', render: briefsPage },
   orders: { name: 'Orders', icon: 'package', world: 'green', render: ordersPage },
+  offers: { name: 'Offers', icon: 'tag', world: 'amber', render: offersPage },
   visits: { name: 'Visits', icon: 'chart-bar', world: 'ink', render: visitsPage },
   settings: { name: 'Settings', icon: 'gear', world: 'sand', render: settingsPage },
 }

@@ -2,6 +2,7 @@
 // Shapes: api/CONTRACT.md. The routing and settings are in app.js.
 
 import crypto from 'node:crypto';
+import { SOCIAL_MAX } from './offers.js';
 
 export const LIMITS = Object.freeze({
   bodyMaxBytes: 8 * 1024,
@@ -93,6 +94,11 @@ export function validateBrief(input) {
     errors.company = `Company must be ${LIMITS.companyMax} characters or fewer.`;
   }
 
+  const social = trimmed(input.social);
+  if (social.length > SOCIAL_MAX || LINE_CONTROL_RE.test(social)) {
+    errors.social = `The link must be ${SOCIAL_MAX} characters or fewer.`;
+  }
+
   const phone = trimmed(input.phone);
   if (phone && (phone.length > LIMITS.phoneMax || !PHONE_RE.test(phone))) {
     errors.phone = 'Phone may contain digits, spaces, +, (, ), -, and . only.';
@@ -132,6 +138,7 @@ export function validateBrief(input) {
       name,
       email,
       company,
+      social,
       phone,
       projectType,
       budget,
@@ -174,6 +181,7 @@ function publicRecord(record) {
 // deps.store:   the client from store.js, or null
 // deps.ipSalt:  secret used to hash client IPs. Required.
 // deps.notify:  optional async (record) => void. Off unless provided.
+// deps.offers:  optional, from offers.js. Checks the code and records which discount the brief gets.
 // deps.visitOf: optional async (request, info) => visit summary or null. Also counts the brief in the funnel.
 // info.ip:      the client address, supplied by the host adapter.
 export function createBriefHandler({
@@ -181,6 +189,7 @@ export function createBriefHandler({
   ipSalt = '',
   notify = null,
   visitOf = null,
+  offers = null,
   now = () => Date.now(),
   newId = newBriefId,
   log = console,
@@ -268,6 +277,19 @@ export function createBriefHandler({
       return json(400, fail('validation_failed', 'Some fields need attention.', { fields: checked.errors }));
     }
 
+    // The answer says only whether the code is good. Which discounts exist stays private.
+    let discount = {};
+    if (offers) {
+      try {
+        const { error, ...found } = await offers.forBrief({ code: body.code, social: checked.value.social });
+        if (error) return json(400, fail('validation_failed', 'Some fields need attention.', { fields: { code: error } }));
+        discount = found;
+      } catch (err) {
+        log.error('[brief] offers failed:', err.message);
+        return json(503, fail('unavailable', 'Briefs cannot be received right now. Try again later.'));
+      }
+    }
+
     const id = newId(nowMs);
     const createdAt = new Date(nowMs).toISOString();
     let visit = null;
@@ -278,13 +300,21 @@ export function createBriefHandler({
         log.error('[brief] visit lookup failed for', id, err.message);
       }
     }
-    const record = { id, createdAt, status: 'new', source: 'web', ...checked.value, visit, ipHash };
+    const record = { id, createdAt, status: 'new', source: 'web', ...checked.value, ...discount, visit, ipHash };
 
     try {
       await store.multi([['SET', `brief:${id}`, JSON.stringify(record)], ['ZADD', INDEX_KEY, nowMs, id]]);
     } catch (err) {
       log.error('[brief] save failed:', err.message);
       return json(503, fail('unavailable', 'Briefs cannot be received right now. Try again later.'));
+    }
+
+    if (discount.code) {
+      try {
+        await offers.used(discount.code);
+      } catch (err) {
+        log.error('[brief] code count failed for', id, err.message);
+      }
     }
 
     if (notify) {

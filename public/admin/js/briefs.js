@@ -78,12 +78,13 @@ export async function briefsPage({ rest, session, setUnread, isCurrent }) {
   }
   if (id) {
     try {
-      let { brief } = await api('GET', `/briefs/${id}`)
+      const [found, offers, clients] = await Promise.all([api('GET', `/briefs/${id}`), api('GET', '/offers/settings'), api('GET', '/briefs?status=ordered,live&limit=100')])
+      let { brief } = found
       if (!brief.readAt && isCurrent()) {
         brief = (await api('PATCH', `/briefs/${id}`, { read: true })).brief
         changed(brief)
       }
-      pane.append(briefDetail(brief, changed))
+      pane.append(briefDetail(brief, changed, { offers, brought: found.brought, clients: clients.briefs }))
     } catch (err) {
       if (err.code === 'unauthorized') throw err
       pane.append(failed(err, () => dispatchEvent(new HashChangeEvent('hashchange'))))
@@ -134,6 +135,8 @@ function addBrief() {
   field('email', 'Email', h('input', { type: 'email', maxlength: 254, autocomplete: 'off' }), 'optional'),
   field('phone', 'Phone', h('input', { type: 'tel', maxlength: 30, autocomplete: 'off' }), 'optional'),
   field('company', 'Business', h('input', { maxlength: 120, autocomplete: 'off' }), 'optional'),
+  field('social', 'Social link', h('input', { maxlength: 200, autocomplete: 'off', autocapitalize: 'none' }), 'optional'),
+  field('code', 'Discount code', h('input', { maxlength: 24, autocomplete: 'off', autocapitalize: 'characters' }), 'optional'),
   field('projectType', 'Project', h('select', { value: 'other' }, options(TYPE))),
   field('budget', 'Budget', h('select', { value: 'not-sure' }, options(BUDGET))),
   field('timeline', 'Timeline', h('select', {}, h('option', { value: '' }, 'Not said'), options(TIMELINE))),

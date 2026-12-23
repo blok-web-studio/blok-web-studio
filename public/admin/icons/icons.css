@@ -27,6 +27,7 @@
 .ph.ph-squares-four::before { content: "\e464"; }
 .ph.ph-tray::before { content: "\e4aa"; }
 .ph.ph-package::before { content: "\e390"; }
+.ph.ph-tag::before { content: "\e478"; }
 .ph.ph-chart-bar::before { content: "\e150"; }
 .ph.ph-gear::before { content: "\e270"; }
 .ph.ph-plus::before { content: "\e3d4"; }

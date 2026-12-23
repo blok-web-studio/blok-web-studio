@@ -2,6 +2,7 @@
  * Made-up briefs and visits for local work, so the dashboard has something to show.
  * Names start with "Test" and addresses use example.com. Only scripts/brief-dev.mjs loads this.
  */
+import { DEFAULTS } from '../server/offers.js'
 import { dayOf, shiftDay } from '../server/visits.js'
 
 const ZONE = 'Europe/Istanbul', HOUR = 3600e3, DAY = 24 * HOUR
@@ -21,6 +22,13 @@ const BRIEFS = [
   [1300, 'Test Yusuf', 'Test Oto', 'business', '500-1k', 'asap', 'live', 'fiverr', null, null, 'tr', 'Fiverr üzerinden geldi. Oto servis için randevu formlu site.', { price: 1000, paid: 1000, due: -30 }, 1],
   [1750, 'Test Grace', 'Test Florist', 'redesign', '500-1k', '2-3-months', 'closed', 'web', 'instagram.com', 'GB', 'en', 'We want to refresh our flower shop site before spring.', null, 9],
 ]
+// Extra fields by position in BRIEFS: a code, a social link, a referral.
+const EXTRA = {
+  0: { social: '@test.bakery', eligible: [{ key: 'early', name: 'Early client', percent: 25 }, { key: 'small', name: 'Small business', percent: 20 }], offer: { key: 'early', name: 'Early client', percent: 25 } },
+  1: { code: 'TEST10', eligible: [{ key: 'code:TEST10', name: 'Code TEST10', percent: 10 }], offer: { key: 'code:TEST10', name: 'Code TEST10', percent: 10 } },
+  3: { social: 'instagram.com/test.pilates', eligible: [{ key: 'small', name: 'Small business', percent: 20 }], offer: { key: 'small', name: 'Small business', percent: 20 } },
+  6: { referral: { by: 'brief_test_0010', name: 'Test Boats', percent: 30, reward: 'discount', referrerReward: 'care' }, offer: { key: 'referral', name: 'Referral', percent: 30 } },
+}
 const PATHS = ['new', 'replied', 'demo', 'ordered', 'live']
 
 export function seed(redis, now = Date.now()) {
@@ -33,10 +41,13 @@ export function seed(redis, now = Date.now()) {
       id, createdAt: iso(at), updatedAt: history.at(-1)?.at ?? iso(at), readAt: status === 'new' && i !== 2 ? null : iso(at + HOUR / 2), status, source,
       name, email: source === 'web' ? `${name.split(' ')[1].toLowerCase()}@example.com` : '', company, phone: i % 3 === 1 ? '+44 20 7946 0000' : '', projectType, budget, timeline, message, lang,
       notes: status === 'demo' || status === 'ordered' ? [{ id: `n_test${i}`, at: iso(at + 2 * DAY), text: 'Test note. Prefers a call after 17:00.' }] : [], history,
-      order: order ? { ...order, due: shiftDay(today, order.due) } : null, visit: from ? { source: from, country, device: i % 2 ? 'desktop' : 'mobile' } : null,
+      order: order ? { ...order, due: shiftDay(today, order.due) } : null, visit: from ? { source: from, country, device: i % 2 ? 'desktop' : 'mobile' } : null, ...EXTRA[i],
     })])
     redis.run(['ZADD', 'briefs:index', at, id])
   })
+
+  redis.run(['SET', 'offers', JSON.stringify({ ...DEFAULTS, codes: [{ id: 'k_test', code: 'TEST10', percent: 10, ends: null, on: true }] })])
+  redis.run(['HINCRBY', 'offers:uses', 'TEST10', 1])
 
   let state = 7
   const random = () => { state = (state * 16807) % 2147483647; return state / 2147483647 }

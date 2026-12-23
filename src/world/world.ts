@@ -178,6 +178,8 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
   const heroPose = { cx: 0, cy: 0, w: 1 }
   /** On a phone: where the words of a stop begin, so the scene can stay above them. */
   const words = { hero: 0, build: 0 }, HEAD = 64
+  /** The header stands lower on the opening scene while an offer runs above it. */
+  let heroHead = HEAD
   interface Pose { x: number; y: number; z: number; w: number; h: number; yaw: number; pitch: number; cx: number; cy: number; fw: number; fh: number }
   const pose = (id: string, p: number): Pose => {
     const s = STOPS[id], r: Region = STILL ? [0, 0, 0.84, 0.86] : tall && vh < (id === 'craft' || id === 'process' ? 780 : 700) && SMALL[id] ? SMALL[id] : tall ? s.tall : s.wide, size = (tall && s.tallSize) || s.size, at = (tall && s.tallAt) || s.at
@@ -191,8 +193,8 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
       const b = hero.box
       o.x = X.hero + (b.x0 + b.x1) / 2; o.y = PLINTH + (b.y0 + b.y1) / 2; o.z = DEPTH / 2; o.w = b.x1 - b.x0; o.h = 0.01
       // it opens exactly on the flat word, then steps back until the whole table is in the picture
-      const k = smooth(intro), unit = Math.min((heroPose.w * vw) / (b.x1 - b.x0) / 1.2, (words.hero - HEAD) / (b.y1 + PLINTH + 1.4)), full = tall ? (unit * (b.x1 - b.x0)) / vw : Math.min(0.5, (0.8 * vh * (b.x1 - b.x0)) / (SIZE + PLINTH) / vw)
-      o.cx = lerp(heroPose.cx, tall ? 0.02 : 0.96 - full - 0.06, k); o.cy = lerp(heroPose.cy, tall ? 1 - (2 * (HEAD + (b.y1 / 2 + 0.7) * unit)) / vh : 0.3, k); o.fw = lerp(heroPose.w, full, k); o.fh = 1
+      const k = smooth(intro), unit = Math.min((heroPose.w * vw) / (b.x1 - b.x0) / 1.2, (words.hero - heroHead) / (b.y1 + PLINTH + 1.4)), full = tall ? (unit * (b.x1 - b.x0)) / vw : Math.min(0.5, (0.8 * vh * (b.x1 - b.x0)) / (SIZE + PLINTH) / vw)
+      o.cx = lerp(heroPose.cx, tall ? 0.02 : 0.96 - full - 0.06, k); o.cy = lerp(heroPose.cy, tall ? 1 - (2 * (heroHead + (b.y1 / 2 + 0.7) * unit)) / vh : 0.3, k); o.fw = lerp(heroPose.w, full, k); o.fh = 1
       if (STILL) { o.cx = -0.02; o.cy = 0.36; o.fw = Math.min(0.62, (0.7 * vh * (b.x1 - b.x0)) / (SIZE + PLINTH) / vw) }
       o.yaw = lerp(0, tall ? -0.36 : -0.3, k); o.pitch = lerp(0, tall ? 0.14 : 0.17, k)
     }
@@ -507,6 +509,7 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
     const vb = (svg as SVGSVGElement).viewBox.baseVal, k = b.width / vb.width
     const x1 = b.left + ((hero.box.x1 - hero.box.x0) / SIZE) * k, bottom = top + b.height - 0.0314 * k
     for (const id of ['hero', 'build'] as const) { const c = document.querySelector<HTMLElement>(`#${id} .copy`)!; words[id] = c.getBoundingClientRect().top - c.parentElement!.getBoundingClientRect().top }
+    heroHead = HEAD + (document.querySelector<HTMLElement>('.offer-bar')?.offsetHeight ?? 0)
     heroPose.w = (x1 - b.left) / vw
     heroPose.cx = ((b.left + x1) / 2 / vw) * 2 - 1
     heroPose.cy = 1 - ((bottom - ((hero.box.y1 / SIZE) * k) / 2) / vh) * 2

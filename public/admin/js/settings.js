@@ -66,11 +66,11 @@ async function signIns() {
 // A cell that starts with one of these runs as a formula in a spreadsheet.
 const cell = (v) => { const s = String(v ?? ''); return `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"` }
 async function exportCsv() {
-  const rows = [['Received', 'Status', 'Name', 'Business', 'Email', 'Phone', 'Project', 'Budget', 'Timeline', 'Sent through', 'Message', 'Price USD', 'Paid USD', 'Due', 'Notes']]
+  const rows = [['Received', 'Status', 'Name', 'Business', 'Email', 'Phone', 'Project', 'Budget', 'Timeline', 'Sent through', 'Social link', 'Code', 'Discount', 'Discount %', 'Referred by', 'Message', 'Price USD', 'Paid USD', 'Due', 'Notes']]
   let cursor = ''
   do {
     const page = await api('GET', `/briefs?limit=100${cursor && `&cursor=${encodeURIComponent(cursor)}`}`)
-    for (const b of page.briefs) rows.push([b.createdAt, STATUS[b.status], b.name, b.company, b.email, b.phone, TYPE[b.projectType], BUDGET[b.budget], TIMELINE[b.timeline], SOURCE[b.source], b.message, b.order?.price, b.order?.paid, b.order?.due, b.notes.map((n) => n.text).join('\n')])
+    for (const b of page.briefs) rows.push([b.createdAt, STATUS[b.status], b.name, b.company, b.email, b.phone, TYPE[b.projectType], BUDGET[b.budget], TIMELINE[b.timeline], SOURCE[b.source], b.social, b.code, b.offer?.name, b.offer?.percent, b.referral?.name, b.message, b.order?.price, b.order?.paid, b.order?.due, b.notes.map((n) => n.text).join('\n')])
     cursor = page.nextCursor
   } while (cursor)
   const href = URL.createObjectURL(new Blob(['\ufeff' + rows.map((r) => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv' }))

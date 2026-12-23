@@ -2,8 +2,8 @@
 import { TIER_TO_TYPE, type Tier } from '../../site/config'
 import type { Content } from '../../site/content/en'
 
-type Field = 'name' | 'email' | 'company' | 'projectType' | 'budget' | 'message'
-const STEPS: Field[][] = [['projectType'], ['budget'], ['message'], ['name', 'company', 'email']]
+type Field = 'name' | 'email' | 'company' | 'projectType' | 'budget' | 'message' | 'social' | 'code'
+const STEPS: Field[][] = [['projectType'], ['budget'], ['message'], ['name', 'company', 'email', 'social', 'code']]
 const FIELDS = STEPS.flat()
 
 export function setupBrief(c: Content, answered: (n: number) => void, finished: (done: boolean) => void) {
@@ -20,8 +20,12 @@ export function setupBrief(c: Content, answered: (n: number) => void, finished: 
   const rules: Record<Field, (v: string) => boolean> = {
     name: (v) => v.length >= 2, email: (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v), company: (v) => v.length <= 120,
     projectType: (v) => !!v, budget: (v) => !!v, message: (v) => v.length >= 10 && v.length <= 2000,
+    social: (v) => v.length <= 200, code: () => true,
   }
   const ok = (f: Field) => rules[f](value(f))
+  const codeLine = $('.code-line'), haveCode = $('.have-code')
+  const askCode = (open: boolean) => { codeLine.hidden = !open; haveCode.hidden = open }
+  haveCode.addEventListener('click', () => { askCode(true); boxes('code')[0].focus() })
   const mark = (f: Field, bad: boolean) => { for (const b of boxes(f)) b.setAttribute('aria-invalid', String(bad)); document.getElementById('e-' + f)!.textContent = bad ? e[f] : '' }
   /** Marks what is missing in a question and moves to the first gap. */
   const check = (i: number) => {
@@ -93,16 +97,16 @@ export function setupBrief(c: Content, answered: (n: number) => void, finished: 
       const res = await fetch('/api/brief', { method: 'POST', signal: AbortSignal.timeout(20000), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...data, lang: c.lang }) })
       const out = await res.json().catch(() => ({})) as { ok?: boolean; fields?: Record<string, string> }
       if (res.ok && out.ok) {
-        done.querySelector('p')!.textContent = c.brief.doneText(data.email.trim())
+        done.querySelector('p')!.textContent = [c.brief.doneText(data.email.trim()), data.code?.trim() && c.brief.doneCode(data.code.trim().toUpperCase())].filter(Boolean).join(' ')
         form.hidden = true; done.hidden = false; done.focus({ preventScroll: true }); finished(true)
       } else if (out.fields) {
         const names = FIELDS.filter((f) => out.fields![f])
-        if (names.length) { const s = STEPS.findIndex((q) => q.includes(names[0])); if (one) show(s, false); names.forEach((f) => mark(f, true)); boxes(names[0])[0].focus() } else note.textContent = e.down
+        if (names.length) { const s = STEPS.findIndex((q) => q.includes(names[0])); if (one) show(s, false); if (names.includes('code')) askCode(true); names.forEach((f) => mark(f, true)); boxes(names[0])[0].focus() } else note.textContent = e.down
       } else note.textContent = res.status === 429 ? e.rate : e.down
     } catch { note.textContent = e.down }
     sending = go.disabled = false; go.textContent = one && at < 3 ? c.brief.next : c.brief.send
   })
-  done.querySelector('button')!.addEventListener('click', () => { form.reset(); layoutLine = ''; reached = 0; done.hidden = true; form.hidden = false; finished(false); show(0) })
+  done.querySelector('button')!.addEventListener('click', () => { form.reset(); askCode(false); layoutLine = ''; reached = 0; done.hidden = true; form.hidden = false; finished(false); show(0) })
 
   return {
     /** One question at a time. Without the scene the whole form stays on the page. */

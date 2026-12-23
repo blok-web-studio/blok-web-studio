@@ -1,6 +1,7 @@
 /* The builder's controls. The 3D page and these buttons always show the same list. */
-import { PRICES, START_PARTS, tierFor, type PartId, type Tier } from '../../site/config'
+import { START_PARTS, tierFor, type PartId, type Tier } from '../../site/config'
 import type { Content } from '../../site/content/en'
+import { showPrice } from './offers'
 
 const ARROW = (up: boolean) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${up ? 'M5 15l7-7 7 7' : 'M5 9l7 7 7-7'}"/></svg>`
 
@@ -15,8 +16,7 @@ export function setupBuilder(c: Content, changed: (parts: PartId[]) => void) {
     for (const b of buttons) b.setAttribute('aria-pressed', String(parts.includes(b.dataset.part as PartId)))
     const t = tier()
     $('.quote-name').textContent = c.build.tierNames[t]
-    $('.quote-price').textContent = c.from(PRICES.tiers[t])
-    if (c.local(PRICES.tiers[t])) { const s = document.createElement('small'); s.className = 'local'; s.textContent = c.local(PRICES.tiers[t]); $('.quote-price').append(' ', s) }
+    showPrice($('.quote-price'), c, t)
     $('.quote-why').textContent = c.build.why[t]
     list.replaceChildren(...parts.map((p, i) => {
       const li = document.createElement('li'), n = c.build.parts[p], s = document.createElement('span')
@@ -43,5 +43,5 @@ export function setupBuilder(c: Content, changed: (parts: PartId[]) => void) {
     draw(); changed(parts)
   })
   draw()
-  return { parts: () => parts, tier, names: () => parts.map((p) => c.build.parts[p]), setOrder: (p: PartId[]) => { parts = p; draw() } }
+  return { parts: () => parts, tier, price: () => showPrice($('.quote-price'), c, tier()), names: () => parts.map((p) => c.build.parts[p]), setOrder: (p: PartId[]) => { parts = p; draw() } }
 }

@@ -6,6 +6,7 @@ import { createBriefHandler, createWebhookNotifier } from './brief-form.js';
 import { createBriefs } from './briefs.js';
 import { readConfig } from './config.js';
 import { HttpError, errorResponse, ok } from './http.js';
+import { createOffers } from './offers.js';
 import { createPush } from './push.js';
 import { createStats } from './stats.js';
 import { createRestStore } from './store.js';
@@ -16,7 +17,8 @@ export function createApp({ env = process.env, fetchImpl = fetch, now = () => Da
   const store = config.kv ? createRestStore({ ...config.kv, fetchImpl }) : null;
   const deps = { store, config, now, fetchImpl, log };
   const auth = createAuth(deps);
-  const briefs = createBriefs(deps);
+  const offers = createOffers(deps);
+  const briefs = createBriefs({ ...deps, offers });
   const visits = createVisits(deps);
   const push = createPush(deps);
   const stats = createStats({ ...deps, briefs, visits });
@@ -26,6 +28,7 @@ export function createApp({ env = process.env, fetchImpl = fetch, now = () => Da
     store, now, log,
     ipSalt: config.secret,
     visitOf: visits.visitOf,
+    offers,
     async notify(brief) {
       const results = await Promise.allSettled([push.briefCreated(brief), webhook && webhook(brief)]);
       const failed = results.find((r) => r.status === 'rejected');
@@ -55,6 +58,11 @@ export function createApp({ env = process.env, fetchImpl = fetch, now = () => Da
     ['DELETE', /^\/briefs\/(\w+)$/, (_, c) => briefs.remove(c.params[0])],
     ['POST', /^\/briefs\/(\w+)\/notes$/, (r, c) => briefs.addNote(c.params[0], r)],
     ['DELETE', /^\/briefs\/(\w+)\/notes\/(\w+)$/, (_, c) => briefs.removeNote(...c.params)],
+    ['GET', /^\/offers\/settings$/, () => offers.settings()],
+    ['PATCH', /^\/offers\/settings$/, (r) => offers.patch(r)],
+    ['POST', /^\/offers\/(campaigns|codes)$/, (r, c) => offers.add(c.params[0], r)],
+    ['PATCH', /^\/offers\/(campaigns|codes)\/(\w+)$/, (r, c) => offers.edit(...c.params, r)],
+    ['DELETE', /^\/offers\/(campaigns|codes)\/(\w+)$/, (_, c) => offers.remove(...c.params)],
     ['GET', /^\/stats$/, (_, c) => stats(c.query)],
     ['GET', /^\/push\/key$/, () => push.key()],
     ['GET', /^\/push\/devices$/, () => push.list()],
@@ -71,6 +79,11 @@ export function createApp({ env = process.env, fetchImpl = fetch, now = () => Da
     const path = inner.replace(/(.)\/+$/, '$1');
 
     if (path === '/brief') return briefForm(request, info);
+    if (path === '/offers') {
+      if (request.method !== 'GET') throw new HttpError(405, 'method_not_allowed', 'Use GET.', { headers: { Allow: 'GET' } });
+      if (!store) throw new HttpError(503, 'unavailable', 'Offers cannot be read right now.');
+      return offers.publicView();
+    }
     if (path === '/visit') {
       if (request.method !== 'POST') throw new HttpError(405, 'method_not_allowed', 'Send a POST request.', { headers: { Allow: 'POST' } });
       if (store) {

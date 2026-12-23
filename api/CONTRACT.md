@@ -31,6 +31,8 @@ Content-Type: application/json
   "timeline": "1-month",
   "message": "We need a booking site with three service pages and a gallery.",
   "lang": "en",
+  "social": "instagram.com/analytical",
+  "code": "INSTA10",
   "website": ""
 }
 ```
@@ -46,6 +48,8 @@ Content-Type: application/json
 | `timeline` | no | enum or `""` | One of the values below. Empty or missing means no answer. |
 | `message` | yes | string | 10 to 2000 characters after trimming. Line breaks allowed. |
 | `lang` | no | string | `en` or `tr`, the language to reply in. Anything else is stored as `en`. |
+| `social` | no | string | At most 200 characters. A link or a name on a social network. Counts as asking for the small business offer. |
+| `code` | no | string | A discount code. Case and spaces do not matter. An unknown or ended code is a `400` with `fields.code`. |
 | `website` | no | string | Honeypot. Must stay empty. See below. |
 
 Enum values:
@@ -94,6 +98,8 @@ Every response is JSON. Success and error bodies both carry `ok`.
 ```
 
 `fields` lists only the fields that failed, keyed by the request field name. Show each message beside its field. Field messages are in English. The site shows its own translated text for each field name.
+
+The answer to a good code never says which discount applies, or that others exist.
 
 ### 400 Malformed body
 
@@ -198,9 +204,15 @@ Changing the admin password revokes every session. There is no default login. Mi
   "notes": [{ "id": "n_1", "at": "...", "text": "..." }],
   "history": [{ "at": "...", "from": "new", "to": "replied" }],
   "order": { "price": 1000, "paid": 500, "due": "2027-01-20" },
-  "visit": { "source": "google.com", "country": "TR", "device": "mobile" }
+  "visit": { "source": "google.com", "country": "TR", "device": "mobile" },
+  "social": "", "code": "INSTA10",
+  "eligible": [{ "key": "early", "name": "Early client", "percent": 25 }, { "key": "code:INSTA10", "name": "Code INSTA10", "percent": 10 }],
+  "offer": { "key": "early", "name": "Early client", "percent": 25 },
+  "referral": { "by": "brief_...", "name": "Test Kafe", "percent": 30, "reward": "care", "referrerReward": null }
 }
 ```
+
+`eligible` is what the brief qualified for when it arrived. `offer` is the one discount that applies, the highest of them unless changed by hand, or `null`. `key` is `early`, `small`, `campaign:<id>`, `code:<CODE>` or `referral`. The small business offer rests on a social link that someone still has to check. `referral` is `null` or says which client brought this one. Rewards are `care` (1 free year of Care Basic), `discount`, or `null` while undecided. The new client's reward is their one discount, so it replaces `offer`.
 
 `status`: `new`, `replied`, `demo`, `ordered`, `live`, `closed` (did not go ahead). An order is a brief with status `ordered` or `live`, not a separate object. `order` is `null` until set, and its values may be `null`. `visit` may be `null`. `source`: `web`, or for briefs added by hand `whatsapp`, `instagram`, `fiverr`, `email`, `other`. In that case `email` may be empty. Enum values for the form fields are in Part 1.
 
@@ -208,14 +220,55 @@ Changing the admin password revokes every session. There is no default login. Mi
 
 - `GET /api/briefs`: newest first. Query, all optional: `status` (comma separated), `unread=1`, `since` (ISO time, only briefs created after it), `q` (text search), `limit` (1 to 100, default 50), `cursor`.
   Returns `{ ok, briefs: [...], nextCursor: "..." or null, counts: { "new": 2, "replied": 1, ... }, unread: 2 }`. `counts` and `unread` cover all briefs, not only this page.
-- `GET /api/briefs/:id`: `{ ok, brief }`. Does not mark it read.
+- `GET /api/briefs/:id`: `{ ok, brief, brought: [{ id, name, reward, percent }] }`. `brought` lists the clients this one referred. Does not mark it read.
 - `PATCH /api/briefs/:id`: any of `{ "status": "replied", "read": true, "order": { "price": 1000 } }`. `order` keys merge. Returns `{ ok, brief }`.
+  - `"offer": "small"` takes a key from `eligible` or one running now. `null` means no discount.
+  - `"referral": { "by": "brief_...", "reward": "care", "referrerReward": "discount" }`, any of the three, or `null`. `by` must be an order. `discount` is refused for a site that is paid in full.
+  - Moving a brief to `ordered` or `live` adds one to the early client count. Moving it back takes that one off.
 - `POST /api/briefs/:id/notes`: `{ "text": "1 to 2000 characters" }`. Returns `{ ok, brief }`.
 - `DELETE /api/briefs/:id/notes/:noteId`: returns `{ ok, brief }`.
-- `POST /api/briefs`: add one by hand. `name`, `source` and `message` required.
+- `POST /api/briefs`: add one by hand. `name`, `source` and `message` required. `social` and `code` work as in Part 1.
 - `DELETE /api/briefs/:id`: permanent.
 
 Polling for new briefs: `GET /api/briefs?since=<createdAt of the newest one seen>&limit=20`. Notify once per `id`.
+
+## Offers
+
+One discount per brief, the highest. Percentages are whole numbers from 1 to 60. Days are Europe/Istanbul days, and an offer runs through the end of its last day.
+
+`GET /api/offers` is public and cached for a minute. It never holds codes or the early client offer.
+
+```json
+{
+  "ok": true,
+  "banner": { "name": { "en": "Christmas offer", "tr": "Yılbaşı indirimi" }, "percent": 15, "ends": "2026-12-31", "endsAt": "2026-12-31T21:00:00.000Z" },
+  "smallBusiness": { "percent": 20, "followers": 10000 },
+  "referral": { "percent": 30 }
+}
+```
+
+Each of the three is `null` when it is off. The rest is private, and every call returns the whole of the settings:
+
+```json
+{
+  "ok": true,
+  "smallBusiness": { "on": true, "percent": 20, "followers": 10000 },
+  "earlyClient": { "on": true, "percent": 25, "upTo": 10, "clients": 2, "left": 8 },
+  "referral": { "on": true, "percent": 30 },
+  "campaigns": [{ "id": "c_christmas2026", "kind": "event", "name": { "en": "...", "tr": "..." }, "percent": 15, "starts": "2026-12-24", "ends": "2026-12-31", "on": false, "state": "off" }],
+  "codes": [{ "id": "k_1", "code": "INSTA10", "percent": 10, "ends": null, "on": true, "state": "on", "uses": 3 }],
+  "banner": null
+}
+```
+
+`state` is `off`, `waiting`, `on` or `ended`. `banner` is the id of the campaign the site shows now: the highest one running, then the one that ends first. A campaign of kind `season` has to start in June or December.
+
+- `GET /api/offers/settings`
+- `PATCH /api/offers/settings`: any part of `smallBusiness`, `earlyClient` and `referral`. Errors are keyed `earlyClient.upTo`.
+- `POST /api/offers/campaigns`, `PATCH` and `DELETE /api/offers/campaigns/:id`
+- `POST /api/offers/codes`, `PATCH` and `DELETE /api/offers/codes/:id`
+
+The settings live under one key, `offers`. Until something is changed the defaults in `server/offers.js` apply, with the Christmas offer as a draft.
 
 ## Stats
 
