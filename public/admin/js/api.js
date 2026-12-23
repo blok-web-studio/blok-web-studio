@@ -13,7 +13,23 @@ export class ApiError extends Error {
 let onSignedOut = () => {}
 export const whenSignedOut = (fn) => { onSignedOut = fn }
 
+let writes = 0, writing = 0
+/** Runs `read` and returns its answer, or null when something was being saved meanwhile: the answer may be from before that. */
+export async function readSteady(read) {
+  const before = writes
+  if (writing) return null
+  const answer = await read()
+  return before === writes ? answer : null
+}
+
 export async function api(method, path, body) {
+  if (method === 'GET') return send(method, path, body)
+  writes += 1
+  writing += 1
+  try { return await send(method, path, body) } finally { writing -= 1 }
+}
+
+async function send(method, path, body) {
   let res
   try {
     res = await fetch(`/api${path}`, {

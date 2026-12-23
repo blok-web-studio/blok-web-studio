@@ -1,7 +1,8 @@
 import { api } from './api.js'
 import { h, passwordInput } from './dom.js'
+import { enter } from './update.js'
 
-export function signIn(done) {
+export function signIn(done, title = 'Dashboard') {
   const note = h('div', { class: 'form-note', role: 'alert' })
   const button = h('button', { class: 'btn', type: 'submit' }, 'Sign in')
   const user = h('input', { id: 'user', autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false', required: true })
@@ -22,9 +23,21 @@ export function signIn(done) {
     }
   }
   return h('main', { class: 'sign-in' }, h('p', { class: 'wordmark', 'aria-hidden': 'true' }, 'BLOK.'),
-    h('form', { onsubmit: submit, novalidate: true }, h('h1', {}, 'Dashboard'),
+    h('form', { onsubmit: submit, novalidate: true }, h('h1', {}, title),
       h('div', { class: 'field' }, h('label', { for: 'user' }, 'Username'), user),
       h('div', { class: 'field' }, h('label', { for: 'pass' }, 'Password'), password.el), note, button))
+}
+
+/** The same page over the dashboard, until it is signed in again. */
+export function signInAgain(done) {
+  let through = false
+  const dialog = h('dialog', { class: 'again', 'aria-label': 'Sign in again', oncancel: (e) => e.preventDefault(),
+    // A browser may close a dialog on a second Escape whatever the page says.
+    onclose: () => (through ? dialog.remove() : dialog.showModal()) },
+  signIn(async () => { await done(); through = true; dialog.close() }, 'Sign in again'))
+  document.body.append(dialog)
+  dialog.showModal()
+  enter(dialog)
 }
 
 export function browserName() {

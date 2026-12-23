@@ -7,6 +7,7 @@
 // salt:<date>  that day's random salt, expires after 48 hours
 
 import crypto from 'node:crypto';
+import { bump } from './changes.js';
 import { hmac, readJson, sameOrigin } from './http.js';
 
 const TWO_DAYS = 48 * 3600;
@@ -90,7 +91,7 @@ export function createVisits({ store, config, now }) {
   /** Counts a step once per visitor per day. True when this was the first time. */
   async function step(day, who, field, fresh) {
     const [first] = await store.pipe([['HSETNX', `seen:${day}`, `${who}|${field}`, '1'], ...(fresh ? [expire(day)] : [])]);
-    if (first) await store.cmd('HINCRBY', `day:${day}`, field, 1);
+    if (first) await store.pipe([['HINCRBY', `day:${day}`, field, 1], bump('visits')]);
     return Boolean(first);
   }
 
@@ -112,7 +113,7 @@ export function createVisits({ store, config, now }) {
       if (was[key]) commands.push(['HINCRBY', `day:${day}`, prefix + was[key], -1]);
       commands.push(['HINCRBY', `day:${day}`, prefix + next[key], 1]);
     }
-    if (commands.length) await store.pipe([['HSET', seen, `${who}|left`, JSON.stringify(next)], ...(fresh ? [expire(day)] : []), ...commands]);
+    if (commands.length) await store.pipe([['HSET', seen, `${who}|left`, JSON.stringify(next)], ...(fresh ? [expire(day)] : []), ...commands, bump('visits')]);
   }
 
   async function track(request, info) {
@@ -144,6 +145,7 @@ export function createVisits({ store, config, now }) {
       commands.push(add('visitors'), add(`s:${visit.source}`), add(`d:${visit.device}`), add(`c:${visit.country || 'unknown'}`));
       if (!started) commands.push(['SET', 'visits:since', day, 'NX']);
     }
+    commands.push(bump('visits'));
     await store.pipe(commands);
     if (first) started = true;
   }

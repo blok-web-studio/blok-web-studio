@@ -2,6 +2,7 @@
 // its hash, so reading the database does not give a working token.
 
 import crypto from 'node:crypto';
+import { bump } from './changes.js';
 import { HttpError, hmac, ok, readJson, sameOrigin, sameText, sha256 } from './http.js';
 
 const DAY = 86400;
@@ -66,14 +67,18 @@ export function createAuth({ store, config, now }) {
       ['SET', keyOf(hash), JSON.stringify(session), 'EX', LIFETIME[client]],
       ['SADD', ALL, hash],
       ['DEL', failKey],
+      bump('devices'),
     ]);
     const expiresAt = new Date(now() + LIFETIME[client] * 1000).toISOString();
     if (client === 'app') return ok({ token, expiresAt });
     return ok({ expiresAt }, 200, { 'Set-Cookie': cookieHeader(request, token, LIFETIME.web) });
   }
 
-  /** Returns the session, or throws 401. `setCookie` is present when a web session was renewed. */
-  async function require(request) {
+  /**
+   * Returns the session, or throws 401. `setCookie` is present when a web session was renewed.
+   * The values of `alsoRead` come back as `extra`, read in the same command.
+   */
+  async function require(request, alsoRead = []) {
     needConfig();
     const bearer = (request.headers.get('authorization') || '').match(/^Bearer ([\w-]{20,100})$/i);
     const token = bearer ? bearer[1] : readCookie(request);
@@ -82,7 +87,7 @@ export function createAuth({ store, config, now }) {
       throw new HttpError(403, 'wrong_origin', 'This request did not come from the dashboard.');
     }
     const hash = sha256(token);
-    const raw = await store.cmd('GET', keyOf(hash));
+    const [raw, ...extra] = await store.cmd('MGET', keyOf(hash), ...alsoRead);
     const session = raw ? JSON.parse(raw) : null;
     if (!session || !sameText(session.stamp, stamp)) throw unauthorized();
 
@@ -94,17 +99,17 @@ export function createAuth({ store, config, now }) {
       await store.cmd('SET', keyOf(hash), JSON.stringify(session), 'EX', life, 'XX');
       if (!bearer) setCookie = cookieHeader(request, token, life);
     }
-    return { ...session, hash, setCookie, expiresAt: new Date(Date.parse(session.lastSeenAt) + life * 1000).toISOString() };
+    return { ...session, hash, extra, setCookie, expiresAt: new Date(Date.parse(session.lastSeenAt) + life * 1000).toISOString() };
   }
 
   async function revoke(hash) {
-    await store.multi([['DEL', keyOf(hash)], ['SREM', ALL, hash]]);
+    await store.multi([['DEL', keyOf(hash)], ['SREM', ALL, hash], bump('devices')]);
   }
 
   return {
     login,
     require,
-    show: (session) => ok({ user: config.username, expiresAt: session.expiresAt, testData: config.testData }),
+    show: (session, changes) => ok({ user: config.username, expiresAt: session.expiresAt, testData: config.testData, changes }),
     async logout(request, session) {
       await revoke(session.hash);
       return ok({}, 200, { 'Set-Cookie': cookieHeader(request, '', 0) });

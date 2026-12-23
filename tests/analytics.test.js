@@ -142,7 +142,7 @@ test('Redis commands per visit stay within budget', async () => {
     await s.visit({ type: 'leave', seen: SECTIONS, step: 'who', scene: 'shown', ms: 3000 }, '10.0.0.2');
   });
   const again = await s.cost(() => s.visit({ type: 'leave', seen: ['craft'], scene: 'shown', ms: 3000 }));
-  assert.deepEqual({ quick, full, again }, { quick: 15, full: 28, again: 2 });
+  assert.deepEqual({ quick, full, again }, { quick: 17, full: 32, again: 2 });
 });
 
 test('the names the tracker reports match the page', async () => {

@@ -36,7 +36,7 @@ export function linksPanel(links, reload) {
     h('div', { class: 'panel-head' }, h('h2', {}, 'Tracked links'), h('button', { class: 'btn', type: 'button', onclick: () => edit(null, reload) }, icon('plus'), 'Add a link')),
     links.length
       ? h('table', { class: 'links' }, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Link'), h('th', { scope: 'col', class: 'n' }, 'Visitors'), h('th', { scope: 'col', class: 'n' }, 'Briefs'), h('td', {}))),
-        h('tbody', {}, links.map((l) => h('tr', {},
+        h('tbody', {}, links.map((l) => h('tr', { 'data-key': l.id },
           h('th', { scope: 'row' }, l.name, h('span', {}, l.url.replace(/^https?:\/\//, ''))),
           h('td', { class: 'n', 'data-name': 'Visitors' }, num(l.visitors)), h('td', { class: 'n', 'data-name': 'Briefs' }, num(l.briefs)),
           h('td', {}, h('div', { class: 'line-tools' },

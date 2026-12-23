@@ -127,4 +127,4 @@ npx wrangler secret put ADMIN_PASSWORD --env=""
 
 - **Workers Free:** 100,000 Worker requests a day and 10 ms of CPU for each. Files are free and do not count. The API, trials, `/privacy.html` and missing pages do.
 - **CPU:** on this computer the API's own code takes 1 to 5 ms once warm. The first statistics request after a quiet spell took 8 ms for 30 days and 12 ms for a year, tested with two years of visits. The year view may therefore fail now and then once there is that much history. Waiting on the database does not count.
-- **Upstash Free:** 500,000 commands a month. A visit uses about 12, and past days are kept in memory so an open dashboard does not read them again each minute.
+- **Upstash Free:** 500,000 commands a month. A visit uses about 17, a dashboard left open all day about 90,000 a month (`docs/live-updates.md`), and past days are kept in memory so an open dashboard does not read them again each minute.

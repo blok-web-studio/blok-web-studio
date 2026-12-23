@@ -202,10 +202,16 @@ Common errors: `401 unauthorized` (no session, expired or revoked: sign in again
 
 Send it as `Authorization: Bearer <token>` on every other call. `client: "app"` tokens last 180 days and renew when used. The dashboard uses `client: "web"`, which sets an HttpOnly cookie and returns no token. Wrong details: `401 bad_credentials`. Ten failures from one network in 15 minutes: `429`.
 
-- `GET /api/auth/session`: `{ ok, user, expiresAt }`
+- `GET /api/auth/session`: `{ ok, user, expiresAt, changes }`. `changes` is explained under Changes
 - `POST /api/auth/logout`: revokes this token
 
 Changing the admin password revokes every session. There is no default login. Missing settings give `503 not_configured`.
+
+## Changes
+
+`GET /api/changes`: `{ ok, changes: { briefs, offers, links, visits, devices, day } }`
+
+One number per kind of data, which grows with every write to it, and today's date at the studio. Keep the last answer and ask again now and then. Fetch a page again only when a number it depends on, or `day`, is different. `devices` covers sign-ins and browsers that get notifications. Asking costs one Redis command, the same as any signed-in request. How often the dashboard and the app ask: `docs/live-updates.md`.
 
 ## Brief object
 

@@ -1,7 +1,8 @@
 /* Offers: the banner, discount codes and the standing discounts. Every call returns all settings, so the page redraws from the answer. */
-import { api } from './api.js'
+import { api, readSteady } from './api.js'
 import { field, options, showErrors } from './briefs.js'
 import { busy, h, icon, plural, shortDay, toast, today } from './dom.js'
+import { update } from './update.js'
 
 const STATE = { on: 'Running', waiting: 'Waiting', ended: 'Ended', off: 'Off' }
 const day = (d) => shortDay(d, d.slice(0, 4) === today().slice(0, 4) ? {} : { year: 'numeric' })
@@ -16,27 +17,28 @@ export async function offersPage() {
     if (said) toast(said)
   }
   function toggle(name, on, flip) {
-    const box = h('input', { type: 'checkbox', role: 'switch', 'aria-label': name, checked: on, onchange: async () => {
-      const id = box.closest('[data-id]')?.dataset.id
-      box.disabled = true
-      try { await flip(box.checked); body.querySelector(`[data-id="${id}"] [role=switch]`)?.focus() } catch (err) { toast(err.message); box.checked = !box.checked }
-      box.disabled = false
+    const box = h('input', { type: 'checkbox', role: 'switch', 'aria-label': name, checked: on, onchange: async (e) => {
+      const flipped = e.currentTarget
+      flipped.disabled = true
+      try { await flip(flipped.checked) } catch (err) { toast(err.message); flipped.checked = flipped.given }
+      flipped.disabled = false
+      flipped.focus({ preventScroll: true })
     } })
     return h('span', { class: 'switch' }, box, h('span', { 'aria-hidden': 'true' }))
   }
 
   function draw() {
     const shown = data.campaigns.find((c) => c.id === data.banner)
-    title.replaceChildren(h('h1', {}, 'Offers'), h('p', { class: 'band-text' }, shown
+    update(title, h('h1', {}, 'Offers'), h('p', { class: 'band-text' }, shown
       ? `The site shows "${shown.name.en}", ${shown.percent}% off, through ${day(shown.ends)}.`
       : 'The site shows no banner today, and prices are not crossed out.'))
-    body.replaceChildren(campaigns(), codes(), early(), small(), referral())
+    update(body, campaigns(), codes(), early(), small(), referral())
   }
 
   function campaigns() {
     return h('section', { class: 'panel' }, h('h2', {}, 'Banner offers'),
       h('p', { class: 'none' }, 'Only the highest running one is shown.'),
-      data.campaigns.length > 0 && h('ul', { class: 'lines' }, data.campaigns.map((c) => h('li', { 'data-id': c.id },
+      data.campaigns.length > 0 && h('ul', { class: 'lines' }, data.campaigns.map((c) => h('li', { 'data-key': c.id, 'data-rev': JSON.stringify(c) },
         h('div', {}, h('strong', {}, `${c.name.en}, ${c.percent}%`), h('span', {}, `${STATE[c.state]}. ${day(c.starts)} to ${day(c.ends)}`)),
         h('div', { class: 'line-tools' }, h('button', { class: 'text-btn', type: 'button', 'aria-label': `Edit ${c.name.en}`, onclick: () => editCampaign(c) }, 'Edit'),
           toggle(c.name.en, c.on, (on) => save('PATCH', `campaigns/${c.id}`, { on })))))),
@@ -45,7 +47,7 @@ export async function offersPage() {
   function codes() {
     return h('section', { class: 'panel' }, h('h2', {}, 'Discount codes'),
       h('p', { class: 'none' }, 'Post these on Instagram. The site never lists them.'),
-      data.codes.length > 0 && h('ul', { class: 'lines' }, data.codes.map((c) => h('li', { 'data-id': c.id },
+      data.codes.length > 0 && h('ul', { class: 'lines' }, data.codes.map((c) => h('li', { 'data-key': c.id, 'data-rev': JSON.stringify(c) },
         h('div', {}, h('strong', {}, `${c.code}, ${c.percent}%`), h('span', {}, [STATE[c.state], c.ends && `through ${day(c.ends)}`, c.uses ? `used ${plural(c.uses, 'time')}` : 'not used yet'].filter(Boolean).join(', '))),
         h('div', { class: 'line-tools' }, h('button', { class: 'text-btn', type: 'button', 'aria-label': `Edit ${c.code}`, onclick: () => editCode(c) }, 'Edit'),
           toggle(c.code, c.on, (on) => save('PATCH', `codes/${c.id}`, { on })))))),
@@ -54,17 +56,18 @@ export async function offersPage() {
 
   /** A standing discount: a switch and a few numbers. */
   function standing(part, name, text, fields) {
-    const now = data[part], button = h('button', { class: 'btn', type: 'submit' }, 'Save')
-    const form = h('form', { class: 'numbers', novalidate: true, onsubmit: (e) => {
+    const now = data[part]
+    const numbers = h('form', { class: 'numbers', novalidate: true, onsubmit: (e) => {
       e.preventDefault()
+      const form = e.currentTarget
       const sent = Object.fromEntries([...new FormData(form)].map(([k, v]) => [k.split('.')[1], v === '' ? null : Number(v)]))
-      busy(button, async () => {
-        try { await save('PATCH', 'settings', { [part]: sent }, `${name} saved`) } catch (err) { showErrors(form, err); if (!Object.keys(err.fields || {}).length) throw err }
+      busy(form.querySelector('[type=submit]'), async () => {
+        try { await save('PATCH', 'settings', { [part]: sent }, `${name} saved`); showErrors(form) } catch (err) { showErrors(form, err); if (!Object.keys(err.fields || {}).length) throw err }
       })
     } }, Object.entries(fields).map(([key, label]) => field(`${part}.${key}`, label, h('input', { type: 'number', min: 0, step: 1, inputmode: 'numeric', value: now[key] }))),
-    h('div', { class: 'wide actions' }, button))
-    return h('section', { class: 'panel', 'data-id': part },
-      h('div', { class: 'panel-head' }, h('h2', {}, name), toggle(name, now.on, (on) => save('PATCH', 'settings', { [part]: { on } }))), h('p', {}, text), form)
+    h('div', { class: 'wide actions' }, h('button', { class: 'btn', type: 'submit' }, 'Save')))
+    return h('section', { class: 'panel' },
+      h('div', { class: 'panel-head' }, h('h2', {}, name), toggle(name, now.on, (on) => save('PATCH', 'settings', { [part]: { on } }))), h('p', {}, text), numbers)
   }
   const early = () => standing('earlyClient', 'Early clients', `${data.earlyClient.left ? `${plural(data.earlyClient.left, 'spot')} left` : 'No spots left'}. Never shown on the site. A brief marked Ordered counts as a client.`,
     { percent: 'Percent off', upTo: 'Clients who qualify', clients: 'Clients so far' })
@@ -105,5 +108,13 @@ export async function offersPage() {
   }
 
   draw()
-  return { band: title, body }
+  return {
+    band: title, body, redraw: draw,
+    async refresh() {
+      const got = await readSteady(() => api('GET', '/offers/settings'))
+      if (!got) return false
+      data = got
+      draw()
+    },
+  }
 }

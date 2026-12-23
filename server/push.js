@@ -2,6 +2,7 @@
 // written with node:crypto so the server needs no package for it.
 
 import crypto from 'node:crypto';
+import { bump } from './changes.js';
 import { HttpError, invalid, ok, readJson, sha256 } from './http.js';
 
 const DEVICES = 'push:devices';
@@ -101,14 +102,15 @@ export function createPush({ store, config, now, fetchImpl, log }) {
       const subscription = checkSubscription(body.subscription);
       const id = sha256(subscription.endpoint).slice(0, 16);
       const name = String(body.name || 'Browser').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 80);
-      await store.cmd('HSET', DEVICES, id, JSON.stringify({ name, createdAt: new Date(now()).toISOString(), subscription }));
+      await store.pipe([['HSET', DEVICES, id, JSON.stringify({ name, createdAt: new Date(now()).toISOString(), subscription })], bump('devices')]);
       return ok({ id });
     },
     async list() {
       return ok({ devices: (await devices()).map(({ id, name, createdAt }) => ({ id, name, createdAt })) });
     },
     async remove(id) {
-      if (!(await store.cmd('HDEL', DEVICES, id))) throw new HttpError(404, 'not_found', 'That device is not registered.');
+      const [gone] = await store.pipe([['HDEL', DEVICES, id], bump('devices')]);
+      if (!gone) throw new HttpError(404, 'not_found', 'That device is not registered.');
       return ok();
     },
     async test() {
