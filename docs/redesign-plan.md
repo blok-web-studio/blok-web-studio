@@ -162,10 +162,23 @@ Musa's review: track too complex, toys too detailed, camera too close, no device
 - DEWEN: one bottle on each side of the board and the jar in front, each on its own stone.
 - Phones: the builder's choices wrap, and the hero and builder scenes are sized to the room above the words.
 
-## Loading state
+## Loading screen
 
-- `src/ui/loader.ts`. The flat wordmark starts as an empty tray and fills with 20 toy bricks, bottom row first. The dot comes last and becomes the marble.
-- Bricks follow bytes. The build writes the opening scene's files and sizes into the page (`firstLoad` in `vite.config.ts`), and the loader counts them as they stream in. The last two bricks wait until the scene is built.
-- No minimum wait. If the files come from the cache, no bricks fall and the tray turns straight into the letters. When the scene is ready early, the remaining bricks hurry.
-- A small copy of the mark stands in for any later stop whose models are still loading, and that stop moves to the front of the queue. It never shows over the form.
-- The words stay in the HTML and readable throughout. Reduced motion never sees the loader. No WebGL, failed files or 45 seconds without progress end in the flat page.
+- A dark screen of its own (`src/ui/loader.ts`, `.loader`). The wordmark fills from left to right with a number in the corner. 0 to 90 follow the bytes of the opening scene's files (`firstLoad` in `vite.config.ts`), the last tenth is building the scene.
+- When the scene is ready the wordmark grows into its place in the hero and the dark fades. The first frame is drawn once behind the screen, so shaders do not stall the opening move.
+- It cannot trap anyone. It leaves after 7 seconds without progress or 12 seconds in total, and the scene joins later. If the script never runs, CSS removes it after 9 seconds. Failed files and no WebGL end in the flat page. Reduced motion never sees it.
+
+## How we build a site
+
+- Stop `craft`, straight after the hero (`src/world/craft.ts`, `models/craft.py`). One toy page goes through four steps: plain blocks, colour, a 3D boat, the narrow layout. "First message to launch" is the client's path, this is the making.
+- Scrolling, step names, arrows and swipes all move through the steps. Tapping a block flips it, and everything can be thrown.
+- The text states a model size under 1 MB. Check it when models are added: `du -cb public/models/*.glb public/models/*.webp`.
+
+## Sideways swipes
+
+- `src/ui/swipe.ts`. Touch only, read when the finger lifts: over 44 px, clearly sideways, one finger, not from the screen edge, not while holding a toy. The browser keeps vertical scrolling.
+- Order: the next step or screen inside a stop, then the next stop. In the form it goes between questions and never sends. It does nothing on the FAQ, contact links and footer.
+
+## Lira estimates
+
+- Turkish page only. Rate and date are `LIRA` in `site/config.ts`, change both together. The FAQ answer on prices says the figures are estimates and gives the date. Structured data offers stay in USD.

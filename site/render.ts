@@ -9,8 +9,8 @@ const PHONE = '+905067814686'
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 /** Row height of the stacked letters, the same as in the 3D world. */
-export const LINE = 1 + 0.05 / 3
-export const glyphPath = (ch: string, x: number, row: number, grounded: boolean) => {
+const LINE = 1 + 0.05 / 3
+const glyphPath = (ch: string, x: number, row: number, grounded: boolean) => {
   const g = GLYPHS[ch]
   return g.d.map(([c, ...n]) => c + n.map((v, i) => (i % 2 ? 1.0343 - v + (grounded ? g.b[1] : 0) + row * LINE : v + x).toFixed(4)).join(' ')).join('')
 }
@@ -52,11 +52,13 @@ export function renderBody(c: Content) {
 </header>
 <div class="world" id="world" aria-hidden="true"></div>
 <div class="flat" id="flat">${wordmark('flat-line', ['BLOK.'], true)}${wordmark('flat-stack', ['BL', 'OK.'], true)}</div>
+<div class="loader" id="loader" role="progressbar" aria-label="${esc(c.loading)}" aria-valuemin="0" aria-valuemax="100"><div class="loader-word">${[['flat-line', 'BLOK.'], ['flat-stack', 'BL', 'OK.']].map(([v, ...rows]) => `${wordmark('loader-dim ' + v, rows, true)}<div class="loader-fill ${v}">${wordmark('', rows, true)}</div>`).join('')}</div><p class="loader-count" aria-hidden="true">0</p></div>
 <main id="main">
 ${stop('hero', 'hero', `<div class="copy"><h1>${esc(c.hero.title)}</h1><p>${esc(c.hero.text)}</p>
   <div class="row"><a class="btn" href="#brief">${esc(c.hero.primary)}</a><a class="btn quiet" href="#work">${esc(c.hero.secondary)}</a></div><p class="no-webgl" hidden>${esc(c.noWebgl)}</p></div>`, 'hero')}
+${steps(c, 'craft', c.craft)}
 <div id="services">
-${c.services.map((s) => stop('s-' + s.tier, 's-' + s.tier, `<div class="copy"><h2>${esc(s.name)}</h2><p>${esc(s.text)}</p><p class="price">${esc(c.from(PRICES.tiers[s.tier as Tier]))}</p></div>${still(c, 's-' + s.tier)}`)).join('\n')}
+${c.services.map((s) => stop('s-' + s.tier, 's-' + s.tier, `<div class="copy"><h2>${esc(s.name)}</h2><p>${esc(s.text)}</p><p class="price">${esc(c.from(PRICES.tiers[s.tier as Tier]))}${local(c, PRICES.tiers[s.tier as Tier])}</p></div>${still(c, 's-' + s.tier)}`)).join('\n')}
 </div>
 <div id="work">
 ${sign(c, 'demos')}
@@ -64,14 +66,14 @@ ${c.work.slice(0, 2).map((w) => project(c, w)).join('\n')}
 ${sign(c, 'clients')}
 ${c.work.slice(2).map((w) => project(c, w)).join('\n')}
 </div>
-${stop('process', 'process', `<div class="copy"><h2>${esc(c.process.title)}</h2><ol class="steps">${c.process.steps.map((s, i) => `<li data-step="${i}"><h3>${esc(s.name)}</h3><p>${esc(s.text)}</p></li>`).join('')}</ol></div>${still(c, 'process')}`, 'process')}
+${steps(c, 'process', c.process)}
 ${stop('build', 'build', `<div class="copy"><h2>${esc(c.build.title)}</h2><p><span class="how-mouse">${esc(c.build.text)}</span><span class="how-touch">${esc(c.build.textTouch)}</span><span class="how-flat">${esc(c.build.textFlat)}</span></p>
   <div class="parts" role="group" aria-label="${esc(c.build.title)}">${PARTS.map((p) => `<button type="button" class="part" data-part="${p}" aria-pressed="${START_PARTS.includes(p)}">${esc(c.build.parts[p])}</button>`).join('')}</div>
   <ol class="order" aria-label="${esc(c.build.order)}"></ol>
-  <div class="quote"><p class="quote-name">${esc(c.build.tierNames[tier])}</p><p class="quote-price">${esc(c.from(PRICES.tiers[tier]))}</p><p class="quote-why">${esc(c.build.why[tier])}</p></div>
+  <div class="quote"><p class="quote-name">${esc(c.build.tierNames[tier])}</p><p class="quote-price">${esc(c.from(PRICES.tiers[tier]))}${local(c, PRICES.tiers[tier])}</p><p class="quote-why">${esc(c.build.why[tier])}</p></div>
   <a class="btn" href="#brief" id="use-layout">${esc(c.build.use)}</a><p class="sr" role="status" id="build-status"></p></div>${still(c, 'build')}`, 'build')}
 ${stop('care', 'care', `<div class="copy"><h2>${esc(c.care.title)}</h2><p>${esc(c.care.text)}</p>
-  <dl class="care">${c.care.plans.map((p) => `<div><dt>${esc(p.name)}<span>${esc(p.text)}</span></dt><dd>${money(PRICES.care[p.id as keyof typeof PRICES.care])} <span>${esc(c.care.month)}</span></dd></div>`).join('')}</dl>
+  <dl class="care">${c.care.plans.map((p) => `<div><dt>${esc(p.name)}<span>${esc(p.text)}</span></dt><dd>${money(PRICES.care[p.id as keyof typeof PRICES.care])} <span>${esc(c.care.month)}</span>${local(c, PRICES.care[p.id as keyof typeof PRICES.care])}</dd></div>`).join('')}</dl>
   <p class="small">${esc(c.care.hourly)}</p></div>${still(c, 'care')}`, 'care-stop')}
 ${stop('brief', 'brief', `<div class="copy"><h2>${esc(b.title)}</h2><p>${esc(b.text)}</p>
   <form id="brief-form" novalidate method="post" action="/api/brief">
@@ -79,7 +81,7 @@ ${stop('brief', 'brief', `<div class="copy"><h2>${esc(b.title)}</h2><p>${esc(b.t
       <div class="tiles">${PROJECT_TYPES.map((v) => `<label class="tile"><input type="radio" name="projectType" value="${v}" required><span><img src="/tiles/${v}.webp" alt="" width="340" height="240" loading="lazy" decoding="async"><b>${esc(b.types[v])}</b></span></label>`).join('')}</div>
       <p class="err" id="e-projectType"></p></fieldset>
     <fieldset class="q" data-q="budget" aria-describedby="e-budget"><legend>${esc(b.budget)}</legend>
-      <div class="run">${BUDGETS.map((v) => `<label class="stopper${v === 'not-sure' ? ' unsure' : ''}"><input type="radio" name="budget" value="${v}" required><span>${esc(b.budgets[v])}</span></label>`).join('')}<i class="bead" aria-hidden="true"></i></div>
+      <div class="run">${BUDGETS.map((v) => `<label class="stopper${v === 'not-sure' ? ' unsure' : ''}"><input type="radio" name="budget" value="${v}" required><span>${esc(b.budgets[v])}${b.budgetsLocal[v] ? `<small class="local">${esc(b.budgetsLocal[v])}</small>` : ''}</span></label>`).join('')}<i class="bead" aria-hidden="true"></i></div>
       <p class="err" id="e-budget"></p></fieldset>
     <div class="q" data-q="message"><label class="ask" for="f-message">${esc(b.message)}</label>
       <textarea id="f-message" name="message" rows="7" maxlength="2000" required aria-describedby="e-message"></textarea><p class="err" id="e-message"></p></div>
@@ -104,6 +106,14 @@ ${stop('brief', 'brief', `<div class="copy"><h2>${esc(b.title)}</h2><p>${esc(b.t
 function line(name: string, label: string, attrs: string, hint = '') {
   return `<div class="line"><label for="f-${name}">${esc(label)}</label><input id="f-${name}" name="${name}" ${attrs} aria-describedby="e-${name}"${hint ? ` placeholder="${esc(hint)}"` : ''}><p class="err" id="e-${name}"></p></div>`
 }
+/** A stop that goes through steps as the page scrolls. */
+function steps(c: Content, id: 'craft' | 'process', t: Content['craft']) {
+  const list = t.steps.map((s, i) => `<li data-step="${i}"><h3>${esc(s.name)}</h3><p>${esc(s.text)}</p></li>`).join('')
+  return stop(id, id, `<div class="copy"><h2>${esc(t.title)}</h2><ol class="steps">${list}</ol>
+  <div class="shots step-nav"><button type="button" data-by-step="-1" aria-label="${esc(c.prevStep)}">${chev('left')}</button><button type="button" data-by-step="1" aria-label="${esc(c.nextStep)}">${chev('right')}</button></div></div>${still(c, id)}`, id === 'craft' ? 'process craft' : 'process')
+}
+/** A price in the reader's own money, set lighter than the real one. */
+const local = (c: Content, n: number) => (c.local(n) ? ` <small class="local">${esc(c.local(n))}</small>` : '')
 /** Opens a part of the work: which sites are demos, and which one is a client's. */
 function sign(c: Content, id: 'demos' | 'clients') {
   return stop(id, id, `<div class="copy"><h2>${esc(c.sections[id].title)}</h2><p>${esc(c.sections[id].text)}</p></div>${still(c, id)}`, 'sign')
@@ -161,6 +171,6 @@ ${card}
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${SITE}/og-image.png"><meta name="twitter:image:alt" content="${esc(c.ogAlt)}">
 <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
 <link rel="preload" href="/node_modules/@fontsource-variable/gabarito/files/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<script>(function (r) { r.classList.remove('no-world', 'no-js'); if (!matchMedia('(prefers-reduced-motion: reduce)').matches) r.classList.add('loading'); addEventListener('error', function (e) { if (e.target.type !== 'module' || !r.classList.contains('loading')) return; r.classList.remove('loading'); r.classList.add('no-world', 'no-js'); document.querySelectorAll('.still[data-src]').forEach(function (i) { i.src = i.dataset.src }) }, true) })(document.documentElement)</script>
+<script>(function (r) { r.classList.remove('no-world', 'no-js'); if (!matchMedia('(prefers-reduced-motion: reduce)').matches) r.classList.add('loading', 'covered'); addEventListener('error', function (e) { if (e.target.type !== 'module' || !r.classList.contains('loading')) return; r.classList.remove('loading', 'covered'); r.classList.add('no-world', 'no-js'); document.querySelectorAll('.still[data-src]').forEach(function (i) { i.src = i.dataset.src }) }, true) })(document.documentElement)</script>
 <script defer src="/visits.js"></script>`
 }

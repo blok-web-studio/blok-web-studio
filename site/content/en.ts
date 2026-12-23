@@ -13,11 +13,25 @@ export const en = {
   nav: { services: 'Services', work: 'Work', process: 'Process', build: 'Lay out yours', brief: 'Send a brief' },
   hero: {
     title: 'Websites, built block by block.',
-    text: 'You get a working demo of your site in 1 to 2 weeks. It is completely free, and you see it before you commit to anything.',
+    text: 'Tell us what your business does. In 1 to 2 weeks you get a working demo of your site to click through, free. Then you decide.',
     primary: 'Get a free demo',
     secondary: 'See the work',
   },
+  loading: 'Loading',
+  craft: {
+    title: 'How we build a site',
+    steps: [
+      { name: 'Words', text: 'A page starts as plain text in the right order. Switch the 3D off here and every word is still in place.' },
+      { name: 'Look', text: 'Then it gets its own type and colours. DEWEN is dark green and glass, Wrenfield is sand and wood.' },
+      { name: '3D', text: 'We model the objects in Blender and shrink the files. All the models on this page come to less than 1\u00a0MB.' },
+      { name: 'Every screen', text: 'A phone gets the page laid out again, not squeezed. Where 3D cannot run, pictures take its place.' },
+    ],
+  },
+  prevStep: 'Previous step',
+  nextStep: 'Next step',
   from: (n: number) => `From ${money(n)}`,
+  /** The price in the reader's own money, where that is not the dollar. */
+  local: (_n: number) => '',
   services: [
     { tier: 'page', name: 'One-page site', text: 'For a business people need to find and contact. Up to six sections, a contact form and the basics search engines look for.' },
     { tier: 'business', name: 'Business site', text: 'Up to six pages, your Google Business profile set up, and two rounds of changes.' },
@@ -35,6 +49,7 @@ export const en = {
   ],
   /** What each scene shows, for people who cannot see it. */
   scenes: {
+    craft: 'A toy web page on a stand, with a sailing boat coming out of its opening block',
     's-page': 'A toy one-page site: a red opening block, two cards and a footer on a white board',
     's-business': 'Six toy web pages standing in a row',
     's-interactive': 'A browser window with a small island, a house and two trees coming out of it',
@@ -107,6 +122,7 @@ export const en = {
     types: { 'one-page': 'One-page site', business: 'Business site', interactive: 'Interactive 3D', custom: 'Shop or web app', redesign: 'Redesign of a site I have', other: 'Something else' },
     budget: 'What is your budget?',
     budgets: { 'under-500': 'Under $500', '500-1k': '$500 to $1,000', '1k-2k': '$1,000 to $2,000', '2k-5k': '$2,000 to $5,000', '5k+': 'Over $5,000', 'not-sure': 'Not sure yet' },
+    budgetsLocal: {} as Record<string, string>,
     question: (n: number, q: string) => `Question ${n}: ${q}`,
     next: 'Next',
     back: 'Back',

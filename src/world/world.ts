@@ -2,8 +2,8 @@
 import * as THREE from 'three'
 import type { PartId } from '../../site/config'
 import { builder } from './builder'
+import { craft } from './craft'
 import { C, box, clamp01, lerp, smooth, type Station } from './kit'
-import { flow } from './models'
 import { plastic, shared, studio } from './look'
 import { DESIGNS, makeMarble } from './marble'
 import { DEPTH, PLINTH, SIZE, STEP_GAP, businessSite, dewenProps, glyphixProps, interactive, numerals, onePage, shopApp, stacks, word, wordmark, workScreen, wrenfieldProps, type Work } from './stations'
@@ -14,7 +14,7 @@ export interface StopRange { id: string; a: number; b: number }
 type Region = [cx: number, cy: number, w: number, h: number]
 interface Stop { x: number; run: [number, number]; bg: string; track: string; at: [number, number, number]; size: [number, number]; yaw: number; pitch: number; wide: Region; tall: Region; tallAt?: [number, number, number]; tallSize?: [number, number]; turn?: [number, number] }
 
-const X = { hero: 0, page: 28, business: 54, interactive: 80, custom: 106, demos: 150, dewen: 184, wrenfield: 212, clients: 252, glyphix: 282, process: 320, build: 370, care: 399, brief: 431 }
+const X = { hero: 0, craft: 30, page: 60, business: 86, interactive: 112, custom: 138, demos: 182, dewen: 216, wrenfield: 244, clients: 284, glyphix: 314, process: 352, build: 402, care: 431, brief: 463 }
 const RIGHT: Region = [0.42, -0.03, 0.52, 0.8], TOP: Region = [0, 0.25, 0.94, 0.5]
 const SCREEN: Region = [0.36, -0.03, 0.62, 0.84], SCREEN_TALL: Region = [0, 0.24, 1, 0.52]
 const SAND = '#dcc9ab', BLUE = '#27b0d3', LEAF = '#a7c957', AMBER = '#f2ae3d'
@@ -23,6 +23,7 @@ const LAST = STEP_GAP * 3
 const SMALL: Record<string, Region> = { build: [0, 0.64, 0.55, 0.25], brief: [0, 0.72, 0.5, 0.18], process: [0, 0.42, 0.9, 0.4], care: [0, 0.72, 0.6, 0.16] }
 const STOPS: Record<string, Stop> = {
   hero: { x: X.hero, run: [0, 0], bg: C.redDeep, track: '#b01c2a', at: [0, 0, 0], size: [1, 1], yaw: -0.3, pitch: 0.16, wide: [0, 0, 1, 1], tall: [0, 0, 1, 1] },
+  craft: { x: X.craft, run: [-3.4, 3.4], bg: '#17324a', track: '#2c5474', at: [0, 2.9, 0.4], size: [9, 6.4], yaw: -0.42, pitch: 0.13, wide: RIGHT, tall: [0, 0.3, 0.94, 0.5], tallSize: [9, 6.6] },
   's-page': { x: X.page, run: [-3, 3], bg: C.ivory, track: '#f8efe0', at: [0.1, 2.95, 0.6], size: [6, 7.1], yaw: -0.38, pitch: 0.17, wide: RIGHT, tall: TOP },
   's-business': { x: X.business, run: [-3.4, 3.4], bg: C.ivory, track: '#f8efe0', at: [0.35, 2.45, 0.6], size: [9.4, 6.4], yaw: -0.34, pitch: 0.2, wide: RIGHT, tall: TOP },
   's-interactive': { x: X.interactive, run: [-3.2, 3.2], bg: C.ivory, track: '#f8efe0', at: [0, 2.9, 1], size: [7.4, 7], yaw: -0.4, pitch: 0.13, wide: RIGHT, tall: TOP },
@@ -48,7 +49,8 @@ export interface World {
   scroll: (y: number) => void
   setParts: (p: PartId[]) => void
   onOrder: (f: (p: PartId[]) => void) => void
-  shot: (id: string, d: number) => void
+  /** Shows another screen of a site. False when there is none further that way and `stay` was not asked for. */
+  shot: (id: string, d: number, wrap?: boolean) => boolean
   /** How many of the brief's questions are answered, and whether it was sent. */
   answered: (n: number) => void
   finish: (done: boolean) => void
@@ -58,11 +60,8 @@ export interface World {
   /** Takes the scene apart and builds another. `swap` runs while nothing is standing. */
   travel: (id: string, swap: () => void) => Promise<void>
   here: () => string
-  /** Called whenever a stop's models are in, or have failed. */
-  onLoaded: (f: () => void) => void
-  onModel: (f: (name: string, share: number) => void) => void
-  /** True while the models of a stop are on their way. Asking moves them to the front. */
-  waiting: (id: string) => boolean
+  /** True while a toy is in the hand. */
+  holding: () => boolean
 }
 
 export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: string): Promise<World> {
@@ -118,7 +117,7 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
   const H = PLINTH + R, Y = REST
   /* One soft bend per stop: in from the front left, under the words, and off to the right a little further back. */
   const bend = (x: number, more = 0): P[] => [[x - 9 - more, Y, 7.2], [x - 3, Y, 5.6], [x + 4, Y, 4.2]]
-  const before: P[] = [[0, H, 0], [1.1, H, 0], [3, H - 0.25, 0.1], [7.5, 4.3, 0.9], [12, 2.1, 2.9], [15.5, 0.95, 4.9], ...bend(X.page), ...bend(X.business), ...bend(X.interactive), ...bend(X.custom), [X.demos - 13, Y, 6.8], [X.demos - 5, Y, 4.8]]
+  const before: P[] = [[0, H, 0], [1.1, H, 0], [3, H - 0.25, 0.1], [7.5, 4.3, 0.9], [12, 2.1, 2.9], [15.5, 0.95, 4.9], ...bend(X.craft), ...bend(X.page), ...bend(X.business), ...bend(X.interactive), ...bend(X.custom), [X.demos - 13, Y, 6.8], [X.demos - 5, Y, 4.8]]
   const after: P[] = [[X.demos + 15, Y, 2.6], ...bend(X.dewen), ...bend(X.wrenfield), ...bend(X.clients, 4), ...bend(X.glyphix), [X.process - 11, Y, 7], [X.process - 4, Y, 5.4], [X.process + 2, Y, 4.5], [X.process + LAST / 2, Y, 4.6], [X.process + LAST + 3, Y, 4.4], ...bend(X.build), ...bend(X.care), [X.brief - 14, Y, 4], [X.brief - 9.8, Y, 3.6]]
   const demosO = X.demos + 6.9
   const track = buildTrack(before, { x: demosO, y: REST, height: 4.7, z0: 3.4, z1: 1.5 }, after, [[X.brief - 8.6, R + 0.02, 3.5], [X.brief - 7, R, 3.3], [X.brief - 2.6, R, 2.9], [X.brief - 0.5, R, 2], [X.brief + 0.15, R, 0.9], [X.brief, R, 0]], colorAt, 1.12)
@@ -143,7 +142,7 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
     glyphix: workScreen(X.glyphix, { id: 'glyphix', shots: 3, body: '#26292a', at: [0, 3.95, -1.6], s: 1, props: glyphixProps }),
   }
   const build = builder(X.build, phys)
-  const stations: Station[] = [hero, onePage(X.page), businessSite(X.business), interactive(X.interactive), shopApp(X.custom), word('demos', X.demos - 3.9, 'DEMO', C.ink, 3.1, -0.4), works.dewen, works.wrenfield,
+  const stations: Station[] = [hero, craft(X.craft, phys), onePage(X.page), businessSite(X.business), interactive(X.interactive), shopApp(X.custom), word('demos', X.demos - 3.9, 'DEMO', C.ink, 3.1, -0.4), works.dewen, works.wrenfield,
     word('clients', X.clients, lang === 'tr' ? 'CANLI' : 'LIVE', C.ivory, lang === 'tr' ? 2.95 : 3.7, 0), works.glyphix, numerals(X.process), build, stacks(X.care), seat]
   const byId = new Map(stations.map((s) => [s.id, s]))
   const numbersSt = byId.get('process')!
@@ -299,7 +298,7 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
     document.documentElement.classList.remove('grabbing')
     const quick = e.type === 'pointerup' && moved < 6 && performance.now() - downAt < 450
     const screen = (t ?? was?.hit?.[0])?.obj.userData.screen as Work | undefined
-    if (screen) { const dx = e.clientX - dragX; if (Math.abs(dx) > 36) screen.go(dx < 0 ? 1 : -1); else if (quick) openCb(screen.id) }
+    if (screen) { const dx = e.clientX - dragX; if (Math.abs(dx) > 36) { if (e.pointerType !== 'touch') screen.go(dx < 0 ? 1 : -1) } else if (quick) openCb(screen.id) }
     else if (t && !t.fixed) {
       const now = performance.now(), q = trail.find((v) => now - v.t < 90) ?? trail[trail.length - 1], span = q ? Math.max(16, now - q.t) / 1000 : 1
       homeW.copy(t.pos).add(active!.group.position); const m = (2 * look(homeW).depth * TH) / vh
@@ -402,7 +401,7 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
 
     /* stations */
     const now2 = nx && tr > 0.5 ? byId.get(nx)! : byId.get(id)!
-    if (active !== now2) { active = now2; dirty = true }
+    if (active !== now2) { active = now2; dirty = true; if (!active.ready && !active.failed) void upload(active) }
     shared.ground.value = active === hero ? PLINTH : 0
     if (active.ready && !trip && phys.st !== active) {
       const S = STOPS[active.id], w = ((tall && S.tallSize) || S.size)[0] / 2, extra = active === numbersSt ? LAST : 0
@@ -456,10 +455,8 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
     if (awake > 0 && !document.hidden) raf = requestAnimationFrame(frame)
   }
   /* models arrive in the order they will be seen, and are sent to the graphics card before they are needed */
-  const upload = async (s: Station) => { await s.load(); if (s.ready) { await renderer.compileAsync(s.group, camera, scene).catch(() => {}); wake() } loadedCb() }
+  const upload = async (s: Station) => { await s.load(); if (s.ready) { await renderer.compileAsync(s.group, camera, scene).catch(() => {}); wake() } }
   let queue: Promise<void> | null = null
-  const asking = new Set<string>()
-  let loadedCb = () => {}
   const fetchAll = () => (queue ??= (async () => {
     const from = Math.max(0, read(toU(y)).i), order = [...stations.slice(from), ...stations.slice(0, from).reverse()]
     for (const s of order) await upload(s)
@@ -486,20 +483,25 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
   // without its letters there is no opening scene, and the page does better with the flat one
   if (!hero.ready) throw new Error('the opening scene did not load')
 
+  // draw the first scene once, unseen: the graphics card prepares its shadows and materials now, not in the opening move
+  const always: THREE.Object3D[] = []
+  scene.traverse((o) => { if (o.frustumCulled) { o.frustumCulled = false; always.push(o) } })
+  hero.group.visible = true
+  renderer.render(scene, camera)
+  for (const o of always) o.frustumCulled = true
+
   return {
     measure: (r) => { ranges = r; size() },
     scroll: (v) => { y = v; dirty = true; wake() },
     setParts: (p) => build.set(p),
     onOrder: (f) => { build.onOrder = f },
-    shot: (id, d) => works[id]?.go(d),
+    shot: (id, d, wrap = true) => { const w = works[id]; if (!w || (!wrap && (w.at() + d < 0 || w.at() + d >= w.shots))) return false; w.go(d); return true },
     answered: (n) => seat.fill!(n),
     finish: (d) => { wantFinish = d ? 1 : 0; if (d) seat.letters.forEach((t, i) => setTimeout(() => { if (t.state === 'home') t.hop(5.5, i === 2 ? 'z' : i === 3 ? 'y' : ''); wake() }, 900 + i * 130)); wake() },
     onStop: (f) => { stopCb = f; uShown = -1 },
     onOpen: (f) => { openCb = f },
     start: () => { running = true; u = toU(y); if (u > 0.3) { intro = 1; for (const s of stations) s.made = 0 } introOn = true; renderer.compile(scene, camera); wake(); setTimeout(fetchAll, 120) },
-    onLoaded: (f) => { loadedCb = f },
-    onModel: (f) => { flow.hear = f },
-    waiting: (id) => { const s = byId.get(id); if (!s || s.ready || s.failed) return false; if (!asking.has(id)) { asking.add(id); void upload(s).finally(() => asking.delete(id)) } return true },
+    holding: () => !!held && !held.fixed && !held.obj.userData.screen,
     here: () => active?.id ?? 'hero',
     travel: (id, swap) => new Promise((done) => {
       const target = byId.get(id)!, n = ranges.findIndex((r) => r.id === id)

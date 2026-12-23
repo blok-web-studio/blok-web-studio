@@ -4,6 +4,7 @@ import { WORK_URLS, type WorkId } from '../site/config'
 import { setupBrief } from './ui/brief'
 import { setupBuilder } from './ui/build'
 import { setupLoader } from './ui/loader'
+import { onSwipe } from './ui/swipe'
 import type { StopRange, World } from './world/world'
 
 const root = document.documentElement
@@ -15,7 +16,7 @@ const params = new URLSearchParams(location.search)
 let world: World | null = null
 let lenis: Lenis | null = null
 let ranges: StopRange[] = []
-let loader: ReturnType<typeof setupLoader> | null = null
+const loader = root.classList.contains('covered') ? setupLoader() : null
 
 const build = setupBuilder(content, (parts) => world?.setParts(parts))
 let answers = 0
@@ -42,7 +43,6 @@ function onScroll() {
   if (root.classList.contains('loading')) {
     const at = [...ranges].reverse().find((r) => y >= r.a - vh * 0.4)
     if (at) setHeader(at.id)
-    loader?.away(!!at && at.id !== 'hero' && at.id !== 'brief')
   }
   if (!root.classList.contains('has-world')) return
   // text leaves before the world changes colour, and the next text arrives after it
@@ -60,23 +60,21 @@ function onScroll() {
 }
 
 /* ---------- header follows the stop ---------- */
-const DARK = new Set(['hero', 'brief', 'clients', 'w-dewen', 'w-glyphix'])
+const DARK = new Set(['hero', 'brief', 'clients', 'craft', 'w-dewen', 'w-glyphix'])
 const links = [...document.querySelectorAll<HTMLAnchorElement>('.nav a[href^="#"]')]
 const groupOf = (id: string) => (id.startsWith('s-') ? 'services' : id.startsWith('w-') || id === 'demos' || id === 'clients' ? 'work' : id === 'care' ? 'build' : id)
-const steps = [...document.querySelectorAll<HTMLElement>('[data-step]')]
+const steps: Record<string, HTMLElement[]> = {}
+for (const s of stops) { const l = [...s.querySelectorAll<HTMLElement>('[data-step]')]; if (l.length) { steps[s.dataset.stop!] = l; l[0].classList.add('on') } }
 function setHeader(id: string) {
   root.style.setProperty('--head', DARK.has(id) ? 'var(--ivory)' : 'var(--ink)')
   root.style.setProperty('--head-bg', id === 'brief' ? '#c8202f' : id === 'build' ? '#27b0d3' : 'transparent')
   root.classList.toggle('past-hero', id !== 'hero')
   for (const a of links) { if (a.hash === '#' + groupOf(id)) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current') }
 }
-let now = 'hero'
 function onStop(id: string, p: number) {
   const i = stops.findIndex((s) => s.dataset.stop === id)
-  now = p > 1.5 && stops[i + 1] ? stops[i + 1].dataset.stop! : id
-  setHeader(now)
-  loader?.wait(!!world?.waiting(now) && now !== 'brief')
-  if (id === 'process') steps.forEach((s, k) => s.classList.toggle('on', k === 0 || p * 4 > k + 0.04))
+  setHeader(p > 1.5 && stops[i + 1] ? stops[i + 1].dataset.stop! : id)
+  steps[id]?.forEach((s, k) => s.classList.toggle('on', k === 0 || p * 4 > k + 0.04))
 }
 
 /* ---------- menu ---------- */
@@ -118,6 +116,28 @@ document.addEventListener('click', async (e) => {
   if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); h.style.outline = 'none' }
 })
 
+/* ---------- sideways: the next thing, whatever that is here ---------- */
+const glide = (y: number) => { if (lenis) lenis.scrollTo(y, { duration: 0.9 }); else scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' }) }
+const stepAt = (id: string) => { const r = ranges.find((v) => v.id === id)!, n = steps[id].length; return Math.min(n - 1, Math.max(0, Math.floor(((scrollY - r.a) / (r.b - r.a)) * n))) }
+const toStep = (id: string, k: number) => { const r = ranges.find((v) => v.id === id)!; glide(r.a + ((r.b - r.a) * (k + 0.5)) / steps[id].length) }
+/** Goes on by one inside a stop: a step, or a screen of a site. False when there is nothing further that way. */
+function within(id: string, dir: 1 | -1) {
+  if (!world) return false
+  if (steps[id]) { const k = stepAt(id) + dir; if (k < 0 || k >= steps[id].length) return false; toStep(id, k); return true }
+  return id.startsWith('w-') && world.shot(id.slice(2), dir, false)
+}
+onSwipe((dir, from) => {
+  if (going || root.classList.contains('menu-open')) return
+  if (from.closest('#brief-form')) { if (brief.swipe(dir)) return } else if (from.closest('.faq, .done, .direct, .foot')) return
+  const y = scrollY + vh * 0.35
+  let i = 0; ranges.forEach((r, k) => { if (y >= r.a) i = k })
+  if (within(ranges[i].id, dir)) return
+  const next = ranges[i + dir]
+  // back lands on the last step of the stop before, so that going back undoes going on
+  if (next) glide(world && dir < 0 && steps[next.id] ? next.a + (next.b - next.a) * 0.875 : Math.ceil(next.a))
+}, () => !!world?.holding())
+for (const b of document.querySelectorAll<HTMLButtonElement>('[data-by-step]')) b.addEventListener('click', () => { if (world) within(b.closest<HTMLElement>('[data-stop]')!.dataset.stop!, Number(b.dataset.byStep) as 1 | -1) })
+
 for (const b of document.querySelectorAll<HTMLButtonElement>('[data-shot]')) b.addEventListener('click', () => world?.shot(b.dataset.work!, Number(b.dataset.shot)))
 
 /* ---------- start ---------- */
@@ -136,7 +156,7 @@ function canDraw() {
 }
 
 async function start() {
-  const load = (loader = setupLoader())
+  const load = loader ?? setupLoader()
   measure()
   await document.fonts.ready
   // let the page paint before the 3D code arrives
@@ -154,8 +174,6 @@ async function start() {
   world.onOrder((p) => build.setOrder(p))
   world.onStop(onStop)
   world.onOpen((id) => window.open(WORK_URLS[id as WorkId], '_blank', 'noopener'))
-  world.onLoaded(() => load.wait(!!world?.waiting(now) && now !== 'brief'))
-  world.onModel(load.model)
   load.end()
   root.classList.add('has-world')
   if (matchMedia('(hover: hover)').matches) {
@@ -163,6 +181,8 @@ async function start() {
   }
   if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView()
   measure()
+  // with the scene there, the name of a step goes to it
+  for (const id in steps) steps[id].forEach((s, k) => { const h = s.querySelector('h3')!, b = document.createElement('button'); b.type = 'button'; b.append(...h.childNodes); b.addEventListener('click', () => toStep(id, k)); h.append(b) })
   world.start()
   new ResizeObserver(() => measure()).observe(document.getElementById('main')!)
 }

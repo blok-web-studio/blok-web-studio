@@ -159,7 +159,7 @@ void main(){
   #include <colorspace_fragment>
 }`
 
-export interface Work extends Station { go: (d: number) => void }
+export interface Work extends Station { go: (d: number) => void; at: () => number; shots: number }
 interface WorkSetup { id: string; shots: number; body: string; at: [number, number, number]; s?: number; props: (st: Station) => Promise<((k: Tick) => boolean) | void> }
 export function workScreen(x: number, w: WorkSetup): Work {
   let extra: ((k: Tick) => boolean) | void
@@ -184,6 +184,7 @@ export function workScreen(x: number, w: WorkSetup): Work {
   let cur = 0, want = 0, k = 0, dir = 1, on = 0, auto = -1
   st.go = (d) => { want += d; auto = -2; st.group.userData.wake?.() }
   const mod = (i: number) => ((i % n) + n) % n
+  st.at = () => mod(want); st.shots = n
   st.update = (tick) => {
     const { p, dt } = tick
     // scrolling through the stop turns the screens until the visitor takes over

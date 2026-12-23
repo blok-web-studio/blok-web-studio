@@ -16,6 +16,7 @@ export function setupBuilder(c: Content, changed: (parts: PartId[]) => void) {
     const t = tier()
     $('.quote-name').textContent = c.build.tierNames[t]
     $('.quote-price').textContent = c.from(PRICES.tiers[t])
+    if (c.local(PRICES.tiers[t])) { const s = document.createElement('small'); s.className = 'local'; s.textContent = c.local(PRICES.tiers[t]); $('.quote-price').append(' ', s) }
     $('.quote-why').textContent = c.build.why[t]
     list.replaceChildren(...parts.map((p, i) => {
       const li = document.createElement('li'), n = c.build.parts[p], s = document.createElement('span')

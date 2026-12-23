@@ -1,11 +1,14 @@
-import { PAGE_SECTIONS, PRICES, money } from '../config'
+import { LIRA, PAGE_SECTIONS, PRICES, lira, money } from '../config'
 import type { Content } from './en'
+
+/** The dollar price with an estimate in lira after it. */
+const both = (n: number) => `${money(n, 'tr-TR')} (${lira(n)})`
 
 export const tr: Content = {
   lang: 'tr',
   path: '/tr/',
   title: 'Önce ücretsiz demo, sonra web siteniz | BLOK. İstanbul',
-  description: `BLOK. İstanbul’da küçük bir web tasarım stüdyosu. Sitenizin çalışan demosunu 1-2 haftada ücretsiz görün, sonra karar verin. Tek sayfalık site ${money(PRICES.tiers.page, 'tr-TR')} fiyatla başlar.`,
+  description: `BLOK. İstanbul’da küçük bir web tasarım stüdyosu. Sitenizin çalışan demosunu 1-2 haftada ücretsiz görün, sonra karar verin. Tek sayfalık site ${both(PRICES.tiers.page)} fiyatla başlar.`,
   ogAlt: 'Oyuncak bir masa üzerinde büyük beyaz 3D harflerle BLOK yazısı ve nokta yerine bir bilye',
   skip: 'İçeriğe geç',
   menu: 'Menü',
@@ -14,11 +17,24 @@ export const tr: Content = {
   nav: { services: 'Hizmetler', work: 'İşler', process: 'Süreç', build: 'Sitenizi kurun', brief: 'Bize yazın' },
   hero: {
     title: 'Blok blok kurulan web siteleri.',
-    text: 'Sitenizin çalışan bir demosunu 1-2 hafta içinde hazırlıyoruz. Tamamen ücretsiz. Karar vermeden önce sitenizi görürsünüz.',
+    text: 'İşletmenizi anlatın. 1-2 hafta içinde sitenizin çalışan demosunu açıp gezin. Demo ücretsiz, kararı ondan sonra verirsiniz.',
     primary: 'Ücretsiz demo isteyin',
     secondary: 'İşlere bakın',
   },
+  loading: 'Yükleniyor',
+  craft: {
+    title: 'Bir siteyi nasıl yapıyoruz',
+    steps: [
+      { name: 'Metin', text: 'Her sayfa, doğru sıraya konmuş düz metin olarak başlar. Bu sayfa da öyle: 3D’yi kapatın, bütün yazılar yerinde durur.' },
+      { name: 'Görünüm', text: 'Sonra kendi yazı tipini ve renklerini alır. DEWEN koyu yeşil ve cam, Wrenfield kum rengi ve ahşap.' },
+      { name: '3D', text: 'Nesneleri Blender’da modelleyip dosyalarını küçültüyoruz. Bu sayfadaki modellerin hepsi 1\u00a0MB’tan az.' },
+      { name: 'Her ekran', text: 'Telefonda sayfa sıkıştırılmaz, yeniden dizilir. 3D çalışmayan yerde onun yerine resimler görünür.' },
+    ],
+  },
+  prevStep: 'Önceki adım',
+  nextStep: 'Sonraki adım',
   from: (n) => `Başlangıç fiyatı ${money(n, 'tr-TR')}`,
+  local: lira,
   services: [
     { tier: 'page', name: 'Tek sayfalık site', text: 'Bulunması ve kolayca ulaşılması gereken işletmeler için. En fazla altı bölüm, iletişim formu ve arama motorları için temel ayarlar.' },
     { tier: 'business', name: 'Kurumsal site', text: 'En fazla altı sayfa, Google İşletme Profili kurulumu ve iki tur değişiklik.' },
@@ -35,6 +51,7 @@ export const tr: Content = {
     { id: 'glyphix', name: 'Glyphix', kind: 'Müşteri projesi', text: 'Nothing telefonların arkasındaki ışıkları müziğinize uyduran uygulamanın sitesi.', open: 'glyphix.site’ı açın' },
   ],
   scenes: {
+    craft: 'Ayaklı bir oyuncak web sayfası ve açılış bloğundan çıkan bir yelkenli',
     's-page': 'Oyuncak bir tek sayfalık site: beyaz bir tahta üzerinde kırmızı açılış bloğu, iki kart ve alt bölüm',
     's-business': 'Art arda dizilmiş altı oyuncak web sayfası',
     's-interactive': 'Bir tarayıcı penceresinden çıkan küçük ada, ev ve iki ağaç',
@@ -94,7 +111,7 @@ export const tr: Content = {
       { id: 'basic', name: 'Temel bakım', text: 'Barındırma, güncellemeler ve aylık kontrol' },
       { id: 'plus', name: 'Geniş bakım', text: 'Temel bakım ve her ay bir saatlik değişiklik' },
     ],
-    hourly: `Diğer işler saatlik ${money(PRICES.hourly.rate, 'tr-TR')}, en az ${PRICES.hourly.minimumHours} saat.`,
+    hourly: `Diğer işler saatlik ${both(PRICES.hourly.rate)}, en az ${PRICES.hourly.minimumHours} saat.`,
   },
   brief: {
     title: 'Sitenizi anlatın',
@@ -107,6 +124,7 @@ export const tr: Content = {
     types: { 'one-page': 'Tek sayfalık site', business: 'Kurumsal site', interactive: 'Etkileşimli 3D', custom: 'Mağaza veya web uygulaması', redesign: 'Mevcut sitemin yenilenmesi', other: 'Başka bir şey' },
     budget: 'Bütçeniz ne kadar?',
     budgets: { 'under-500': '$500 altı', '500-1k': '$500 - $1.000', '1k-2k': '$1.000 - $2.000', '2k-5k': '$2.000 - $5.000', '5k+': '$5.000 üzeri', 'not-sure': 'Henüz bilmiyorum' },
+    budgetsLocal: { 'under-500': `${lira(500)} altı`, '500-1k': `${lira(500).slice(0, -3)}\u00a0- ${lira(1000).slice(1)}`, '1k-2k': `${lira(1000).slice(0, -3)}\u00a0- ${lira(2000).slice(1)}`, '2k-5k': `${lira(2000).slice(0, -3)}\u00a0- ${lira(5000).slice(1)}`, '5k+': `${lira(5000)} üzeri` },
     question: (n, q) => `Soru ${n}: ${q}`,
     next: 'Devam',
     back: 'Geri',
@@ -134,11 +152,11 @@ export const tr: Content = {
     title: 'Sık sorulan sorular',
     items: [
       { q: 'BLOK. ne yapıyor?', a: 'Tek sayfalık siteler, birden fazla sayfalı kurumsal siteler, etkileşimli 3D siteler, online mağazalar ve web uygulamaları. Mevcut sitenizi de yeniliyoruz.' },
-      { q: 'Bir web sitesi ne kadar?', a: `Başlangıç fiyatı tek sayfalık sitede ${money(PRICES.tiers.page, 'tr-TR')}, kurumsal sitede ${money(PRICES.tiers.business, 'tr-TR')}, etkileşimli 3D sitede ${money(PRICES.tiers.interactive, 'tr-TR')}, mağaza veya web uygulamasında ${money(PRICES.tiers.custom, 'tr-TR')}. Son fiyat sitenin ne yapması gerektiğine bağlı.` },
+      { q: 'Bir web sitesi ne kadar?', a: `Başlangıç fiyatı tek sayfalık sitede ${both(PRICES.tiers.page)}, kurumsal sitede ${both(PRICES.tiers.business)}, etkileşimli 3D sitede ${both(PRICES.tiers.interactive)}, mağaza veya web uygulamasında ${both(PRICES.tiers.custom)}. Son fiyat sitenin ne yapması gerektiğine bağlı. Fiyatlar dolar üzerinden. TL tutarları, ${LIRA.date.split('-').reverse().join('.')} tarihli Merkez Bankası kuruyla hesaplanmış yaklaşık değerlerdir.` },
       { q: 'Demo gerçekten ücretsiz mi?', a: 'Evet. Karar vermeden önce sitenizin çalışan bir sürümünü görürsünüz. Hayır derseniz hiçbir şey ödemezsiniz.' },
       { q: 'Ne kadar sürüyor?', a: 'Demo 1-2 hafta içinde hazır. Sonrasında sitenin bitmesi, büyüklüğüne ve istediğiniz değişikliklere bağlı.' },
-      { q: 'Barındırma ne kadar?', a: `Her sitede ilk yıl ücretsiz. Sonrasında barındırma aylık ${money(PRICES.care.hosting, 'tr-TR')}. İsterseniz siteyi başka yere taşıyabilirsiniz.` },
-      { q: 'Site yayına girdikten sonra kim güncelliyor?', a: `Biz yapabiliriz. Temel bakım aylık ${money(PRICES.care.basic, 'tr-TR')}, güncellemeleri ve aylık kontrolü kapsar. Geniş bakım aylık ${money(PRICES.care.plus, 'tr-TR')}, buna bir saatlik değişiklik ekler.` },
+      { q: 'Barındırma ne kadar?', a: `Her sitede ilk yıl ücretsiz. Sonrasında barındırma aylık ${both(PRICES.care.hosting)}. İsterseniz siteyi başka yere taşıyabilirsiniz.` },
+      { q: 'Site yayına girdikten sonra kim güncelliyor?', a: `Biz yapabiliriz. Temel bakım aylık ${both(PRICES.care.basic)}, güncellemeleri ve aylık kontrolü kapsar. Geniş bakım aylık ${both(PRICES.care.plus)}, buna bir saatlik değişiklik ekler.` },
       { q: 'Nasıl başlıyoruz?', a: 'Bu sayfadaki formu doldurun ya da bize e-posta veya WhatsApp ile Türkçe ya da İngilizce yazın. 1-4 saat içinde yanıt veriyoruz.' },
     ],
   },

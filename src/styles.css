@@ -36,7 +36,7 @@ button, input, textarea { font: inherit; color: inherit; }
 
 /* the world colour of each stop */
 [data-stop] { --text: var(--ink); --btn: var(--ink); --btn-text: var(--ivory); --line: rgb(32 32 32 / 0.28); }
-[data-stop='hero'], [data-stop='brief'], [data-stop='clients'], [data-stop='w-dewen'], [data-stop='w-glyphix'] { --text: var(--ivory); --btn: var(--ivory); --btn-text: var(--ink); --line: rgb(242 237 231 / 0.4); }
+[data-stop='hero'], [data-stop='brief'], [data-stop='clients'], [data-stop='craft'], [data-stop='w-dewen'], [data-stop='w-glyphix'] { --text: var(--ivory); --btn: var(--ivory); --btn-text: var(--ink); --line: rgb(242 237 231 / 0.4); }
 
 /* ---------- header ---------- */
 .top { position: fixed; inset: 0 0 auto; z-index: 10; height: var(--top); padding: 0 var(--edge); display: flex; align-items: center; justify-content: space-between; color: var(--head, var(--ivory)); transition: color 0.35s; pointer-events: none; }
@@ -61,33 +61,35 @@ button, input, textarea { font: inherit; color: inherit; }
 .has-world .world { opacity: 1; }
 .flat { position: absolute; inset: 0 0 auto; height: var(--vh); z-index: 0; pointer-events: none; }
 .flat svg { position: absolute; overflow: visible; fill: var(--ivory); left: var(--edge); }
-.flat-line { width: min(calc(100vw - 2 * var(--edge)), calc((var(--vh) - 25rem) * 4)); top: calc(var(--top) + 3.5vh); }
+.flat .flat-line { width: min(calc(100vw - 2 * var(--edge)), calc((var(--vh) - 25rem) * 4)); top: calc(var(--top) + 3.5vh); }
 .flat .flat-stack { display: none; }
 .has-world .flat { opacity: 0; visibility: hidden; transition: opacity 0.45s 0.45s, visibility 0s 0.9s; }
 
 /* ---------- loading ---------- */
-/* Until the world stands, the wordmark is an empty tray that bricks drop into. The words of the page can be read all along */
-.loading .flat svg { fill: rgb(0 0 0 / 0.2); }
-.flat > svg { transition: fill 0.2s; }
-.flat .bricks { position: absolute; left: var(--edge); transition: opacity 0.25s 0.2s; }
-.bricks svg { position: absolute; left: 0; overflow: hidden; }
-.bricks > svg { opacity: 0; will-change: transform; }
-.bricks > .in { animation: brick 0.46s both; }
-html:not(.loading) .flat .bricks { opacity: 0; }
-@keyframes brick {
-  0% { opacity: 0; transform: translateY(-34vh) rotate(var(--r)); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
-  12% { opacity: 1; }
-  62% { opacity: 1; transform: none; animation-timing-function: ease-out; }
-  78% { transform: translateY(-7%); animation-timing-function: ease-in; }
-  100% { opacity: 1; transform: none; }
-}
+/* A screen of its own. The page stays in the document behind it, and it goes by itself if the script never arrives */
+.loader { display: none; }
+.covered .loader, .lifting .loader { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; color: var(--ivory); touch-action: none; }
+.loader::before { content: ''; position: absolute; inset: 0; background: #1b1a19; transition: opacity 0.6s 0.08s; }
+.covered:not(.booted) .loader { animation: give-up 0.4s 9s forwards; }
+@keyframes give-up { to { opacity: 0; visibility: hidden; } }
+.loader-word { position: relative; transform-origin: 0 0; }
+.loader-word svg { display: block; width: 100%; fill: currentColor; }
+.loader-word .flat-line { width: 15rem; }
+.loader-word .flat-stack { display: none; width: 8.5rem; }
+.loader-word .loader-dim { opacity: 0.16; }
+/* a window that slides open over a word that stays put, so the browser can move it without repainting */
+.loader-word .loader-fill { position: absolute; top: 0; left: 0; overflow: hidden; transform: translateX(calc(var(--left, 100%) * -1)); transition: transform 0.35s linear; }
+.loader-fill svg { transform: translateX(var(--left, 100%)); transition: transform 0.35s linear; }
+.loader-count { position: absolute; right: var(--edge); bottom: max(1.5rem, 4vh); font-weight: 500; font-variant-numeric: tabular-nums; }
+.covered.lifting .loader-word { transition: transform 0.72s cubic-bezier(0.65, 0, 0.15, 1); }
+.lifting .loader::before, .lifting .loader-count { opacity: 0; }
+.lifting .loader { pointer-events: none; }
+.lifting:not(.covered) .loader { opacity: 0; transition: opacity 0.4s; }
+.covered .flat { visibility: hidden; }
+.covered:not(.booted) .flat { animation: come 0s 9s forwards; }
+@keyframes come { to { visibility: visible; } }
 .loading .stop:not(.hero) { background: var(--bg); }
 .has-world .stop { transition: background-color 0.4s; }
-/* the small mark, where the scene of a stop will stand */
-.wait { position: fixed; z-index: 2; left: 72%; top: calc(var(--vh) * 0.5); width: min(13rem, 18vw); transform: translate(-50%, -50%); pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 0.25s, visibility 0.25s; }
-.wait .bricks { position: relative; }
-.wait .bricks::before { content: ''; position: absolute; inset: 108% 4% auto; height: 0.7rem; border-radius: 1rem; background: rgb(0 0 0 / 0.2); }
-.away .wait, .waiting .wait { opacity: 1; visibility: visible; }
 .grabbing, .grabbing * { cursor: grabbing !important; user-select: none; }
 
 main { position: relative; z-index: 1; pointer-events: none; }
@@ -135,12 +137,21 @@ main { position: relative; z-index: 1; pointer-events: none; }
 /* ---------- process ---------- */
 .process { height: calc(var(--vh) * 2.6); }
 .process .stop-in { padding-bottom: 9rem; }
+.craft .stop-in { padding-block: 5.5rem 1.5rem; }
+.craft .copy { width: min(30rem, 40vw); }
+.craft .steps p { max-width: 27rem; }
 @media (min-width: 901px) { .care-stop .stop-in { padding-bottom: 8.5rem; } }
 @media (min-width: 861px) and (max-width: 1199px) { #work .stop-in { padding-bottom: 8rem; } }
 .steps { display: grid; gap: 1.15rem; margin-top: 0.6rem; }
 .steps li { opacity: 0.62; transition: opacity 0.4s; }
 .steps li.on, .no-world .steps li { opacity: 1; }
 .steps p { max-width: 23rem; }
+.steps button { padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; cursor: pointer; }
+.steps button:hover { text-decoration: underline; text-decoration-thickness: 2px; }
+.step-nav { display: none; }
+.local { font-weight: 500; font-size: 0.72em; white-space: nowrap; }
+.care dd .local { display: block; font-size: 1rem; text-align: right; }
+.stopper .local { display: inline-block; width: 100%; font-size: 0.8125rem; line-height: 1.25; white-space: normal; }
 .steps h3 { font-size: 1.4rem; margin-bottom: 0.2rem; }
 
 /* ---------- builder ---------- */
@@ -160,9 +171,10 @@ main { position: relative; z-index: 1; pointer-events: none; }
 .order button { width: 2.5rem; height: 2.25rem; border: 2px solid var(--ink); border-radius: 10px; background: none; cursor: pointer; }
 .order button:disabled { opacity: 0.3; }
 .order svg { width: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.quote { display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; align-items: baseline; border-top: 2px solid var(--line); padding-top: 1rem; font-variant-numeric: tabular-nums; }
+.quote { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; align-items: baseline; border-top: 2px solid var(--line); padding-top: 1rem; font-variant-numeric: tabular-nums; }
 .quote-name, .quote-price { font-size: 1.5rem; font-weight: 700; }
-.quote-why { grid-column: 1 / -1; min-height: 3em; }
+.quote-name { white-space: nowrap; }
+.quote-why { flex-basis: 100%; min-height: 3em; }
 
 /* ---------- care ---------- */
 .care div { display: flex; justify-content: space-between; align-items: baseline; gap: 1.25rem; padding: 0.85rem 0; border-top: 2px solid var(--line); }
@@ -203,6 +215,8 @@ legend, .ask { display: block; padding: 0 0 1rem; font-size: 1.75rem; font-weigh
 .stopper:not(.unsure)::before { content: ''; position: absolute; left: 50%; top: -1.72rem; width: 0.8rem; height: 0.8rem; margin-left: -0.4rem; border-radius: 50%; background: #5e0c15; }
 .stopper span { display: inline-block; padding: 0.2rem 0.3rem; border-radius: 8px; }
 .stopper:not(.unsure) input:checked + span { font-weight: 750; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
+/* two short lines per label leave no room for an underline: the marble and the weight show the choice */
+.stopper:not(.unsure) input:checked + span:has(.local) { text-decoration: none; }
 .unsure { grid-column: 1 / -1; justify-self: start; }
 .unsure span { min-height: 3.1rem; display: inline-flex; align-items: center; padding: 0.5rem 1.2rem; border: 2px solid var(--ivory); border-radius: 14px; }
 .unsure input:checked + span { background: var(--ivory); color: var(--ink); }
@@ -252,13 +266,16 @@ textarea:focus-visible { outline: 3px solid var(--ivory); outline-offset: 3px; b
   .menu-open .top { color: var(--ivory); }
   .menu-open .logo { z-index: 2; }
   .lang-long { display: inline; } .lang-short { display: none; }
-  .copy, .hero .copy, :is(.has-world, .loading) .hero .copy, .build .copy, .brief .copy { width: 100%; max-width: 34rem; }
-  .wait { left: 50%; top: 20svh; width: 6.5rem; }
+  .copy, .hero .copy, .craft .copy, :is(.has-world, .loading) .hero .copy, .build .copy, .brief .copy { width: 100%; max-width: 34rem; }
+  .loader-word .flat-line { display: none; } .loader-word .flat-stack { display: block; }
   .copy { gap: 0.8rem; }
   body { font-size: 1.0625rem; }
   .stop-in, .hero .stop-in { align-items: flex-end; padding-bottom: calc(1.5rem + 100lvh - 100svh); }
   .process .copy { gap: 0.5rem; }
+  .process .stop-in { padding-bottom: calc(1.5rem + 100lvh - 100svh); }
   .process .steps { display: grid; margin: 0; }
+  .has-world .step-nav { display: flex; margin-top: 0.4rem; }
+  body { touch-action: pan-y pinch-zoom; }
   .has-world .process .steps li { grid-area: 1 / 1; opacity: 0; }
   .has-world .process .steps li.on:not(:has(~ .on)) { opacity: 1; }
   .brief .stop-in { min-height: 100svh; padding-top: 34svh; padding-bottom: 1.25rem; align-items: flex-start; }
@@ -286,6 +303,7 @@ textarea:focus-visible { outline: 3px solid var(--ivory); outline-offset: 3px; b
 .no-world .flat { position: absolute; }
 .no-world .stop { height: auto; background: var(--bg); }
 [data-stop='hero'], [data-stop='brief'] { --bg: var(--red); }
+[data-stop='craft'] { --bg: #17324a; }
 [data-stop^='s-'] { --bg: var(--ivory); }
 [data-stop='demos'] { --bg: #f2ae3d; }
 [data-stop='clients'] { --bg: #d62839; }
@@ -306,6 +324,5 @@ textarea:focus-visible { outline: 3px solid var(--ivory); outline-offset: 3px; b
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0.01ms !important; animation: none !important; } }
 
-@media (max-width: 560px) { .has-world .quote, .no-world .quote { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; } .quote-name { white-space: nowrap; } .quote-why { flex-basis: 100%; } }
 /* short phones: the scene gives the words more room */
 @media (max-width: 560px) and (max-height: 700px) { .brief h2, .build h2, .process h2 { font-size: 1.6rem; } .stepped .q { min-height: 0; } .brief .stop-in { padding-top: 27svh; } .care-stop h2 { font-size: 1.6rem; } .care-stop p, .care dt span { font-size: 0.875rem; } .care dt { font-size: 1.05rem; } .care dd { font-size: 1.15rem; } .care div { padding: 0.45rem 0; } .care-stop .copy { gap: 0.6rem; } .build .stop-in { padding-bottom: 0.75rem; } .build p { font-size: 0.9rem; } }

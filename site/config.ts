@@ -20,6 +20,17 @@ export const PAGE_SECTIONS = 6
 
 export const money = (n: number, locale = 'en-US') => PRICES.currency + n.toLocaleString(locale)
 
+/**
+ * For the estimates in lira on the Turkish page. Prices are set and charged in dollars.
+ * Central Bank of the Republic of Türkiye (tcmb.gov.tr), USD selling rate. Change both together.
+ */
+export const LIRA = { perDollar: 51.49, date: '2026-12-23' }
+/** About how much that is in lira, rounded so that it reads as the estimate it is. */
+export const lira = (n: number) => {
+  const v = n * LIRA.perDollar, step = v >= 100000 ? 1000 : v >= 10000 ? 100 : 10
+  return `~${(Math.round(v / step) * step).toLocaleString('tr-TR')}\u00a0TL`
+}
+
 export const LINKS = {
   email: 'blok_webdev@proton.me',
   whatsapp: 'https://wa.me/905067814686',
