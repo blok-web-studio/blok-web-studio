@@ -17,7 +17,7 @@ export const tr: Content = {
   otherLang: { label: 'English', short: 'EN', href: '/', lang: 'en' },
   nav: { services: 'Hizmetler', work: 'İşler', process: 'Süreç', build: 'Sitenizi kurun', brief: 'Bize yazın' },
   hero: {
-    title: 'BLOK ile kurulan siteler',
+    title: 'Blok blok kurulan siteler, BLOK’tan.',
     text: 'İşletmenizi anlatın. 1-2 hafta içinde sitenizin çalışan demosunu açıp gezin. Demo ücretsiz, kararı ondan sonra verirsiniz.',
     primary: 'Ücretsiz demo isteyin',
     secondary: 'İşlere bakın',
