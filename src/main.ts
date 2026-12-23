@@ -3,6 +3,7 @@ import { CONTENT } from '../site/render'
 import { WORK_URLS, type WorkId } from '../site/config'
 import { setupBrief } from './ui/brief'
 import { setupBuilder } from './ui/build'
+import { setupLoader } from './ui/loader'
 import type { StopRange, World } from './world/world'
 
 const root = document.documentElement
@@ -14,6 +15,7 @@ const params = new URLSearchParams(location.search)
 let world: World | null = null
 let lenis: Lenis | null = null
 let ranges: StopRange[] = []
+let loader: ReturnType<typeof setupLoader> | null = null
 
 const build = setupBuilder(content, (parts) => world?.setParts(parts))
 let answers = 0
@@ -37,6 +39,11 @@ const shown = new Map<HTMLElement, number>()
 function onScroll() {
   const y = scrollY
   world?.scroll(y)
+  if (root.classList.contains('loading')) {
+    const at = [...ranges].reverse().find((r) => y >= r.a - vh * 0.4)
+    if (at) setHeader(at.id)
+    loader?.away(!!at && at.id !== 'hero' && at.id !== 'brief')
+  }
   if (!root.classList.contains('has-world')) return
   // text leaves before the world changes colour, and the next text arrives after it
   // stops taller than the screen scroll under the header, so it takes the stop's colour there
@@ -63,9 +70,12 @@ function setHeader(id: string) {
   root.classList.toggle('past-hero', id !== 'hero')
   for (const a of links) { if (a.hash === '#' + groupOf(id)) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current') }
 }
+let now = 'hero'
 function onStop(id: string, p: number) {
   const i = stops.findIndex((s) => s.dataset.stop === id)
-  setHeader(p > 1.5 && stops[i + 1] ? stops[i + 1].dataset.stop! : id)
+  now = p > 1.5 && stops[i + 1] ? stops[i + 1].dataset.stop! : id
+  setHeader(now)
+  loader?.wait(!!world?.waiting(now) && now !== 'brief')
   if (id === 'process') steps.forEach((s, k) => s.classList.toggle('on', k === 0 || p * 4 > k + 0.04))
 }
 
@@ -111,10 +121,11 @@ document.addEventListener('click', async (e) => {
 for (const b of document.querySelectorAll<HTMLButtonElement>('[data-shot]')) b.addEventListener('click', () => world?.shot(b.dataset.work!, Number(b.dataset.shot)))
 
 /* ---------- start ---------- */
-function withoutWorld() {
+function withoutWorld(able: boolean) {
+  loader?.end(); root.classList.remove('loading')
   root.classList.add('no-world')
   // reduced motion is a choice, so only a browser that cannot draw gets an explanation
-  if (!reduced && !params.has('flat')) document.querySelector<HTMLElement>('.no-webgl')!.hidden = false
+  if (!able && !reduced && !params.has('flat')) document.querySelector<HTMLElement>('.no-webgl')!.hidden = false
   for (const img of document.querySelectorAll<HTMLImageElement>('.still')) { img.loading = 'lazy'; img.src = img.dataset.src! }
   const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) setHeader((e.target as HTMLElement).dataset.stop!) }, { rootMargin: '-40px 0px -90% 0px' })
   stops.forEach((s) => io.observe(s))
@@ -125,16 +136,27 @@ function canDraw() {
 }
 
 async function start() {
+  const load = (loader = setupLoader())
+  measure()
   await document.fonts.ready
   // let the page paint before the 3D code arrives
   await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 60)))
-  const [{ createWorld }, { default: LenisClass }] = await Promise.all([import('./world/world'), import('lenis')])
-  world = await createWorld(document.getElementById('world')!, document.getElementById('flat')!, content.lang)
+  const [made, LenisClass] = await Promise.race([load.stalled(45000), (async () => {
+    await load.fetchFirst()
+    const [{ createWorld }, lenis] = await Promise.all([import('./world/world'), import('lenis')])
+    load.touch()
+    return [await createWorld(document.getElementById('world')!, document.getElementById('flat')!, content.lang), lenis.default] as const
+  })()])
+  await load.finish()
+  world = made
   world.setParts(build.parts())
   brief.stepped(); world.answered(answers)
   world.onOrder((p) => build.setOrder(p))
   world.onStop(onStop)
   world.onOpen((id) => window.open(WORK_URLS[id as WorkId], '_blank', 'noopener'))
+  world.onLoaded(() => load.wait(!!world?.waiting(now) && now !== 'brief'))
+  world.onModel(load.model)
+  load.end()
   root.classList.add('has-world')
   if (matchMedia('(hover: hover)').matches) {
     lenis = new LenisClass({ lerp: 0.1, autoRaf: true })
@@ -147,8 +169,8 @@ async function start() {
 
 addEventListener('scroll', onScroll, { passive: true })
 addEventListener('resize', measure)
-if (canDraw()) start().catch((e) => { console.error(e); root.classList.remove('has-world'); world = null; withoutWorld() })
-else withoutWorld()
+if (canDraw()) start().catch((e) => { console.error(e); root.classList.remove('has-world'); world = null; withoutWorld(true) })
+else withoutWorld(false)
 if (import.meta.env.DEV) (window as unknown as { __w: () => World | null }).__w = () => world
 // shows the offline page when there is no connection
 if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}) })

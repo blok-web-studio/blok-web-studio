@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import type { PartId } from '../../site/config'
 import { builder } from './builder'
 import { C, box, clamp01, lerp, smooth, type Station } from './kit'
+import { flow } from './models'
 import { plastic, shared, studio } from './look'
 import { DESIGNS, makeMarble } from './marble'
 import { DEPTH, PLINTH, SIZE, STEP_GAP, businessSite, dewenProps, glyphixProps, interactive, numerals, onePage, shopApp, stacks, word, wordmark, workScreen, wrenfieldProps, type Work } from './stations'
@@ -57,6 +58,11 @@ export interface World {
   /** Takes the scene apart and builds another. `swap` runs while nothing is standing. */
   travel: (id: string, swap: () => void) => Promise<void>
   here: () => string
+  /** Called whenever a stop's models are in, or have failed. */
+  onLoaded: (f: () => void) => void
+  onModel: (f: (name: string, share: number) => void) => void
+  /** True while the models of a stop are on their way. Asking moves them to the front. */
+  waiting: (id: string) => boolean
 }
 
 export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: string): Promise<World> {
@@ -129,7 +135,8 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
     hero.group.add(g)
     return { g, edge: { x0, x1, z } }
   })
-  hero.stand = (k) => { for (const t of tables) t.g.position.y = -11 * (1 - smooth(k, 0, 0.75)) }
+  // on the first look it comes up under the letters once the camera has moved clear of the words
+  hero.stand = (k) => { for (const t of tables) t.g.position.y = -11 * (1 - smooth(k, 0, 0.75)) - 20 * (1 - smooth(intro, 0.3, 0.85)) }
   const works: Record<string, Work> = {
     dewen: workScreen(X.dewen, { id: 'dewen', shots: 5, body: '#1f4a39', at: [0, 3.75, -1.6], s: 0.84, props: dewenProps }),
     wrenfield: workScreen(X.wrenfield, { id: 'wrenfield', shots: 4, body: '#a8703d', at: [0, 3.95, -1.6], s: 1, props: wrenfieldProps }),
@@ -449,8 +456,10 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
     if (awake > 0 && !document.hidden) raf = requestAnimationFrame(frame)
   }
   /* models arrive in the order they will be seen, and are sent to the graphics card before they are needed */
-  const upload = async (s: Station) => { await s.load(); if (s.ready) { await renderer.compileAsync(s.group, camera, scene).catch(() => {}); wake() } }
+  const upload = async (s: Station) => { await s.load(); if (s.ready) { await renderer.compileAsync(s.group, camera, scene).catch(() => {}); wake() } loadedCb() }
   let queue: Promise<void> | null = null
+  const asking = new Set<string>()
+  let loadedCb = () => {}
   const fetchAll = () => (queue ??= (async () => {
     const from = Math.max(0, read(toU(y)).i), order = [...stations.slice(from), ...stations.slice(0, from).reverse()]
     for (const s of order) await upload(s)
@@ -474,6 +483,8 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
   }
   document.addEventListener('visibilitychange', () => wake())
   await hero.load()
+  // without its letters there is no opening scene, and the page does better with the flat one
+  if (!hero.ready) throw new Error('the opening scene did not load')
 
   return {
     measure: (r) => { ranges = r; size() },
@@ -486,6 +497,9 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
     onStop: (f) => { stopCb = f; uShown = -1 },
     onOpen: (f) => { openCb = f },
     start: () => { running = true; u = toU(y); if (u > 0.3) { intro = 1; for (const s of stations) s.made = 0 } introOn = true; renderer.compile(scene, camera); wake(); setTimeout(fetchAll, 120) },
+    onLoaded: (f) => { loadedCb = f },
+    onModel: (f) => { flow.hear = f },
+    waiting: (id) => { const s = byId.get(id); if (!s || s.ready || s.failed) return false; if (!asking.has(id)) { asking.add(id); void upload(s).finally(() => asking.delete(id)) } return true },
     here: () => active?.id ?? 'hero',
     travel: (id, swap) => new Promise((done) => {
       const target = byId.get(id)!, n = ranges.findIndex((r) => r.id === id)

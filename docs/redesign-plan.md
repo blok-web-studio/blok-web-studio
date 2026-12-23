@@ -161,3 +161,11 @@ Musa's review: track too complex, toys too detailed, camera too close, no device
 - Only the steps that fit in the picture stand at one time.
 - DEWEN: one bottle on each side of the board and the jar in front, each on its own stone.
 - Phones: the builder's choices wrap, and the hero and builder scenes are sized to the room above the words.
+
+## Loading state
+
+- `src/ui/loader.ts`. The flat wordmark starts as an empty tray and fills with 20 toy bricks, bottom row first. The dot comes last and becomes the marble.
+- Bricks follow bytes. The build writes the opening scene's files and sizes into the page (`firstLoad` in `vite.config.ts`), and the loader counts them as they stream in. The last two bricks wait until the scene is built.
+- No minimum wait. If the files come from the cache, no bricks fall and the tray turns straight into the letters. When the scene is ready early, the remaining bricks hurry.
+- A small copy of the mark stands in for any later stop whose models are still loading, and that stop moves to the front of the queue. It never shows over the form.
+- The words stay in the HTML and readable throughout. Reduced motion never sees the loader. No WebGL, failed files or 45 seconds without progress end in the flat page.

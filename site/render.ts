@@ -8,21 +8,25 @@ export const CONTENT: Record<string, Content> = { en, tr }
 const PHONE = '+905067814686'
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
+/** Row height of the stacked letters, the same as in the 3D world. */
+export const LINE = 1 + 0.05 / 3
+export const glyphPath = (ch: string, x: number, row: number, grounded: boolean) => {
+  const g = GLYPHS[ch]
+  return g.d.map(([c, ...n]) => c + n.map((v, i) => (i % 2 ? 1.0343 - v + (grounded ? g.b[1] : 0) + row * LINE : v + x).toFixed(4)).join(' ')).join('')
+}
 /** The wordmark as flat vector shapes. Viewbox units match the 3D letters. */
 export function wordmark(cls: string, rows = ['BLOK.'], grounded = false) {
-  const line = 1 + 0.05 / 3 // row height of the stacked letters in the 3D world
   const paths: string[] = []
   let w = 0
   rows.forEach((row, r) => {
     let x = 0
     for (const ch of row) {
-      const g = GLYPHS[ch]
-      paths.push(`<path d="${g.d.map(([c, ...n]) => c + n.map((v, i) => (i % 2 ? 1.0343 - v + (grounded ? g.b[1] : 0) + r * line : v + x).toFixed(4)).join(' ')).join('')}"/>`)
-      x += g.w
+      paths.push(`<path d="${glyphPath(ch, x, r, grounded)}"/>`)
+      x += GLYPHS[ch].w
     }
     w = Math.max(w, x)
   })
-  return `<svg class="${cls}" viewBox="0 0 ${w.toFixed(4)} ${(1.0657 + (rows.length - 1) * line).toFixed(4)}" aria-hidden="true" focusable="false">${paths.join('')}</svg>`
+  return `<svg class="${cls}" viewBox="0 0 ${w.toFixed(4)} ${(1.0657 + (rows.length - 1) * LINE).toFixed(4)}" aria-hidden="true" focusable="false">${paths.join('')}</svg>`
 }
 
 function stop(id: string, world: string, body: string, cls = '') {
@@ -157,6 +161,6 @@ ${card}
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${SITE}/og-image.png"><meta name="twitter:image:alt" content="${esc(c.ogAlt)}">
 <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
 <link rel="preload" href="/node_modules/@fontsource-variable/gabarito/files/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<script>document.documentElement.classList.remove('no-world', 'no-js')</script>
+<script>(function (r) { r.classList.remove('no-world', 'no-js'); if (!matchMedia('(prefers-reduced-motion: reduce)').matches) r.classList.add('loading'); addEventListener('error', function (e) { if (e.target.type !== 'module' || !r.classList.contains('loading')) return; r.classList.remove('loading'); r.classList.add('no-world', 'no-js'); document.querySelectorAll('.still[data-src]').forEach(function (i) { i.src = i.dataset.src }) }, true) })(document.documentElement)</script>
 <script defer src="/visits.js"></script>`
 }

@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { existsSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { gzipSync } from 'node:zlib'
 import { defineConfig, type Plugin } from 'vite'
 import { briefDev } from './scripts/brief-dev.mjs'
 import { FILES } from './site/files'
@@ -40,9 +41,28 @@ function pages(): Plugin {
   }
 }
 
+/** Tells the page which files the opening scene needs, with their size, so that loading can be shown as it happens. */
+function firstLoad(): Plugin {
+  return {
+    name: 'blok-first-load',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        const list: Record<string, [number, number]> = {}, out = Object.values(ctx.bundle ?? {})
+        const add = (url: string, size: number, sent: number) => { list['/' + url] = [size, Math.round(sent)] }
+        for (const f of out) if (f.type === 'chunk' && /^(world|lenis)$/.test(f.name)) { const b = Buffer.from(f.code); add(f.fileName, b.length, gzipSync(b).length) }
+        // the decoder for the models
+        for (const f of out) if (f.type === 'asset' && /draco\/draco_(wasm_wrapper\.js|decoder\.wasm)$/.test(f.originalFileNames[0] ?? '')) add(f.fileName, f.source.length, gzipSync(f.source).length)
+        for (const n of ['letters.glb', 'letters.webp']) { const s = statSync(join(import.meta.dirname, 'public/models', n)).size; add('models/' + n, s, s) }
+        return html.replace('</body>', `<script type="application/json" id="load">${JSON.stringify(ctx.bundle ? list : {})}</script></body>`)
+      },
+    },
+  }
+}
+
 export default defineConfig({
   appType: 'mpa',
-  plugins: [pages(), files(), briefDev()],
+  plugins: [pages(), files(), firstLoad(), briefDev()],
   build: {
     target: 'es2022',
     chunkSizeWarningLimit: 900,

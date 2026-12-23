@@ -34,6 +34,8 @@ export interface Station {
   /** The top of a table with nothing beyond its edges but the floor below. */
   table?: { x0: number; x1: number; z: number }
   ready: boolean
+  /** The models could not be loaded. The words of the stop stand alone. */
+  failed?: boolean
   /** How far it is put together, 0 to 1. Runs in time once the models are here. */
   made: number
   load: () => Promise<void>
@@ -50,7 +52,7 @@ export function station(id: string, x: number, build: (st: Station) => Promise<v
   let going: Promise<void> | null = null
   const st: Station = {
     id, group, toys: [], ground: 0, ready: false, made: 0,
-    load: () => (going ??= build(st).then(() => { st.ready = true; group.userData.wake?.() }).catch((e) => { going = null; console.error('model for', id, e) })),
+    load: () => (going ??= build(st).then(() => { st.ready = true; group.userData.wake?.() }).catch((e) => { going = null; st.failed = true; console.error('model for', id, e) })),
   }
   return st
 }
