@@ -1,0 +1,47 @@
+/* The builder's controls. The 3D page and these buttons always show the same list. */
+import { PRICES, START_PARTS, tierFor, type PartId, type Tier } from '../../site/config'
+import type { Content } from '../../site/content/en'
+
+const ARROW = (up: boolean) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${up ? 'M5 15l7-7 7 7' : 'M5 9l7 7 7-7'}"/></svg>`
+
+export function setupBuilder(c: Content, changed: (parts: PartId[]) => void) {
+  let parts: PartId[] = [...START_PARTS]
+  const $ = <T extends Element>(s: string) => document.querySelector<T>(s)!
+  const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-part]')]
+  const list = $<HTMLOListElement>('.order'), status = $<HTMLElement>('#build-status')
+  const tier = (): Tier => tierFor(parts)
+
+  function draw() {
+    for (const b of buttons) b.setAttribute('aria-pressed', String(parts.includes(b.dataset.part as PartId)))
+    const t = tier()
+    $('.quote-name').textContent = c.build.tierNames[t]
+    $('.quote-price').textContent = c.from(PRICES.tiers[t])
+    if (c.local(PRICES.tiers[t])) { const s = document.createElement('small'); s.className = 'local'; s.textContent = c.local(PRICES.tiers[t]); $('.quote-price').append(' ', s) }
+    $('.quote-why').textContent = c.build.why[t]
+    list.replaceChildren(...parts.map((p, i) => {
+      const li = document.createElement('li'), n = c.build.parts[p], s = document.createElement('span')
+      s.textContent = n; li.append(s)
+      for (const d of [-1, 1]) {
+        const b = document.createElement('button')
+        b.type = 'button'; b.innerHTML = ARROW(d < 0); b.disabled = !parts[i + d]
+        b.setAttribute('aria-label', d < 0 ? c.build.up(n) : c.build.down(n))
+        b.addEventListener('click', () => {
+          const next = [...parts]; [next[i], next[i + d]] = [next[i + d], next[i]]; parts = next
+          draw(); changed(parts)
+          const row = list.children[i + d]?.querySelectorAll('button'), same = row?.[d < 0 ? 0 : 1]
+          ;(same && !same.disabled ? same : row?.[d < 0 ? 1 : 0])?.focus()
+        })
+        li.append(b)
+      }
+      return li
+    }))
+  }
+  for (const b of buttons) b.addEventListener('click', () => {
+    const p = b.dataset.part as PartId, on = parts.includes(p)
+    parts = on ? parts.filter((x) => x !== p) : [...parts, p]
+    status.textContent = on ? c.build.removed(c.build.parts[p]) : c.build.added(c.build.parts[p])
+    draw(); changed(parts)
+  })
+  draw()
+  return { parts: () => parts, tier, names: () => parts.map((p) => c.build.parts[p]), setOrder: (p: PartId[]) => { parts = p; draw() } }
+}

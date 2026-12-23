@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><title>Model viewer</title>
+<style>body{margin:0}canvas{display:block}</style>
+<script type="module">
+// development only: /models/view.html?m=page&bg=f2ede7&yaw=-.35&pitch=.18&d=16&y=3
+import * as THREE from 'three'
+import { studio } from '/src/world/look.ts'
+import { loadModel } from '/src/world/models.ts'
+const q = new URLSearchParams(location.search), n = (k, d) => Number(q.get(k) ?? d)
+const r = new THREE.WebGLRenderer({ antialias: true, alpha: true }); r.setPixelRatio(1); r.setSize(innerWidth, innerHeight); document.body.append(r.domElement)
+r.toneMapping = THREE.NeutralToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap
+const s = new THREE.Scene(); if (q.get('bg') !== 'none') s.background = new THREE.Color('#' + (q.get('bg') ?? 'f2ede7')); s.environment = studio(r); s.environmentIntensity = n('env', .62)
+const sun = new THREE.DirectionalLight('#fff4e4', n('sun', 2.3)); sun.position.set(-7.5, 15, 12); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 4; sun.shadow.normalBias = .03; sun.shadow.bias = -.0004
+Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11 }); s.add(sun)
+const f = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.ShadowMaterial({ opacity: .28 })); f.rotation.x = -Math.PI / 2; f.receiveShadow = true; s.add(f)
+const cam = new THREE.PerspectiveCamera(28, innerWidth / innerHeight, .5, 100), yaw = n('yaw', -.35), pi = n('pitch', .18), d = n('d', 16), y = n('y', 3), x = n('x', 0)
+cam.position.set(x + Math.sin(yaw) * Math.cos(pi) * d, y + Math.sin(pi) * d, Math.cos(yaw) * Math.cos(pi) * d); cam.lookAt(x, y, 0)
+const m = await loadModel(q.get('m')); const only = q.get('only'); for (const [k, o] of m.parts) if (!only || only.split(',').includes(k)) { if (only) o.position.x = 0; s.add(o) }
+await r.compileAsync(s, cam); r.render(s, cam); window.__ready = [...m.parts.keys()]
+</script>
