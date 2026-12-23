@@ -270,6 +270,33 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
     ndc.set((x / vw) * 2 - 1, 1 - (y / vh) * 2)
     return best
   }
+  /* A toy carried or thrown into another stop goes on living there, so it can still be seen, taken and simulated.
+     Its own place stays where it was, and it moves back once it is in it again. */
+  const visiting = new Map<Toy, { st: Station; parent: THREE.Object3D }>()
+  const move = (t: Toy, from: Station, to: Station, parent: THREE.Object3D) => {
+    const d = from.group.position.clone().sub(to.group.position)
+    from.toys.splice(from.toys.indexOf(t), 1); to.toys.push(t); parent.add(t.obj)
+    t.home.add(d); t.pos.add(d); t.obj.position.add(d); t.away = 0
+  }
+  /** Takes along what the hand holds, and what has flown within reach of the next stop. The builder's blocks belong to its page. */
+  const handOver = (from: Station, to: Station, x0: number, x1: number) => {
+    if (from === to || from === build) return
+    for (const t of [...from.toys]) {
+      const x = from.group.position.x + t.pos.x
+      if (t.state === 'home' || (t !== held && (x < x0 || x > x1))) continue
+      const was = visiting.get(t) ?? { st: from, parent: t.obj.parent! }
+      if (to === was.st) visiting.delete(t); else visiting.set(t, was)
+      move(t, from, to, to === was.st ? was.parent : to.group)
+      if (t === held) heldIn = to
+    }
+  }
+  /** Sends home those that have clicked back into their own place. */
+  const goHome = () => {
+    for (const [t, was] of visiting) if (t.state === 'home') {
+      const from = stations.find((s) => s.toys.includes(t))!
+      visiting.delete(t); phys.forget(t); move(t, from, was.st, was.parent)
+    }
+  }
   /** Follows the hand. Near its own place on screen, a toy feels the pull of it. */
   const follow = () => {
     if (!held || !heldIn) return
@@ -279,7 +306,7 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
     const [z0, z1] = phys.depth(held), z = hitP.z - grip.z, to = THREE.MathUtils.clamp(z, z0, z1) + grip.z
     if (z !== to - grip.z && Math.abs(ray.ray.direction.z) > 0.2) ray.ray.at((to - ray.ray.origin.z) / ray.ray.direction.z, hitP)
     aimAt.copy(hitP).sub(grip)
-    if (heldIn === build) { const near = Math.abs(aimAt.x - X.build) < 3; if (near) { // where the hand points on the page itself, not on the nearer plane the row is carried in
+    if (heldIn === build && !visiting.has(held)) { const near = Math.abs(aimAt.x - X.build) < 3; if (near) { // where the hand points on the page itself, not on the nearer plane the row is carried in
       const k = (heldIn.group.position.z + held.home.z - camera.position.z) / (aimAt.z - camera.position.z); build.carry(held, camera.position.x + (aimAt.x - camera.position.x) * k - X.build, camera.position.y + (aimAt.y - camera.position.y) * k) } }
     homeW.copy(held.home).add(heldIn.group.position)
     const a = look(aimAt), h = look(homeW), asp = vw / vh, reach = heldIn === build ? 0.36 : Math.max(0.09, Math.min(0.2, (held.size * 0.55 * h.size) / TH)), d = Math.hypot((a.x - h.x) * asp, a.y - h.y)
@@ -486,8 +513,11 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
     shared.ground.value = active === hero ? PLINTH : 0
     if (active.ready && !trip && phys.st !== active) {
       const S = STOPS[active.id], w = ((tall && S.tallSize) || S.size)[0] / 2, extra = active === numbersSt ? LAST : 0
-      phys.enter(active, active === hero ? { x0: hero.box.x0 - 1.2, x1: hero.box.x1 + 0.55, z0: -1.9, z1: 1.75 } : { x0: S.x + S.at[0] - w - 0.6, x1: S.x + S.at[0] + w + 0.8 + extra, z0: active.back ?? -4, z1: 6.4 })
+      const box = active === hero ? { x0: hero.box.x0 - 1.2, x1: hero.box.x1 + 0.55, z0: -1.9, z1: 1.75 } : { x0: S.x + S.at[0] - w - 0.6, x1: S.x + S.at[0] + w + 0.8 + extra, z0: active.back ?? -4, z1: 6.4 }
+      if (phys.st) handOver(phys.st, active, box.x0, box.x1)
+      phys.enter(active, box)
     }
+    goHome()
     if (held) follow()
     if (!trip && phys.step(dt, ride ? mPos : marble.position)) { busy = true; dirty = true }
     const reach = o.w * 0.9 + 18
@@ -511,7 +541,7 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
       if (st === phys.st && !trip && tr === 0 && n === i) for (const t of st.toys) {
         if (t.state === 'free' && lost(t, st)) { busy = true; t.away += dt; if (t.away > 1.3) phys.fetch(t) } else t.away = 0
       }
-      for (const t of st.toys) { if (t.state === 'home' && t.rest(dt)) busy = true; t.place(Math.min(made, t.obj.userData.k ?? 1), clock) }
+      for (const t of st.toys) { if (t.state === 'home' && t.rest(dt)) busy = true; t.place(Math.min(visiting.has(t) ? 1 : made, t.obj.userData.k ?? 1), clock) }
     }
     if (trip) {
       sink(trip.swapped ? 1 - smooth((trip.t - OUT) / (IN * 0.9)) : smooth(trip.t / OUT), o.x)
