@@ -9,7 +9,8 @@ def prof(r, h, sh, neck, foot):
     return p + [(neck, h + .08)]
 def liquid(r, top, c): return lathe(rounded([(0, .1), (r * .9, .1), (r * .9, top), (0, top)], .1, 6), c, seg=64, rough=.2, glow=.2)
 def vessel(name, r, h, sh, neck, foot, top, c, more):
-    part(name, [liquid(r, top, c), *more]); part(name + '_glass', [lathe(prof(r, h, sh, neck, foot), '#ffffff', seg=72)])
+    # the cap is a part of its own: it survives when the glass does not
+    part(name, [liquid(r, top, c)]); part(name + '_cap', more); part(name + '_glass', [lathe(prof(r, h, sh, neck, foot), '#ffffff', seg=72)])
 vessel('dropper', .5, 1.25, .34, .2, .14, .82, '#f0b03a', [cyl(.27, .34, at=(0, 0, 1.28), b=.07, **CAP), lathe(rounded([(0, 0), (.17, 0), (.2, .3), (.13, .55), (0, .58)], .12, 7), '#d9774a', seg=40, at=(0, 0, 1.58), rough=.45), cyl(.045, .95, IVORY, .01, at=(0, 0, .35), seg=18)])
 vessel('pump', .54, 1.6, .32, .2, .15, 1.08, '#8a5cf0', [cyl(.27, .26, at=(0, 0, 1.63), b=.07, **CAP), cyl(.08, .26, IVORY, .02, at=(0, 0, 1.85), seg=24), box(.36, .34, .2, CAP['c'], .09, at=(0, 0, 2.06), seg=5), box(.55, .2, .15, CAP['c'], .07, at=(.32, 0, 2.09), seg=5)])
 vessel('jar', .82, .74, .12, .72, .2, .56, '#a8dfb4', [cyl(.84, .34, at=(0, 0, .76), b=.11, **CAP)])

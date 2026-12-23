@@ -8,7 +8,7 @@ import bpy, bmesh, math, os, sys
 from mathutils import Matrix, Vector, noise
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-# Gabarito Black, digits only (OFL). Lot's own 4 and 5 are hard to recognise as numbers
+# Gabarito Black, digits only (OFL), for the error pages: Lot's own 4 and 5 are hard to recognise there
 DIGITS = os.path.join(HERE, 'gabarito-digits.ttf')
 FONT = os.path.join(HERE, '..', 'public', 'fonts', 'LOT.otf')
 RED, IVORY, WHITE, INK, CYAN, GREEN, AMBER = '#d62839', '#f2ede7', '#fffcf6', '#202020', '#12a9cf', '#a7c957', '#f0a63a'
@@ -145,9 +145,9 @@ def ribbed(r, h, c, n=36, depth=.03, at=(0, 0, 0), **k):
     o = extr(ring2, h, c, r=min(.05, h * .3), seg=3, smooth=60, **k)
     o.data.transform(Matrix.Translation(Vector(at) + Vector((0, 0, h / 2))) @ Matrix.Rotation(math.radians(90), 4, 'X')); return o
 
-def text(s, size, t, c, r=.02, at=(0, 0, 0), font=FONT, align='CENTER', **k):
+def text(s, size, t, c, r=.02, at=(0, 0, 0), font=FONT, align='CENTER', bevel=2, res=10, **k):
     cu = bpy.data.curves.new('x', 'FONT'); cu.body = s; cu.font = bpy.data.fonts.load(font, check_existing=True); cu.size = size; cu.align_x = align
-    cu.extrude = max(.001, t / 2 - r); cu.bevel_depth = r; cu.bevel_resolution = 2; cu.offset = -r; cu.resolution_u = 10
+    cu.extrude = max(.001, t / 2 - r); cu.bevel_depth = r; cu.bevel_resolution = bevel; cu.offset = -r; cu.resolution_u = res
     o = bpy.data.objects.new('x', cu); bpy.context.collection.objects.link(o)
     me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o)
     me.transform(Matrix.Rotation(math.radians(90), 4, 'X')); return dress(me, c, at=at, **k)
