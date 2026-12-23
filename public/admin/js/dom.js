@@ -15,6 +15,21 @@ const SVG = new Set(['g', 'path', 'rect', 'line', 'circle', 'text'])
 
 export const icon = (name) => h('i', { class: `ph ph-${name}`, 'aria-hidden': 'true' })
 
+/** A password input with a button that shows and hides what was typed. Hidden until asked. */
+export function passwordInput(props) {
+  const input = h('input', { ...props, type: 'password', autocapitalize: 'none', spellcheck: 'false' })
+  const button = h('button', { class: 'reveal', type: 'button', 'aria-controls': props.id, onclick: () => show(input.type === 'password') })
+  function show(on) {
+    input.type = on ? 'text' : 'password'
+    const label = on ? 'Hide password' : 'Show password'
+    button.setAttribute('aria-label', label)
+    button.title = label
+    button.replaceChildren(icon(on ? 'eye-slash' : 'eye'))
+  }
+  show(false)
+  return { input, hide: () => show(false), el: h('div', { class: 'password' }, input, button) }
+}
+
 let toastTimer
 export function toast(message) {
   const el = document.getElementById('toast')

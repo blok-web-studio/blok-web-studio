@@ -85,6 +85,11 @@ label, legend { font-weight: 600; }
 label span { font-weight: 400; }
 .err { color: var(--red); font-weight: 600; font-size: 1rem; }
 .err:empty { display: none; }
+.password { position: relative; }
+.password input { padding-right: 3.4rem; }
+.password input::-ms-reveal { display: none; }
+.reveal { position: absolute; inset: 0 0 0 auto; display: grid; place-items: center; width: 3rem; padding: 0; border: 0; background: none; color: var(--ink); font-size: 1.4rem; }
+.reveal:focus-visible { outline-color: var(--ink); outline-offset: -5px; border-radius: 12px; }
 .search { position: relative; flex: 1 1 16rem; }
 .search .ph { position: absolute; left: 0.9rem; top: 50%; translate: 0 -50%; font-size: 1.25rem; color: var(--ink); pointer-events: none; }
 .search input { padding-left: 2.7rem; }

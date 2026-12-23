@@ -340,6 +340,33 @@ test('both host entries answer, and a rewritten path still finds its route', asy
   assert.equal((await vercel.fetch(new Request('https://x.test/api/portfolio'))).status, 404);
 });
 
+test('unknown API addresses and methods get a short JSON error that search engines skip', async () => {
+  const { call } = setup();
+  for (const [method, path, status] of [['GET', '/api', 404], ['GET', '/api/', 404], ['GET', '/api/nope', 404], ['POST', '/api/nope/%E0%A4%A', 404], ['GET', '/api/auth/login', 405], ['GET', '/api/brief', 405], ['GET', '/api/briefs/', 401]]) {
+    const { status: got, headers, body } = await call(method, path);
+    assert.equal(got, status, path);
+    assert.match(headers.get('content-type'), /json/);
+    assert.equal(headers.get('x-robots-tag'), 'noindex, nofollow', path);
+    assert.equal(body.ok, false);
+    assert.ok(body.error && body.message, path);
+  }
+});
+
+test('the admin pages are noindex on both hosts, with and without a trailing path', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const read = (name) => readFile(new URL(`../${name}`, import.meta.url), 'utf8');
+  const { headers, rewrites } = JSON.parse(await read('vercel.json'));
+  const matching = (list, path) => list.filter((r) => new RegExp(`^${r.source}$`).test(path));
+  for (const path of ['/admin', '/admin/', '/admin/index.html', '/admin/js/main.js', '/api', '/api/briefs']) {
+    assert.ok(matching(headers, path).some((r) => r.headers.some((x) => x.key === 'X-Robots-Tag' && x.value.includes('noindex'))), path);
+  }
+  const page = rewrites.filter((r) => r.destination === '/admin/index.html');
+  assert.equal(matching(page, '/admin/nope/deeper').length, 1);
+  assert.equal(matching(page, '/admin/js/gone.js').length, 0);
+  assert.match(await read('netlify.toml'), /for = "\/admin\/\*"\s+\[headers\.values\]\s+X-Robots-Tag = "noindex, nofollow"/);
+  assert.match(await read('public/admin/index.html'), /<meta name="robots" content="noindex, nofollow">/);
+});
+
 test('a database failure is a 503, not a crash', async () => {
   const handle = createApp({
     env: { KV_REST_API_URL: 'https://redis.test', KV_REST_API_TOKEN: 't', BRIEF_IP_SALT: 'salt-salt-salt-salt', ADMIN_USERNAME: USER, ADMIN_PASSWORD: PASS },

@@ -4,8 +4,12 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/api/:path*",
-      "destination": "/api/index?__path=:path*"
+      "source": "/api/(.*)",
+      "destination": "/api/index?__path=$1"
+    },
+    {
+      "source": "/admin/((?!.*\\.).+)",
+      "destination": "/admin/index.html"
     },
     {
       "source": "/trial/:path*/",
@@ -83,7 +87,7 @@
       ]
     },
     {
-      "source": "/admin/:path*",
+      "source": "/admin(.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",
@@ -105,7 +109,7 @@
       ]
     },
     {
-      "source": "/api/(.*)",
+      "source": "/api(.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",

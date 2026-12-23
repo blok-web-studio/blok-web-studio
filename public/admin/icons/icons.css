@@ -39,4 +39,6 @@
 .ph.ph-x::before { content: "\e4f6"; }
 .ph.ph-download-simple::before { content: "\e20c"; }
 .ph.ph-bell::before { content: "\e0ce"; }
+.ph.ph-eye::before { content: "\e220"; }
+.ph.ph-eye-slash::before { content: "\e224"; }
 .ph.ph-sign-out::before { content: "\e42a"; }

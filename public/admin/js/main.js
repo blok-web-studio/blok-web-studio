@@ -15,12 +15,27 @@ const PAGES = {
   visits: { name: 'Visits', icon: 'chart-bar', world: 'ink', render: visitsPage },
   settings: { name: 'Settings', icon: 'gear', world: 'sand', render: settingsPage },
 }
+const LOST = { name: 'Page not found', world: 'red', render: lostPage }
 const REFRESH_MS = 60000
 const app = document.getElementById('app')
 const session = { testData: false, unread: 0, user: '' }
 let view = null, turn = 0, signedIn = false
 
-const parts = () => location.hash.replace(/^#\/?/, '').split('?')[0].split('/').map(decodeURIComponent)
+const decode = (part) => { try { return decodeURIComponent(part) } catch { return part } }
+const parts = () => location.hash.replace(/^#\/?/, '').split('?')[0].replace(/\/+$/, '').split('/').map(decode)
+
+/** The page for an address. Only Briefs has anything below it: one brief. */
+function pageFor([key, ...rest]) {
+  const known = Object.hasOwn(PAGES, key) && rest.length <= (key === 'briefs' ? 1 : 0)
+  return known ? PAGES[key] : LOST
+}
+function lostPage() {
+  return { band: h('h1', {}, LOST.name), body: h('div', { class: 'empty' }, h('p', {}, 'The address may be mistyped, or the page has moved.'), h('a', { class: 'btn', href: '#/' }, 'Open the overview')) }
+}
+
+// The host serves this page for any address under /admin/, so /admin/briefs opens as /admin/#/briefs.
+const below = location.pathname.replace(/^\/admin\/?(index\.html$)?/, '')
+if (below) history.replaceState(null, '', `/admin/#/${below}`)
 
 export function setUnread(n) {
   session.unread = n
@@ -46,7 +61,7 @@ function shell(page) {
 
 async function go() {
   if (!signedIn) return
-  const [key, ...rest] = parts(), page = PAGES[key] || PAGES['']
+  const where = parts(), rest = where.slice(1), page = pageFor(where)
   const mine = ++turn
   view?.stop?.()
   if (view?.page !== page) { view = { page, ...shell(page) }; view.band.append(h('h1', {}, page.name)); scrollTo(0, 0) }

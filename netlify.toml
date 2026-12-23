@@ -18,6 +18,12 @@
   to = "/admin/"
   status = 302
 
+# Files that exist are served first. The dashboard shows its own page for an unknown address.
+[[redirects]]
+  from = "/admin/*"
+  to = "/admin/index.html"
+  status = 404
+
 [[redirects]]
   from = "/sosun"
   to = "/trial/sosundatavuk/"

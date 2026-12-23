@@ -6,6 +6,7 @@
  * Dashboard: /admin/   The login below works only here.
  */
 import crypto from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import http from 'node:http'
 import { createApp } from '../server/app.js'
 import { memoryRedis } from './memory-redis.mjs'
@@ -42,12 +43,19 @@ async function start() {
   } })
 }
 
+// The headers and the fallback vercel.json gives the dashboard, so problems with them show up here.
+const adminHeaders = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')).headers.find((h) => h.source === '/admin(.*)').headers
+
 function middleware() {
   let app
   return async (req, res, next) => {
     const path = req.url.split('?')[0]
     if (path === '/admin') { res.statusCode = 302; res.setHeader('location', '/admin/'); return res.end() }
-    if (path === '/admin/') { req.url = '/admin/index.html'; return next() }
+    if (path.startsWith('/admin/')) {
+      for (const { key, value } of adminHeaders) res.setHeader(key, value)
+      if (!path.includes('.')) req.url = '/admin/index.html'
+      return next()
+    }
     if (!path.startsWith('/api/')) return next()
     try {
       const handle = await (app ??= start())
