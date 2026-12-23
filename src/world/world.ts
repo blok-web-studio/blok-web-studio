@@ -3,8 +3,8 @@ import * as THREE from 'three'
 import type { PartId } from '../../site/config'
 import { builder } from './builder'
 import { craft } from './craft'
-import { C, box, clamp01, lerp, smooth, type Station } from './kit'
-import { plastic, shared, studio } from './look'
+import { C, clamp01, lerp, smooth, type Station } from './kit'
+import { shared, studio } from './look'
 import { DESIGNS, makeMarble } from './marble'
 import { DEPTH, PLINTH, SIZE, STEP_GAP, businessSite, dewenProps, glyphixProps, interactive, numerals, onePage, shopApp, stacks, word, wordmark, workScreen, wrenfieldProps, type Work } from './stations'
 import { Physics, type Toy } from './toys'
@@ -23,16 +23,16 @@ const LAST = STEP_GAP * 3
 const SMALL: Record<string, Region> = { build: [0, 0.64, 0.55, 0.25], brief: [0, 0.72, 0.5, 0.18], process: [0, 0.42, 0.9, 0.4], care: [0, 0.72, 0.6, 0.16] }
 const STOPS: Record<string, Stop> = {
   hero: { x: X.hero, run: [0, 0], bg: C.redDeep, track: '#b01c2a', at: [0, 0, 0], size: [1, 1], yaw: -0.3, pitch: 0.16, wide: [0, 0, 1, 1], tall: [0, 0, 1, 1] },
-  craft: { x: X.craft, run: [-3.4, 3.4], bg: '#17324a', track: '#2c5474', at: [0, 2.9, 0.4], size: [9, 6.4], yaw: -0.42, pitch: 0.13, wide: RIGHT, tall: [0, 0.3, 0.94, 0.5], tallSize: [9, 6.6] },
+  craft: { x: X.craft, run: [-3.4, 3.4], bg: '#17324a', track: '#2c5474', at: [0, 3.2, 0.4], size: [9, 6.6], yaw: -0.42, pitch: 0.13, wide: RIGHT, tall: [0, 0.3, 0.94, 0.5], tallSize: [9, 6.6] },
   's-page': { x: X.page, run: [-3, 3], bg: C.ivory, track: '#f8efe0', at: [0.1, 2.95, 0.6], size: [6, 7.1], yaw: -0.38, pitch: 0.17, wide: RIGHT, tall: TOP },
   's-business': { x: X.business, run: [-3.4, 3.4], bg: C.ivory, track: '#f8efe0', at: [0.35, 2.45, 0.6], size: [9.4, 6.4], yaw: -0.34, pitch: 0.2, wide: RIGHT, tall: TOP },
   's-interactive': { x: X.interactive, run: [-3.2, 3.2], bg: C.ivory, track: '#f8efe0', at: [0, 2.9, 1], size: [7.4, 7], yaw: -0.4, pitch: 0.13, wide: RIGHT, tall: TOP },
   's-custom': { x: X.custom, run: [-3.4, 3.4], bg: C.ivory, track: '#f8efe0', at: [1.1, 2.9, 0.6], size: [9.2, 7], yaw: -0.24, pitch: 0.14, wide: RIGHT, tall: TOP },
   demos: { x: X.demos, run: [-7.5, 11], bg: AMBER, track: '#fbd48a', at: [-0.2, 2.7, 1], size: [19.2, 7.2], yaw: -0.16, pitch: 0.12, wide: [0.45, -0.08, 0.53, 0.8], tall: [0, 0.24, 0.98, 0.5], tallSize: [21.4, 7.2] },
   'w-dewen': { x: X.dewen, run: [-3.6, 3.6], bg: '#10291f', track: '#245444', at: [0, 2.9, 0], size: [11.6, 6.4], yaw: -0.14, pitch: 0.09, wide: SCREEN, tall: SCREEN_TALL, tallSize: [11.8, 7] },
-  'w-wrenfield': { x: X.wrenfield, run: [-3.8, 3.8], bg: SAND, track: '#cf9a63', at: [0, 3, 1], size: [10.8, 6.6], yaw: -0.2, pitch: 0.15, wide: SCREEN, tall: SCREEN_TALL, tallSize: [9.8, 7] },
+  'w-wrenfield': { x: X.wrenfield, run: [-3.8, 3.8], bg: SAND, track: '#cf9a63', at: [0, 3.55, 0.6], size: [10.8, 7.3], yaw: -0.2, pitch: 0.15, wide: SCREEN, tall: SCREEN_TALL, tallSize: [9.8, 7] },
   clients: { x: X.clients, run: [-5, 5], bg: '#d62839', track: '#b81f2e', at: [0, 2.3, 1], size: [15.4, 5.8], yaw: -0.16, pitch: 0.13, wide: [0.43, -0.1, 0.55, 0.74], tall: [0, 0.22, 0.98, 0.46], tallSize: [17, 5.8] },
-  'w-glyphix': { x: X.glyphix, run: [-3.8, 3.8], bg: '#0c0d0c', track: '#2b2e27', at: [0, 3, 1], size: [10.6, 6.6], yaw: -0.26, pitch: 0.1, wide: SCREEN, tall: SCREEN_TALL, tallSize: [9.8, 7] },
+  'w-glyphix': { x: X.glyphix, run: [-3.8, 3.8], bg: '#0c0d0c', track: '#2b2e27', at: [0.3, 3.55, 0.6], size: [9.6, 7.3], yaw: -0.2, pitch: 0.1, wide: SCREEN, tall: SCREEN_TALL, tallSize: [9.8, 7] },
   process: { x: X.process, run: [-1.8, LAST + 1.8], bg: LEAF, track: '#8fb043', at: [0.2, 2.1, 0.6], size: [14.6, 6], yaw: -0.2, pitch: 0.15, wide: [0.44, -0.36, 0.52, 0.78], tall: [0, 0.2, 0.94, 0.5], tallSize: [7.4, 5.4] },
   build: { x: X.build, run: [-3, 3], bg: BLUE, track: '#1c8fb0', at: [0, 3.1, 0.6], size: [6.2, 7.2], yaw: -0.34, pitch: 0.12, wide: RIGHT, tall: [0, 0.57, 0.8, 0.28] },
   care: { x: X.care, run: [-3.2, 3.2], bg: BLUE, track: '#1c8fb0', at: [0, 1.95, 0.6], size: [9, 5.6], yaw: -0.28, pitch: 0.2, wide: [0.44, -0.18, 0.5, 0.8], tall: [0, 0.6, 0.72, 0.28] },
@@ -60,7 +60,7 @@ export interface World {
   /** Takes the scene apart and builds another. `swap` runs while nothing is standing. */
   travel: (id: string, swap: () => void) => Promise<void>
   here: () => string
-  /** True while a toy is in the hand. */
+  /** True while a finger is on a toy it could take, or has one in the hand. */
   holding: () => boolean
 }
 
@@ -125,24 +125,19 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
   const phys = new Physics(track.samples, R)
 
   /* ---------- stations ---------- */
-  const hero = wordmark('hero', X.hero, PLINTH), seat = wordmark('brief', X.brief, 0, true, () => phys.leave())
-  /* The table: a thick top on round legs, as wide as the word on it. */
-  const tables = [false, true].map((stacked) => {
-    hero.setStacked(stacked)
-    const g = new THREE.Group(), x1 = 1.05, x0 = hero.box.x0 - 0.75, w = x1 - x0, z = 1.75, slab = box(w, 0.85, z * 2, plastic(AMBER, 0.42, 0.4), 0.3); slab.position.set((x0 + x1) / 2, -0.425, 0); g.add(slab)
-    for (const x of [x0 + 0.95, x1 - 0.95]) for (const d of [-0.85, 0.85]) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, PLINTH - 0.7, 40), plastic('#f4e6d2', 0.42, 0.4)); leg.position.set(x, -0.35 - PLINTH / 2, d); leg.castShadow = leg.receiveShadow = true; g.add(leg) }
-    hero.group.add(g)
-    return { g, edge: { x0, x1, z } }
-  })
+  const bridge = [new THREE.Group(), new THREE.Group()]
+  const hero = wordmark('hero', X.hero, PLINTH, false, bridge), seat = wordmark('brief', X.brief, 0, true, [], () => phys.leave())
+  /* The bridge the word stands on. Its sizes are in models/platform.py */
+  const tables = [false, true].map((stacked, i) => { hero.setStacked(stacked); hero.group.add(bridge[i]); return { g: bridge[i], edge: { x0: hero.box.x0 - 0.75, x1: 1.05, z: 1.78 } } })
   // on the first look it comes up under the letters once the camera has moved clear of the words
   hero.stand = (k) => { for (const t of tables) t.g.position.y = -11 * (1 - smooth(k, 0, 0.75)) - 20 * (1 - smooth(intro, 0.3, 0.85)) }
   const works: Record<string, Work> = {
-    dewen: workScreen(X.dewen, { id: 'dewen', shots: 5, body: '#1f4a39', at: [0, 3.75, -1.6], s: 0.84, props: dewenProps }),
-    wrenfield: workScreen(X.wrenfield, { id: 'wrenfield', shots: 4, body: '#a8703d', at: [0, 3.95, -1.6], s: 1, props: wrenfieldProps }),
-    glyphix: workScreen(X.glyphix, { id: 'glyphix', shots: 3, body: '#26292a', at: [0, 3.95, -1.6], s: 1, props: glyphixProps }),
+    dewen: workScreen(X.dewen, { id: 'dewen', shots: 5, body: '#1f4a39', at: [0, 3.75, -1.6], s: 0.84, props: (st) => dewenProps(st, phys) }),
+    wrenfield: workScreen(X.wrenfield, { id: 'wrenfield', shots: 4, body: '#a8703d', at: [0, 4.85, -1.6], s: 0.84, props: wrenfieldProps }),
+    glyphix: workScreen(X.glyphix, { id: 'glyphix', shots: 3, body: '#26292a', at: [0, 4.85, -1.6], s: 0.84, props: glyphixProps }),
   }
   const build = builder(X.build, phys)
-  const stations: Station[] = [hero, craft(X.craft, phys), onePage(X.page), businessSite(X.business), interactive(X.interactive), shopApp(X.custom), word('demos', X.demos - 3.9, 'DEMO', C.ink, 3.1, -0.4), works.dewen, works.wrenfield,
+  const stations: Station[] = [hero, craft(X.craft, phys), onePage(X.page), businessSite(X.business, phys), interactive(X.interactive), shopApp(X.custom), word('demos', X.demos - 3.9, 'DEMO', C.ink, 3.6, -0.4), works.dewen, works.wrenfield,
     word('clients', X.clients, lang === 'tr' ? 'CANLI' : 'LIVE', C.ivory, lang === 'tr' ? 2.95 : 3.7, 0), works.glyphix, numerals(X.process), build, stacks(X.care), seat]
   const byId = new Map(stations.map((s) => [s.id, s]))
   const numbersSt = byId.get('process')!
@@ -274,7 +269,7 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
     if (pressed && e.pointerId === pressed.id) {
       moved = Math.max(moved, Math.hypot(e.clientX - sx, e.clientY - sy))
       trail.push({ t: performance.now(), x: e.clientX, y: e.clientY }); if (trail.length > 8) trail.shift()
-      if (!held && pressed.hit && moved > (pressed.touch ? 9 : 4)) {
+      if (!held && pressed.hit && moved > (pressed.touch ? 7 : 4)) {
         // a swipe up or down belongs to the page, a sideways one takes the toy
         if (!pressed.touch || Math.abs(e.clientX - sx) > Math.abs(e.clientY - sy)) { clearTimeout(wait); take(pressed.hit, e) } else { clearTimeout(wait); pressed = null }
       }
@@ -405,7 +400,7 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
     shared.ground.value = active === hero ? PLINTH : 0
     if (active.ready && !trip && phys.st !== active) {
       const S = STOPS[active.id], w = ((tall && S.tallSize) || S.size)[0] / 2, extra = active === numbersSt ? LAST : 0
-      phys.enter(active, active === hero ? { x0: hero.box.x0 - 1.2, x1: hero.box.x1 + 0.55, z0: -1.9, z1: 1.75 } : { x0: S.x + S.at[0] - w - 0.6, x1: S.x + S.at[0] + w + 0.8 + extra, z0: -4, z1: 6.4 })
+      phys.enter(active, active === hero ? { x0: hero.box.x0 - 1.2, x1: hero.box.x1 + 0.55, z0: -1.9, z1: 1.75 } : { x0: S.x + S.at[0] - w - 0.6, x1: S.x + S.at[0] + w + 0.8 + extra, z0: active.back ?? -4, z1: 6.4 })
     }
     if (held) follow()
     if (!trip && phys.step(dt, marble.position)) { busy = true; dirty = true }
@@ -451,7 +446,7 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
       if (raw > 21) { slow++; fast = 0 } else { fast++; if (fast > 90) slow = 0 }
       if (slow > 24 && dpr > 0.8) { dpr = Math.max(0.8, dpr * 0.84); slow = 0; renderer.setPixelRatio(dpr) }
     }
-    if (import.meta.env.DEV || location.search.includes('stats')) (window as unknown as { __blok: object }).__blok = { u, dpr, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, awake, ball: look(marble.position), stop: active.id, toys: () => active!.toys.map((t) => ({ state: t.state, p: look(homeW.copy(t.loose ? t.pos : t.home).add(active!.group.position)), h: look(homeW.copy(t.home).add(active!.group.position)) })) }
+    if (import.meta.env.DEV || location.search.includes('stats')) (window as unknown as { __blok: object }).__blok = { u, dpr, scene, camera, marble, active, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, awake, ball: look(marble.position), stop: active.id, toys: () => active!.toys.map((t) => ({ state: t.state, p: look(homeW.copy(t.loose ? t.pos : t.home).add(active!.group.position)), h: look(homeW.copy(t.home).add(active!.group.position)) })) }
     if (awake > 0 && !document.hidden) raf = requestAnimationFrame(frame)
   }
   /* models arrive in the order they will be seen, and are sent to the graphics card before they are needed */
@@ -501,7 +496,7 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
     onStop: (f) => { stopCb = f; uShown = -1 },
     onOpen: (f) => { openCb = f },
     start: () => { running = true; u = toU(y); if (u > 0.3) { intro = 1; for (const s of stations) s.made = 0 } introOn = true; renderer.compile(scene, camera); wake(); setTimeout(fetchAll, 120) },
-    holding: () => !!held && !held.fixed && !held.obj.userData.screen,
+    holding: () => { const t = held ?? pressed?.hit?.[0]; return !!t && !t.fixed && !t.obj.userData.screen },
     here: () => active?.id ?? 'hero',
     travel: (id, swap) => new Promise((done) => {
       const target = byId.get(id)!, n = ranges.findIndex((r) => r.id === id)

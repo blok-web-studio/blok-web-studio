@@ -21,17 +21,18 @@ export function builder(x: number, phys: Physics): Builder {
   let rows: Row[] = [], want: Id[] = [], model: Model | null = null, height = 2.4, wantH = 2.4, scale = 1, first = true, wait = 0, gap = 0
   const slab = plastic(C.white, 0.42)
   const mid = box(W + PAD * 2, 1, 0.26, slab, 0.02), top = box(W + PAD * 2, 0.4, 0.26, slab, 0.12), low = box(W + PAD * 2, 0.4, 0.26, slab, 0.12)
-  const foot = box(3.4, 0.22, 1.5, plastic(C.ink), 0.09), card = new THREE.Group()
-  const st = station('build', x, async (s) => { model = await loadModel('rows'); card.add(mid, top, low); foot.position.set(0, 0.11, 0); s.group.add(card, foot); draw() }) as Builder
+  const foot = box(3.4, 0.2, 1.5, plastic(C.ink), 0.09), card = new THREE.Group()
+  const st = station('build', x, async (s) => { model = await loadModel('rows'); card.add(mid, top, low); foot.position.set(0, 0.1, 0); s.group.add(card, foot); draw() }) as Builder
   const hOf = (id: Id) => (id === 'opening' ? 1.3 : ROW)
   const make = (id: Id): Row => {
-    const m = model!.parts.get(id)!.clone(); m.scale.setScalar(scale); m.position.set(0, 0, Z()); m.quaternion.identity(); st.group.add(m)
+    const m = model!.parts.get(id)!.clone(); m.scale.setScalar(scale); m.position.set(0, 0, 0); m.quaternion.identity(); st.group.add(m)
     const toy = new Toy(m, { fixed: id === 'opening', pops: true, tap: (t) => { t.vel.z = 6 } })
-    m.userData.row = id
+    m.userData.row = id; toy.home.z = Z(toy)
     st.toys.push(toy); if (phys.st === st) phys.add(toy)
     return { id, toy, y: 0, gone: 0, h: hOf(id) }
   }
-  const Z = () => 0.13 + 0.2 * scale
+  /** Every row lies with its back on the page, however far its toys stand out. */
+  const Z = (t: Toy) => 0.132 + t.half.z
   const layout = () => {
     const live = rows.filter((r) => !r.gone), total = live.reduce((a, r) => a + r.h + GAP, 0) - GAP + PAD * 2
     scale = Math.min(1, TOP / total); wantH = total * scale
@@ -44,7 +45,7 @@ export function builder(x: number, phys: Physics): Builder {
     const was = scale, next = want.map((id) => rows.find((r) => r.id === id && !r.gone) ?? make(id)), fresh = next.filter((r) => !rows.includes(r))
     rows = [...next, ...rows.filter((r) => r.gone)]
     layout()
-    next.forEach((r, i) => { r.toy.order = 0.4 + (0.6 * i) / Math.max(1, next.length - 1); if (first || fresh.includes(r)) r.toy.home.set(0, r.y, Z()); if (was !== scale || fresh.includes(r)) resize(r) })
+    next.forEach((r, i) => { r.toy.order = 0.4 + (0.6 * i) / Math.max(1, next.length - 1); if (first || fresh.includes(r)) r.toy.home.set(0, r.y, Z(r.toy)); if (was !== scale || fresh.includes(r)) resize(r) })
     if (first) height = wantH; else for (const r of fresh) r.toy.grow = 0
     // rows close up only once the one that goes is nearly gone, and a new one waits for its gap
     wait = rows.some((r) => r.gone === 1) ? 0.09 : 0; gap = fresh.length && !first ? 0.12 : 0
@@ -88,7 +89,7 @@ export function builder(x: number, phys: Physics): Builder {
       if (t.grow < 1) moving = true
       if (Math.abs(t.fit - 1) > 0.002) { t.fit += (1 - t.fit) * e; moving = true } else t.fit = 1
       if (wait) continue
-      t.home.z = Z()
+      t.home.z = Z(t)
       if (Math.abs(r.y - t.home.y) > 0.002) { t.home.y += (r.y - t.home.y) * e; moving = true; phys.settle(t) } else if (t.home.y !== r.y) { t.home.y = r.y; phys.settle(t) }
     }
     return moving

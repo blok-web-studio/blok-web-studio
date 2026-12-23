@@ -4,7 +4,7 @@ import { WORK_URLS, type WorkId } from '../site/config'
 import { setupBrief } from './ui/brief'
 import { setupBuilder } from './ui/build'
 import { setupLoader } from './ui/loader'
-import { onSwipe } from './ui/swipe'
+import { sideScroll } from './ui/swipe'
 import type { StopRange, World } from './world/world'
 
 const root = document.documentElement
@@ -67,6 +67,7 @@ const steps: Record<string, HTMLElement[]> = {}
 for (const s of stops) { const l = [...s.querySelectorAll<HTMLElement>('[data-step]')]; if (l.length) { steps[s.dataset.stop!] = l; l[0].classList.add('on') } }
 function setHeader(id: string) {
   root.style.setProperty('--head', DARK.has(id) ? 'var(--ivory)' : 'var(--ink)')
+  root.style.setProperty('--head-on', DARK.has(id) ? 'var(--ink)' : 'var(--ivory)')
   root.style.setProperty('--head-bg', id === 'brief' ? '#c8202f' : id === 'build' ? '#27b0d3' : 'transparent')
   root.classList.toggle('past-hero', id !== 'hero')
   for (const a of links) { if (a.hash === '#' + groupOf(id)) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current') }
@@ -74,7 +75,9 @@ function setHeader(id: string) {
 function onStop(id: string, p: number) {
   const i = stops.findIndex((s) => s.dataset.stop === id)
   setHeader(p > 1.5 && stops[i + 1] ? stops[i + 1].dataset.stop! : id)
-  steps[id]?.forEach((s, k) => s.classList.toggle('on', k === 0 || p * 4 > k + 0.04))
+  // one step at a time, the one the scene is showing. The page turns its blocks over a little before a quarter is up
+  const list = steps[id]
+  if (list) { const at = Math.min(list.length - 1, Math.max(0, Math.floor(p * list.length + (id === 'craft' ? 0.25 : -0.04)))); list.forEach((s, k) => { s.classList.toggle('on', k === at); s.classList.toggle('past', k < at); s.querySelector('button')?.setAttribute('aria-current', k === at ? 'step' : 'false') }) }
 }
 
 /* ---------- menu ---------- */
@@ -116,27 +119,10 @@ document.addEventListener('click', async (e) => {
   if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); h.style.outline = 'none' }
 })
 
-/* ---------- sideways: the next thing, whatever that is here ---------- */
+/* ---------- sideways ---------- */
 const glide = (y: number) => { if (lenis) lenis.scrollTo(y, { duration: 0.9 }); else scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' }) }
-const stepAt = (id: string) => { const r = ranges.find((v) => v.id === id)!, n = steps[id].length; return Math.min(n - 1, Math.max(0, Math.floor(((scrollY - r.a) / (r.b - r.a)) * n))) }
 const toStep = (id: string, k: number) => { const r = ranges.find((v) => v.id === id)!; glide(r.a + ((r.b - r.a) * (k + 0.5)) / steps[id].length) }
-/** Goes on by one inside a stop: a step, or a screen of a site. False when there is nothing further that way. */
-function within(id: string, dir: 1 | -1) {
-  if (!world) return false
-  if (steps[id]) { const k = stepAt(id) + dir; if (k < 0 || k >= steps[id].length) return false; toStep(id, k); return true }
-  return id.startsWith('w-') && world.shot(id.slice(2), dir, false)
-}
-onSwipe((dir, from) => {
-  if (going || root.classList.contains('menu-open')) return
-  if (from.closest('#brief-form')) { if (brief.swipe(dir)) return } else if (from.closest('.faq, .done, .direct, .foot')) return
-  const y = scrollY + vh * 0.35
-  let i = 0; ranges.forEach((r, k) => { if (y >= r.a) i = k })
-  if (within(ranges[i].id, dir)) return
-  const next = ranges[i + dir]
-  // back lands on the last step of the stop before, so that going back undoes going on
-  if (next) glide(world && dir < 0 && steps[next.id] ? next.a + (next.b - next.a) * 0.875 : Math.ceil(next.a))
-}, () => !!world?.holding())
-for (const b of document.querySelectorAll<HTMLButtonElement>('[data-by-step]')) b.addEventListener('click', () => { if (world) within(b.closest<HTMLElement>('[data-stop]')!.dataset.stop!, Number(b.dataset.byStep) as 1 | -1) })
+sideScroll(() => going || !!world?.holding())
 
 for (const b of document.querySelectorAll<HTMLButtonElement>('[data-shot]')) b.addEventListener('click', () => world?.shot(b.dataset.work!, Number(b.dataset.shot)))
 

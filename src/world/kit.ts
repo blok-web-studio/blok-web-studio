@@ -32,6 +32,8 @@ export interface Station {
   /** Height of what the toys stand on. */
   ground: number
   /** The top of a table with nothing beyond its edges but the floor below. */
+  /** How far back a thrown toy may go, when that is further than usual. */
+  back?: number
   table?: { x0: number; x1: number; z: number }
   ready: boolean
   /** The models could not be loaded. The words of the stop stand alone. */

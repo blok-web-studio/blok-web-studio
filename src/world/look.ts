@@ -34,7 +34,7 @@ export function toyMaterial({ ao, coat = 0.55, tint = '#ffffff' }: ToyLook = {})
   m.onBeforeCompile = (sh) => {
     sh.uniforms.occl = { value: ao ?? null }; sh.uniforms.glowK = glow; sh.uniforms.ground = shared.ground
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 col; attribute vec2 uv1; varying vec2 vAo; varying vec2 vMr; varying float vGlow; varying vec3 vW;')
-      .replace('#include <color_vertex>', 'vColor = vec4(1.); vColor.rgb = col.rgb; vGlow = 1. - col.a; vAo = uv; vMr = uv1;')
+      .replace('#include <color_vertex>', 'vColor = vec4(1.); vColor.rgb = col.rgb;\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb *= instanceColor.rgb;\n#endif\nvGlow = 1. - col.a; vAo = uv; vMr = uv1;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvW = (modelMatrix * vec4(transformed, 1.)).xyz;')
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D occl; uniform float ground, glowK; varying vec2 vAo; varying vec2 vMr; varying float vGlow; varying vec3 vW;')
       .replace('#include <color_fragment>', `${CONTACT}

@@ -1,5 +1,5 @@
 /* Builds the page body and head from the content files. Runs at build time and in the dev server. */
-import { GLYPHS } from '../src/world/glyphs'
+import { GLYPHS, standing } from '../src/world/glyphs'
 import { BUDGETS, LINKS, PARTS, PRICES, PROJECT_TYPES, SITE, UPDATED, WORK_URLS, START_PARTS, money, tierFor, type Tier, type WorkId } from './config'
 import { en, type Content } from './content/en'
 import { tr } from './content/tr'
@@ -11,8 +11,8 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 /** Row height of the stacked letters, the same as in the 3D world. */
 const LINE = 1 + 0.05 / 3
 const glyphPath = (ch: string, x: number, row: number, grounded: boolean) => {
-  const g = GLYPHS[ch]
-  return g.d.map(([c, ...n]) => c + n.map((v, i) => (i % 2 ? 1.0343 - v + (grounded ? g.b[1] : 0) + row * LINE : v + x).toFixed(4)).join(' ')).join('')
+  const g = GLYPHS[ch], f = grounded ? standing(ch) : { k: 1, x: 0, y: 0 }
+  return g.d.map(([c, ...n]) => c + n.map((v, i) => (i % 2 ? 1.0343 - (v * f.k + f.y) + row * LINE : v * f.k + f.x + x).toFixed(4)).join(' ')).join('')
 }
 /** The wordmark as flat vector shapes. Viewbox units match the 3D letters. */
 export function wordmark(cls: string, rows = ['BLOK.'], grounded = false) {
@@ -38,8 +38,13 @@ const still = (c: Content, name: string) => {
   return `<img class="still" data-src="/stills/${name}.webp" ${rest}><noscript><img class="still" src="/stills/${name}.webp" loading="lazy" ${rest}></noscript>`
 }
 
+/** Both languages side by side, the present one filled in. */
+const languages = (c: Content) => `<div class="lang" role="group" aria-label="${esc(c.language)}">${[en, tr].map((l) => l.lang === c.lang ? `<span lang="${l.lang}" aria-current="true">${l.lang.toUpperCase()}</span>` : `<a href="${c.otherLang.href}" hreflang="${l.lang}" lang="${l.lang}" aria-label="${c.otherLang.label}">${l.lang.toUpperCase()}</a>`).join('')}</div>`
+
 export function renderBody(c: Content) {
-  const nav = (['services', 'work', 'process', 'build'] as const).map((k) => `<a href="#${k}">${esc(c.nav[k])}</a>`).join('')
+  // on phones each link is a building block with something from that part of the page on it
+  const toy = { services: 'business', work: 'interactive', process: 'process', build: 'one-page', brief: 'other' }
+  const nav = (Object.keys(toy) as (keyof typeof toy)[]).map((k) => `<a class="nav-${k}" href="#${k}"><span>${esc(c.nav[k])}</span><img src="/tiles/${toy[k]}.webp" alt="" width="340" height="240" loading="lazy" decoding="async"></a>`).join('')
   const b = c.brief
   const tier = tierFor(START_PARTS)
 
@@ -47,7 +52,8 @@ export function renderBody(c: Content) {
 <a class="skip" href="#main">${esc(c.skip)}</a>
 <header class="top">
   <a class="logo" href="#hero" aria-label="BLOK.">${wordmark('logo-svg')}</a>
-  <nav class="nav" id="nav" aria-label="${esc(c.menu)}">${nav}<a class="nav-brief" href="#brief">${esc(c.nav.brief)}</a><a class="lang" href="${c.otherLang.href}" hreflang="${c.otherLang.lang}" lang="${c.otherLang.lang}" aria-label="${c.otherLang.label}"><span class="lang-long">${c.otherLang.label}</span><span class="lang-short">${c.otherLang.short}</span></a></nav>
+  <nav class="nav" id="nav" aria-label="${esc(c.menu)}">${nav}</nav>
+  ${languages(c)}
   <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav" data-open="${esc(c.menu)}" data-close="${esc(c.close)}">${esc(c.menu)}</button>
 </header>
 <div class="world" id="world" aria-hidden="true"></div>
@@ -108,9 +114,8 @@ function line(name: string, label: string, attrs: string, hint = '') {
 }
 /** A stop that goes through steps as the page scrolls. */
 function steps(c: Content, id: 'craft' | 'process', t: Content['craft']) {
-  const list = t.steps.map((s, i) => `<li data-step="${i}"><h3>${esc(s.name)}</h3><p>${esc(s.text)}</p></li>`).join('')
-  return stop(id, id, `<div class="copy"><h2>${esc(t.title)}</h2><ol class="steps">${list}</ol>
-  <div class="shots step-nav"><button type="button" data-by-step="-1" aria-label="${esc(c.prevStep)}">${chev('left')}</button><button type="button" data-by-step="1" aria-label="${esc(c.nextStep)}">${chev('right')}</button></div></div>${still(c, id)}`, id === 'craft' ? 'process craft' : 'process')
+  const list = t.steps.map((s, i) => `<li data-step="${i}"><h3>${esc(s.name)}</h3><div><p>${esc(s.text)}</p></div></li>`).join('')
+  return stop(id, id, `<div class="copy"><h2>${esc(t.title)}</h2><ol class="steps">${list}</ol></div>${still(c, id)}`, id === 'craft' ? 'process craft' : 'process')
 }
 /** A price in the reader's own money, set lighter than the real one. */
 const local = (c: Content, n: number) => (c.local(n) ? ` <small class="local">${esc(c.local(n))}</small>` : '')

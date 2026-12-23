@@ -53,7 +53,7 @@ function firstLoad(): Plugin {
         for (const f of out) if (f.type === 'chunk' && /^(world|lenis)$/.test(f.name)) { const b = Buffer.from(f.code); add(f.fileName, b.length, gzipSync(b).length) }
         // the decoder for the models
         for (const f of out) if (f.type === 'asset' && /draco\/draco_(wasm_wrapper\.js|decoder\.wasm)$/.test(f.originalFileNames[0] ?? '')) add(f.fileName, f.source.length, gzipSync(f.source).length)
-        for (const n of ['letters.glb', 'letters.webp']) { const s = statSync(join(import.meta.dirname, 'public/models', n)).size; add('models/' + n, s, s) }
+        for (const n of ['letters.glb', 'letters.webp', 'platform.glb', 'platform.webp']) { const s = statSync(join(import.meta.dirname, 'public/models', n)).size; add('models/' + n, s, s) }
         return html.replace('</body>', `<script type="application/json" id="load">${JSON.stringify(ctx.bundle ? list : {})}</script></body>`)
       },
     },

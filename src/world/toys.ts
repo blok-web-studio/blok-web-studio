@@ -21,6 +21,10 @@ export interface ToyOptions {
   /** Pops up in its own place instead of falling in from above. */
   pops?: boolean
   tap?: (t: Toy) => void
+  /** Goes over at a touch, away from what touched it. */
+  domino?: boolean
+  /** Breaks when it hits something hard, or is hit. */
+  brittle?: boolean
 }
 const tmp = new THREE.Vector3(), tq = new THREE.Quaternion(), te = new THREE.Euler()
 
@@ -32,13 +36,16 @@ export class Toy {
   off = new THREE.Vector3(); vel = new THREE.Vector3(); rot = new THREE.Vector3(); rvel = new THREE.Vector3()
   /** Size while it appears or goes, 0 to 1, and while the whole row changes size. */
   grow = 1; fit = 1; pops: boolean
+  /** Something stands on it. */
+  bears = false
   hot = false; lift = 0; click = 0; phase = 0
   /** Where physics last put it. */
   pos = new THREE.Vector3(); turn = new THREE.Quaternion()
   half = new THREE.Vector3(); mid = new THREE.Vector3(); bounds = new THREE.Box3()
   body: CANNON.Body | null = null
   order: number; on?: Toy; fixed: boolean; bob: number; shape: NonNullable<ToyOptions['shape']>; boxes?: ToyOptions['boxes']
-  onTap?: (t: Toy) => void
+  onTap?: (t: Toy) => void; onGrab?: () => void; onBreak?: () => void
+  domino: boolean; brittle: boolean
   size: number
   scale0: THREE.Vector3
   constructor(public obj: THREE.Object3D, o: ToyOptions = {}) {
@@ -48,7 +55,7 @@ export class Toy {
     obj.traverse((c) => { const m = c as THREE.Mesh; if (!m.isMesh || m.userData.noBounds) return; m.geometry.computeBoundingBox(); b.copy(m.geometry.boundingBox!).applyMatrix4(tmpM.multiplyMatrices(inv, m.matrixWorld)); this.bounds.union(b) })
     this.bounds.getSize(this.half).multiply(obj.scale).multiplyScalar(0.5); this.bounds.getCenter(this.mid).multiply(obj.scale)
     this.size = Math.max(this.half.x, this.half.y, this.half.z)
-    this.order = o.order ?? 0.5; this.on = o.on; this.fixed = !!o.fixed; this.pops = !!o.pops; this.bob = o.bob ?? 0; this.shape = o.shape ?? 'box'; this.boxes = o.boxes; this.onTap = o.tap
+    this.order = o.order ?? 0.5; this.on = o.on; if (o.on) o.on.bears = true; this.fixed = !!o.fixed; this.pops = !!o.pops; this.bob = o.bob ?? 0; this.shape = o.shape ?? 'box'; this.boxes = o.boxes; this.onTap = o.tap; this.domino = !!o.domino; this.brittle = !!o.brittle
     obj.userData.toy = this
   }
   hop(v = 4.5, spin: 'x' | 'y' | 'z' | '' = '', dir = 1) {
@@ -73,6 +80,13 @@ export class Toy {
     if (!live) { off.set(0, 0, 0); vel.set(0, 0, 0); rot.set(0, 0, 0); rvel.set(0, 0, 0); this.lift = up }
     return live
   }
+  /** How far this one is, with the stop at `k`. What stands on something else comes once that has landed. */
+  private share(k: number): number {
+    if (this.pops && this.on) { const from = this.on.lands(); return clamp01((k - from - (1 - from) * 0.55 * this.order) / ((1 - from) * 0.45)) }
+    return clamp01(k * this.pace() - this.order * 0.62)
+  }
+  private pace() { return this.bears && !this.pops ? 2.3 : 1.62 }
+  private lands(): number { return this.pops && this.on ? 1 : Math.min(1, ((this.pops ? 1 : 0.72) + this.order * 0.62) / this.pace()) }
   /** Writes the transform. `k` is how far the stop is built: 0 is taken apart, 1 is standing. */
   place(k: number, t: number) {
     const o = this.obj
@@ -83,17 +97,18 @@ export class Toy {
       const s = 1 + this.lift * 0.035 + Math.sin(this.click * Math.PI) * 0.09
       o.scale.copy(this.scale0).multiplyScalar(s * this.fit * Math.max(0.001, this.grow)); o.position.z += (1 - this.grow) * 0.5
     } else { o.position.copy(this.pos); o.quaternion.copy(this.turn); o.scale.copy(this.scale0) }
-    const a = k >= 1 ? 1 : clamp01(k * 1.62 - this.order * 0.62)
+    const a = k >= 1 ? 1 : this.share(k)
     o.visible = a > 0 && this.grow > 0.01
     if (this.pops && a > 0 && a < 1) {
-      // a little past its size, then back
-      const q = a - 1, s = 1 + 2.4 * q * q * q + 1.4 * q * q
+      // a little past its size, then back, unless it would grow into what it stands on
+      const q = a - 1, s = this.on ? 1 + q * q * q : 1 + 2.4 * q * q * q + 1.4 * q * q
       o.scale.multiplyScalar(Math.max(0.001, s)); o.position.z += (1 - smooth(a, 0, 0.7)) * 0.5
     } else if (a > 0 && a < 1) {
       // falls into place, then one small bounce
-      const fall = a < 0.72 ? 1 - (a / 0.72) ** 2 : 0, bounce = a > 0.72 ? Math.sin(((a - 0.72) / 0.28) * Math.PI) * 0.045 : 0
+      const still = !!this.on || this.bears || this.domino
+      const fall = a < 0.72 ? 1 - (a / 0.72) ** 2 : 0, bounce = a > 0.72 && !still ? Math.sin(((a - 0.72) / 0.28) * Math.PI) * 0.045 : 0
       o.position.y += (fall + bounce) * (9 + this.order * 4)
-      o.quaternion.multiply(tq.setFromEuler(te.set(fall * (0.5 - this.order) * 0.9, fall * (this.order - 0.3) * 1.6, fall * 0.35)))
+      if (!still) o.quaternion.multiply(tq.setFromEuler(te.set(fall * (0.5 - this.order) * 0.9, fall * (this.order - 0.3) * 1.6, fall * 0.35)))
       o.scale.copy(this.scale0).multiplyScalar(smooth(a, 0, 0.16))
     }
   }
@@ -154,17 +169,23 @@ export class Physics {
     const p = t.loose ? t.pos : t.home, q = t.loose ? t.turn : t.homeQ
     b.position.set(p.x + at.x, p.y + at.y, p.z + at.z); b.quaternion.set(q.x, q.y, q.z, q.w)
     b.addEventListener('collide', (e: { body: CANNON.Body; contact: CANNON.ContactEquation }) => {
+      const hit = Math.abs(e.contact.getImpactVelocityAlongNormal()), light = Math.min(1, (e.body.mass / weight(t)) * 2.5)
+      // the walls around a stop cannot be seen, so nothing breaks on them. The first is the floor
+      const unseen = this.walls.indexOf(e.body) > 0
+      if (t.brittle && t.onBreak && !unseen && ((t.state === 'free' && hit > 7.5 && (e.body.type !== CANNON.Body.DYNAMIC || hit * light > 6)) || (t.state === 'home' && e.body.type === CANNON.Body.DYNAMIC && e.body.collisionResponse && hit * light > 6))) { const f = t.onBreak; t.onBreak = undefined; this.queue.push(f); return }
+      if (t.domino && t.state === 'home' && e.body.type === CANNON.Body.DYNAMIC && e.body.collisionResponse && hit > (this.held ? 2 : 0.25)) {
+        const dir = Math.sign(t.home.z + at.z - e.body.position.z) || 1; this.queue.push(() => { if (t.state === 'home') { this.release(t); this.tip(t, dir) } }); return
+      }
       // a hard enough knock takes a standing toy with it
       if (t.state !== 'home' || t.fixed || e.body.type !== CANNON.Body.DYNAMIC || !e.body.collisionResponse) return
-      const heavy = Math.min(1, (e.body.mass / weight(t)) * 2.5)
-      if (Math.abs(e.contact.getImpactVelocityAlongNormal()) * heavy > 3.6 + t.size * 3.2) { const v = e.body.velocity; this.queue.push(() => { this.release(t); t.body!.velocity.set(v.x * 0.35, v.y * 0.2 + 1, v.z * 0.35) }) }
+      if (hit * light > 3.6 + t.size * 3.2) { const v = e.body.velocity; this.queue.push(() => { this.release(t); t.body?.velocity.set(v.x * 0.35, v.y * 0.2 + 1, v.z * 0.35) }) }
     })
     t.body = b
   }
   private queue: (() => void)[] = []
   /** Frees a toy from its place, along with whatever stands on it. */
   release(t: Toy) {
-    if (t.state !== 'home' || t.fixed) return
+    if (t.state !== 'home' || t.fixed || !t.body) return
     t.state = 'free'; t.pos.copy(t.obj.position); t.turn.copy(t.obj.quaternion)
     const b = t.body!, o = t.obj, at = this.st!.group.position
     b.type = CANNON.Body.DYNAMIC; b.mass = weight(t); b.updateMassProperties()
@@ -172,7 +193,9 @@ export class Physics {
     t.off.set(0, 0, 0); t.rot.set(0, 0, 0); t.vel.set(0, 0, 0); t.rvel.set(0, 0, 0)
     for (const q of this.st!.toys) if (q.on === t && q.state === 'home') this.release(q)
   }
-  grab(t: Toy) { this.release(t); if (t.state === 'back') t.state = 'free'; if (t.state !== 'free') return false; t.state = 'held'; this.held = t; t.body!.wakeUp(); return true }
+  /** Sends a standing slab over, towards the viewer for `dir` 1. */
+  tip(t: Toy, dir: number) { const b = t.body; if (!b || t.state !== 'free') return; const w = 1.7 * dir; b.angularVelocity.set(w, 0, 0); b.velocity.set(0, 0, w * t.half.y); b.wakeUp() }
+  grab(t: Toy) { const fresh = t.state === 'home'; this.release(t); if (fresh) t.onGrab?.(); if (t.state === 'back') t.state = 'free'; if (t.state !== 'free') return false; t.state = 'held'; this.held = t; t.body!.wakeUp(); return true }
   /** Where the hand wants the held toy, in world space, and how strongly its own place pulls, 0 to 1. */
   drag(p: THREE.Vector3, pull: number) { this.target.copy(p); this.pull = pull }
   /** A toy only locks when what it stands on is in place. */

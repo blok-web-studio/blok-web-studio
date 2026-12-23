@@ -12,11 +12,12 @@ export const tr: Content = {
   ogAlt: 'Oyuncak bir masa üzerinde büyük beyaz 3D harflerle BLOK yazısı ve nokta yerine bir bilye',
   skip: 'İçeriğe geç',
   menu: 'Menü',
+  language: 'Dil',
   close: 'Kapat',
   otherLang: { label: 'English', short: 'EN', href: '/', lang: 'en' },
   nav: { services: 'Hizmetler', work: 'İşler', process: 'Süreç', build: 'Sitenizi kurun', brief: 'Bize yazın' },
   hero: {
-    title: 'Blok blok kurulan web siteleri.',
+    title: 'BLOK ile kurulan siteler',
     text: 'İşletmenizi anlatın. 1-2 hafta içinde sitenizin çalışan demosunu açıp gezin. Demo ücretsiz, kararı ondan sonra verirsiniz.',
     primary: 'Ücretsiz demo isteyin',
     secondary: 'İşlere bakın',
@@ -31,8 +32,6 @@ export const tr: Content = {
       { name: 'Her ekran', text: 'Telefonda sayfa sıkıştırılmaz, yeniden dizilir. 3D çalışmayan yerde onun yerine resimler görünür.' },
     ],
   },
-  prevStep: 'Önceki adım',
-  nextStep: 'Sonraki adım',
   from: (n) => `Başlangıç fiyatı ${money(n, 'tr-TR')}`,
   local: lira,
   services: [

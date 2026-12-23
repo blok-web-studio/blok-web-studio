@@ -8,11 +8,12 @@ export const en = {
   ogAlt: 'The word BLOK in large white 3D letters on a toy table, with a marble as the full stop',
   skip: 'Skip to content',
   menu: 'Menu',
+  language: 'Language',
   close: 'Close',
   otherLang: { label: 'Türkçe', short: 'TR', href: '/tr/', lang: 'tr' },
   nav: { services: 'Services', work: 'Work', process: 'Process', build: 'Lay out yours', brief: 'Send a brief' },
   hero: {
-    title: 'Websites, built block by block.',
+    title: 'Websites, built block by BLOK.',
     text: 'Tell us what your business does. In 1 to 2 weeks you get a working demo of your site to click through, free. Then you decide.',
     primary: 'Get a free demo',
     secondary: 'See the work',
@@ -27,8 +28,6 @@ export const en = {
       { name: 'Every screen', text: 'A phone gets the page laid out again, not squeezed. Where 3D cannot run, pictures take its place.' },
     ],
   },
-  prevStep: 'Previous step',
-  nextStep: 'Next step',
   from: (n: number) => `From ${money(n)}`,
   /** The price in the reader's own money, where that is not the dollar. */
   local: (_n: number) => '',

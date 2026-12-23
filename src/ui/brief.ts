@@ -107,12 +107,6 @@ export function setupBrief(c: Content, answered: (n: number) => void, finished: 
   return {
     /** One question at a time. Without the scene the whole form stays on the page. */
     stepped() { one = true; copy.classList.add('stepped'); marks.hidden = false; show(at, false) },
-    /** Sideways through the questions. Never sends the brief. False when there is no question that way. */
-    swipe(dir: 1 | -1) {
-      if (!one || (dir < 0 && at === 0)) return false
-      if (dir < 0) show(at - 1, false); else if (at < 3 && check(at)) show(at + 1, false)
-      return true
-    },
     /** Carries the builder's choices over, keeping anything already written. */
     prefill(tier: Tier, names: string[]) {
       const m = boxes('message')[0], line = c.brief.layout(names.join(', '))
