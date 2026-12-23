@@ -143,11 +143,11 @@ export const businessSite = (x: number, phys: Physics) => Object.assign(station(
 export const interactive = (x: number) => station('s-interactive', x, async (st) => {
   const m = await loadModel('island')
   add(st, bundle([m.parts.get('frame')!.clone(), m.parts.get('sky')!.clone()], [0, 0, 0]), { order: 0 }).bears = true
-  const land = put(st, m, 'island', { bob: 0.08, order: 0.3 })
+  const land = put(st, m, 'island', { bob: 0.08, order: 0.45 })
   for (const [n, o] of spread(['house', 'tree1', 'tree2'], 0, 1)) put(st, m, n, { on: land, bob: 0.08, order: o, pops: true })
   put(st, m, 'cloud1', { bob: 0.1, phase: 1.4, order: 0.9, pops: true }); put(st, m, 'sun', { bob: 0.1, phase: 3, order: 1, pops: true, shape: 'ball' })
   // the island floats clear of the picture behind it
-  for (const t of st.toys.slice(1)) t.home.z += 0.55
+  for (const t of st.toys.slice(1)) t.home.z += 0.62
   st.update = ({ near }) => near
 })
 

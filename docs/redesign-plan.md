@@ -176,8 +176,25 @@ Musa's review: track too complex, toys too detailed, camera too close, no device
 
 ## Sideways swipes
 
-- `src/ui/swipe.ts`. Touch only, read when the finger lifts: over 44 px, clearly sideways, one finger, not from the screen edge, not while holding a toy. The browser keeps vertical scrolling.
-- Order: the next step or screen inside a stop, then the next stop. In the form it goes between questions and never sends. It does nothing on the FAQ, contact links and footer.
+- `src/ui/swipe.ts`. A finger moving sideways scrolls the page as one moving up or down does: left goes on, right goes back, pixel for pixel, with a run-out that follows the phone's own curve. Up and down is left to the browser (`touch-action: pan-y`).
+- A finger on a toy that can be taken, in a text field or in the screen switcher keeps its own meaning. Arrows and buttons still step.
+
+## Steps
+
+- One step is open at a time, the one the scene shows. The others are a number and a name, and can be pressed. The same list on phones.
+
+## The platform
+
+- `models/platform.py`: a bridge of building blocks in the hero's reds, one for the word in a line and one for the word in two rows. Lot's capitals are .8304 of the type size, which is what `models/letters.py` divides by. With the wrong share the letters sink into whatever they stand on.
+
+## Dominoes and glass
+
+- The six pages of the business site (`businessSite`) go over at a touch, in turn, away from what touched them. Each can be put back like any other toy.
+- DEWEN's bottles are `brittle`. A hard enough landing splits the shell (`src/world/shatter.ts`), frees the cap and spills the liquid. They are whole again after a reload.
+
+## Nothing inside anything
+
+- What stands on something else arrives after it has landed (`Toy.share`). The scene was checked at a few hundred scroll positions by testing points of every object against the inside of every other.
 
 ## Lira estimates
 

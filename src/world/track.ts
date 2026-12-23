@@ -84,10 +84,12 @@ export function buildTrack(before: P[], loop: { x: number; y: number; height: nu
   }
   /** A plain round column, only where the track comes down from the plinth. */
   const post = (i: number) => {
-    const p = pts[i], h = p.y - REST + 0.1
+    const p = pts[i], h = p.y - 0.57, q = pts[i + 1], o = pts[i - 1], run = Math.hypot(q.x - o.x, q.z - o.z), up = (q.y - o.y) / run ** 2
     if (h < 0.9) return null
     const g = new THREE.CylinderGeometry(0.34, 0.34, h, 32), c = colorAt(p.x)
     g.deleteAttribute('uv'); g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: g.getAttribute('position').count * 3 }, (_, j) => [c.r, c.g, c.b][j % 3] * 0.88), 3))
+    // its top follows the slope, so it ends inside the block and never in the groove
+    const v = g.getAttribute('position'); for (let j = 0; j < v.count; j++) if (v.getY(j) > 0) v.setY(j, v.getY(j) + up * (v.getX(j) * (q.x - o.x) + v.getZ(j) * (q.z - o.z)))
     g.translate(p.x, h / 2, p.z)
     return g
   }

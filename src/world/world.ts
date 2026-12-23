@@ -117,7 +117,7 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
   const H = PLINTH + R, Y = REST
   /* One soft bend per stop: in from the front left, under the words, and off to the right a little further back. */
   const bend = (x: number, more = 0): P[] => [[x - 9 - more, Y, 7.2], [x - 3, Y, 5.6], [x + 4, Y, 4.2]]
-  const before: P[] = [[0, H, 0], [1.1, H, 0], [3, H - 0.25, 0.1], [7.5, 4.3, 0.9], [12, 2.1, 2.9], [15.5, 0.95, 4.9], ...bend(X.craft), ...bend(X.page), ...bend(X.business), ...bend(X.interactive), ...bend(X.custom), [X.demos - 13, Y, 6.8], [X.demos - 5, Y, 4.8]]
+  const before: P[] = [[0, H, 0], [1.5, H, 0], [3.2, H - 0.25, 0.1], [7.5, 4.3, 0.9], [12, 2.1, 2.9], [15.5, 0.95, 4.9], ...bend(X.craft), ...bend(X.page), ...bend(X.business), ...bend(X.interactive), ...bend(X.custom), [X.demos - 13, Y, 6.8], [X.demos - 5, Y, 4.8]]
   const after: P[] = [[X.demos + 15, Y, 2.6], ...bend(X.dewen), ...bend(X.wrenfield), ...bend(X.clients, 4), ...bend(X.glyphix), [X.process - 11, Y, 7], [X.process - 4, Y, 5.4], [X.process + 2, Y, 4.5], [X.process + LAST / 2, Y, 4.6], [X.process + LAST + 3, Y, 4.4], ...bend(X.build), ...bend(X.care), [X.brief - 14, Y, 4], [X.brief - 9.8, Y, 3.6]]
   const demosO = X.demos + 6.9
   const track = buildTrack(before, { x: demosO, y: REST, height: 4.7, z0: 3.4, z1: 1.5 }, after, [[X.brief - 8.6, R + 0.02, 3.5], [X.brief - 7, R, 3.3], [X.brief - 2.6, R, 2.9], [X.brief - 0.5, R, 2], [X.brief + 0.15, R, 0.9], [X.brief, R, 0]], colorAt, 1.12)
@@ -185,6 +185,7 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
     // squarer windows have less room beside the text
     if (!tall && !STILL && id !== 'hero' && vw / vh < 1.5) { const n = smooth(1.5 - vw / vh, 0, 0.2); o.fw *= 1 - 0.14 * n; o.fh *= 1 - 0.16 * n; o.cx += Math.sign(o.cx) * 0.07 * n }
     if (STILL && id === 'demos') o.w = 22
+    if (STILL && (id === 'w-wrenfield' || id === 'w-glyphix')) { o.w *= 1.22; o.h *= 1.22; o.y += 0.35 }
     if (id !== 'hero' && !STILL) { const k = tall ? BACK_TALL : BACK; o.w *= k; o.h *= k }
     if (id === 'hero') {
       const b = hero.box
