@@ -125,7 +125,8 @@ export class Physics {
     this.st = st; this.limits = limits; this.walls = []; this.rails = []
     const at = st.group.position, V = (x: number, y: number, z: number) => new CANNON.Vec3(x, y, z)
     const wall = (p: CANNON.Vec3, rx: number, ry: number) => { const b = new CANNON.Body({ type: CANNON.Body.STATIC, shape: new CANNON.Plane(), position: p }); b.quaternion.setFromEuler(rx, ry, 0); w.addBody(b); this.walls.push(b) }
-    wall(V(0, st.ground, 0), -Math.PI / 2, 0)
+    wall(V(0, st.table ? 0 : st.ground, 0), -Math.PI / 2, 0)
+    if (st.table) { const { x0, x1, z } = st.table; w.addBody(new CANNON.Body({ type: CANNON.Body.STATIC, shape: new CANNON.Box(V((x1 - x0) / 2, 0.4, z)), position: V(at.x + (x0 + x1) / 2, st.ground - 0.4, 0) })) }
     wall(V(limits.x0, 0, 0), 0, Math.PI / 2); wall(V(limits.x1, 0, 0), 0, -Math.PI / 2)
     wall(V(0, 0, limits.z0), 0, 0); wall(V(0, 0, limits.z1), 0, Math.PI)
     if (st.ground === 0) for (const p of this.samples(limits.x0 - 1, limits.x1 + 1)) {
@@ -225,7 +226,7 @@ export class Physics {
     }
     for (const t of st.toys) if (t.loose) {
       const b = t.body!
-      if (b.position.y < st.ground - 3 || Math.abs(b.position.x - at.x) > 60) { b.position.set((this.limits.x0 + this.limits.x1) / 2, st.ground + 6, 1); b.velocity.setZero() }
+      if (b.position.y < (st.table ? 0 : st.ground) - 3 || Math.abs(b.position.x - at.x) > 60) { b.position.set((this.limits.x0 + this.limits.x1) / 2, st.ground + 6, 1); b.velocity.setZero() }
       t.pos.set(b.position.x - at.x, b.position.y - at.y, b.position.z - at.z); t.turn.set(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w)
     }
     return true

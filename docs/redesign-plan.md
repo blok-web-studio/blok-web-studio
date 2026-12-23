@@ -152,3 +152,12 @@ Musa's review: track too complex, toys too detailed, camera too close, no device
 - The head and JSON-LD come from `renderHead` in `site/render.ts`. The FAQ markup uses the same strings as the visible FAQ.
 - There are no breadcrumbs, because the site has no levels to show.
 - What the host has to do is in `docs/hosting.md`.
+
+## Review fixes after round three
+
+- Hero: the camera ends with the whole scene in view. The red slab is now a toy table with round legs, and the stacked letters rest on each other without a bar between them.
+- Numbers (404, 500 and the four steps) use Gabarito Black, because Lot's 4 and 5 are hard to read. The digits are in `models/gabarito-digits.ttf`.
+- "DEMO" stands clear of the track, which makes its loop to the right of the word.
+- Only the steps that fit in the picture stand at one time.
+- DEWEN: one bottle on each side of the board and the jar in front, each on its own stone.
+- Phones: the builder's choices wrap, and the hero and builder scenes are sized to the room above the words.

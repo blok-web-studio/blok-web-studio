@@ -31,6 +31,8 @@ export interface Station {
   toys: Toy[]
   /** Height of what the toys stand on. */
   ground: number
+  /** The top of a table with nothing beyond its edges but the floor below. */
+  table?: { x0: number; x1: number; z: number }
   ready: boolean
   /** How far it is put together, 0 to 1. Runs in time once the models are here. */
   made: number

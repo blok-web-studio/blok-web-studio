@@ -26,13 +26,13 @@ const STOPS: Record<string, Stop> = {
   's-business': { x: X.business, run: [-3.4, 3.4], bg: C.ivory, track: '#f8efe0', at: [0.35, 2.45, 0.6], size: [9.4, 6.4], yaw: -0.34, pitch: 0.2, wide: RIGHT, tall: TOP },
   's-interactive': { x: X.interactive, run: [-3.2, 3.2], bg: C.ivory, track: '#f8efe0', at: [0, 2.9, 1], size: [7.4, 7], yaw: -0.4, pitch: 0.13, wide: RIGHT, tall: TOP },
   's-custom': { x: X.custom, run: [-3.4, 3.4], bg: C.ivory, track: '#f8efe0', at: [1.1, 2.9, 0.6], size: [9.2, 7], yaw: -0.24, pitch: 0.14, wide: RIGHT, tall: TOP },
-  demos: { x: X.demos, run: [-6.5, 9], bg: AMBER, track: '#fbd48a', at: [0.7, 2.9, 1], size: [17.4, 7.2], yaw: -0.16, pitch: 0.12, wide: [0.45, -0.08, 0.53, 0.8], tall: [0, 0.24, 0.98, 0.5], tallSize: [18.5, 7.2] },
-  'w-dewen': { x: X.dewen, run: [-3.6, 3.6], bg: '#10291f', track: '#245444', at: [0, 3, 1], size: [10.4, 6.6], yaw: -0.18, pitch: 0.09, wide: SCREEN, tall: SCREEN_TALL, tallSize: [8.7, 7] },
+  demos: { x: X.demos, run: [-7.5, 11], bg: AMBER, track: '#fbd48a', at: [-0.2, 2.7, 1], size: [19.2, 7.2], yaw: -0.16, pitch: 0.12, wide: [0.45, -0.08, 0.53, 0.8], tall: [0, 0.24, 0.98, 0.5], tallSize: [21.4, 7.2] },
+  'w-dewen': { x: X.dewen, run: [-3.6, 3.6], bg: '#10291f', track: '#245444', at: [0, 2.9, 0], size: [11.6, 6.4], yaw: -0.14, pitch: 0.09, wide: SCREEN, tall: SCREEN_TALL, tallSize: [11.8, 7] },
   'w-wrenfield': { x: X.wrenfield, run: [-3.8, 3.8], bg: SAND, track: '#cf9a63', at: [0, 3, 1], size: [10.8, 6.6], yaw: -0.2, pitch: 0.15, wide: SCREEN, tall: SCREEN_TALL, tallSize: [9.8, 7] },
   clients: { x: X.clients, run: [-5, 5], bg: '#d62839', track: '#b81f2e', at: [0, 2.3, 1], size: [15.4, 5.8], yaw: -0.16, pitch: 0.13, wide: [0.43, -0.1, 0.55, 0.74], tall: [0, 0.22, 0.98, 0.46], tallSize: [17, 5.8] },
   'w-glyphix': { x: X.glyphix, run: [-3.8, 3.8], bg: '#0c0d0c', track: '#2b2e27', at: [0, 3, 1], size: [10.6, 6.6], yaw: -0.26, pitch: 0.1, wide: SCREEN, tall: SCREEN_TALL, tallSize: [9.8, 7] },
-  process: { x: X.process, run: [-1.8, LAST + 1.8], bg: LEAF, track: '#8fb043', at: [0.2, 2.1, 0.6], size: [13.2, 6], yaw: -0.2, pitch: 0.15, wide: [0.44, -0.36, 0.52, 0.78], tall: [0, 0.2, 0.94, 0.5], tallSize: [7, 5.4] },
-  build: { x: X.build, run: [-3, 3], bg: BLUE, track: '#1c8fb0', at: [0, 3.1, 0.6], size: [6.2, 7.2], yaw: -0.34, pitch: 0.12, wide: RIGHT, tall: [0, 0.47, 0.88, 0.36] },
+  process: { x: X.process, run: [-1.8, LAST + 1.8], bg: LEAF, track: '#8fb043', at: [0.2, 2.1, 0.6], size: [14.6, 6], yaw: -0.2, pitch: 0.15, wide: [0.44, -0.36, 0.52, 0.78], tall: [0, 0.2, 0.94, 0.5], tallSize: [7.4, 5.4] },
+  build: { x: X.build, run: [-3, 3], bg: BLUE, track: '#1c8fb0', at: [0, 3.1, 0.6], size: [6.2, 7.2], yaw: -0.34, pitch: 0.12, wide: RIGHT, tall: [0, 0.57, 0.8, 0.28] },
   care: { x: X.care, run: [-3.2, 3.2], bg: BLUE, track: '#1c8fb0', at: [0, 1.95, 0.6], size: [9, 5.6], yaw: -0.28, pitch: 0.2, wide: [0.44, -0.18, 0.5, 0.8], tall: [0, 0.6, 0.72, 0.28] },
   brief: { x: X.brief, run: [-6.6, -5], bg: C.redDeep, track: '#b01c2a', at: [-3.1, 3.15, 0.4], size: [8.2, 7.4], yaw: 0.26, pitch: 0.12, wide: [-0.52, 0, 0.42, 0.76], tall: [0, 0.62, 0.66, 0.28] },
 }
@@ -113,23 +113,30 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
   /* One soft bend per stop: in from the front left, under the words, and off to the right a little further back. */
   const bend = (x: number, more = 0): P[] => [[x - 9 - more, Y, 7.2], [x - 3, Y, 5.6], [x + 4, Y, 4.2]]
   const before: P[] = [[0, H, 0], [1.1, H, 0], [3, H - 0.25, 0.1], [7.5, 4.3, 0.9], [12, 2.1, 2.9], [15.5, 0.95, 4.9], ...bend(X.page), ...bend(X.business), ...bend(X.interactive), ...bend(X.custom), [X.demos - 13, Y, 6.8], [X.demos - 5, Y, 4.8]]
-  const after: P[] = [[X.demos + 13, Y, 2.6], ...bend(X.dewen), ...bend(X.wrenfield), ...bend(X.clients, 4), ...bend(X.glyphix), [X.process - 11, Y, 7], [X.process - 4, Y, 5.4], [X.process + 2, Y, 4.5], [X.process + LAST / 2, Y, 4.6], [X.process + LAST + 3, Y, 4.4], ...bend(X.build), ...bend(X.care), [X.brief - 14, Y, 4], [X.brief - 9.8, Y, 3.6]]
-  const demosO = X.demos + 5
-  const track = buildTrack(before, { x: demosO, y: REST, height: 5.2, z0: 3.6, z1: 1.7 }, after, [[X.brief - 8.6, R + 0.02, 3.5], [X.brief - 7, R, 3.3], [X.brief - 2.6, R, 2.9], [X.brief - 0.5, R, 2], [X.brief + 0.15, R, 0.9], [X.brief, R, 0]], colorAt, 1.12)
+  const after: P[] = [[X.demos + 15, Y, 2.6], ...bend(X.dewen), ...bend(X.wrenfield), ...bend(X.clients, 4), ...bend(X.glyphix), [X.process - 11, Y, 7], [X.process - 4, Y, 5.4], [X.process + 2, Y, 4.5], [X.process + LAST / 2, Y, 4.6], [X.process + LAST + 3, Y, 4.4], ...bend(X.build), ...bend(X.care), [X.brief - 14, Y, 4], [X.brief - 9.8, Y, 3.6]]
+  const demosO = X.demos + 6.9
+  const track = buildTrack(before, { x: demosO, y: REST, height: 4.7, z0: 3.4, z1: 1.5 }, after, [[X.brief - 8.6, R + 0.02, 3.5], [X.brief - 7, R, 3.3], [X.brief - 2.6, R, 2.9], [X.brief - 0.5, R, 2], [X.brief + 0.15, R, 0.9], [X.brief, R, 0]], colorAt, 1.12)
   scene.add(track.mesh)
   const phys = new Physics(track.samples, R)
 
   /* ---------- stations ---------- */
   const hero = wordmark('hero', X.hero, PLINTH), seat = wordmark('brief', X.brief, 0, true, () => phys.leave())
-  const plinths = [16.2, 10].map((w) => { const b = box(w, PLINTH, 3.4, plastic('#b81c2b', 0.5, 0.3), 0.14); b.position.set(1.05 - w / 2, -PLINTH / 2, 0); hero.group.add(b); return b })
-  hero.stand = (k) => { for (const b of plinths) b.position.y = -PLINTH / 2 - 11 * (1 - smooth(k, 0, 0.75)) }
+  /* The table: a thick top on round legs, as wide as the word on it. */
+  const tables = [false, true].map((stacked) => {
+    hero.setStacked(stacked)
+    const g = new THREE.Group(), x1 = 1.05, x0 = hero.box.x0 - 0.75, w = x1 - x0, z = 1.75, slab = box(w, 0.85, z * 2, plastic(AMBER, 0.42, 0.4), 0.3); slab.position.set((x0 + x1) / 2, -0.425, 0); g.add(slab)
+    for (const x of [x0 + 0.95, x1 - 0.95]) for (const d of [-0.85, 0.85]) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, PLINTH - 0.7, 40), plastic('#f4e6d2', 0.42, 0.4)); leg.position.set(x, -0.35 - PLINTH / 2, d); leg.castShadow = leg.receiveShadow = true; g.add(leg) }
+    hero.group.add(g)
+    return { g, edge: { x0, x1, z } }
+  })
+  hero.stand = (k) => { for (const t of tables) t.g.position.y = -11 * (1 - smooth(k, 0, 0.75)) }
   const works: Record<string, Work> = {
-    dewen: workScreen(X.dewen, { id: 'dewen', shots: 5, body: '#1f4a39', at: [0, 3.95, -1.6], s: 1, props: dewenProps }),
+    dewen: workScreen(X.dewen, { id: 'dewen', shots: 5, body: '#1f4a39', at: [0, 3.75, -1.6], s: 0.84, props: dewenProps }),
     wrenfield: workScreen(X.wrenfield, { id: 'wrenfield', shots: 4, body: '#a8703d', at: [0, 3.95, -1.6], s: 1, props: wrenfieldProps }),
     glyphix: workScreen(X.glyphix, { id: 'glyphix', shots: 3, body: '#26292a', at: [0, 3.95, -1.6], s: 1, props: glyphixProps }),
   }
   const build = builder(X.build, phys)
-  const stations: Station[] = [hero, onePage(X.page), businessSite(X.business), interactive(X.interactive), shopApp(X.custom), word('demos', X.demos, 'DEMO', C.ink, 3.7, -0.7), works.dewen, works.wrenfield,
+  const stations: Station[] = [hero, onePage(X.page), businessSite(X.business), interactive(X.interactive), shopApp(X.custom), word('demos', X.demos - 3.9, 'DEMO', C.ink, 3.1, -0.4), works.dewen, works.wrenfield,
     word('clients', X.clients, lang === 'tr' ? 'CANLI' : 'LIVE', C.ivory, lang === 'tr' ? 2.95 : 3.7, 0), works.glyphix, numerals(X.process), build, stacks(X.care), seat]
   const byId = new Map(stations.map((s) => [s.id, s]))
   const numbersSt = byId.get('process')!
@@ -168,24 +175,28 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
   /* ---------- camera ---------- */
   let vw = 1, vh = 1, tall = false, intro = 0, introOn = false, hold = 0.95
   const heroPose = { cx: 0, cy: 0, w: 1 }
+  /** On a phone: where the words of a stop begin, so the scene can stay above them. */
+  const words = { hero: 0, build: 0 }, HEAD = 64
   interface Pose { x: number; y: number; z: number; w: number; h: number; yaw: number; pitch: number; cx: number; cy: number; fw: number; fh: number }
   const pose = (id: string, p: number): Pose => {
     const s = STOPS[id], r: Region = STILL ? [0, 0, 0.84, 0.86] : tall && vh < 700 && SMALL[id] ? SMALL[id] : tall ? s.tall : s.wide, size = (tall && s.tallSize) || s.size, at = (tall && s.tallAt) || s.at
     const o: Pose = { x: s.x + at[0], y: at[1], z: at[2], w: size[0], h: size[1], yaw: s.yaw + (p - 0.5) * 0.12, pitch: s.pitch + (id === 'hero' || id === 'brief' ? 0 : 0.05), cx: r[0], cy: r[1], fw: r[2], fh: r[3] }
     // squarer windows have less room beside the text
     if (!tall && !STILL && id !== 'hero' && vw / vh < 1.5) { const n = smooth(1.5 - vw / vh, 0, 0.2); o.fw *= 1 - 0.14 * n; o.fh *= 1 - 0.16 * n; o.cx += Math.sign(o.cx) * 0.07 * n }
+    if (STILL && id === 'demos') o.w = 22
     if (id !== 'hero' && !STILL) { const k = tall ? BACK_TALL : BACK; o.w *= k; o.h *= k }
     if (id === 'hero') {
       const b = hero.box
       o.x = X.hero + (b.x0 + b.x1) / 2; o.y = PLINTH + (b.y0 + b.y1) / 2; o.z = DEPTH / 2; o.w = b.x1 - b.x0; o.h = 0.01
-      o.cx = heroPose.cx; o.cy = heroPose.cy; o.fw = heroPose.w; o.fh = 1
-      const k = smooth(intro)
-      o.yaw = lerp(0, tall ? -0.36 : -0.3, k); o.pitch = lerp(0, tall ? 0.12 : 0.15, k)
-      o.w *= lerp(1, tall ? 1.08 : 1.08, k)
+      // it opens exactly on the flat word, then steps back until the whole table is in the picture
+      const k = smooth(intro), unit = Math.min((heroPose.w * vw) / (b.x1 - b.x0) / 1.2, (words.hero - HEAD) / (b.y1 + PLINTH + 1.4)), full = tall ? (unit * (b.x1 - b.x0)) / vw : Math.min(0.5, (0.8 * vh * (b.x1 - b.x0)) / (SIZE + PLINTH) / vw)
+      o.cx = lerp(heroPose.cx, tall ? 0.02 : 0.96 - full - 0.06, k); o.cy = lerp(heroPose.cy, tall ? 1 - (2 * (HEAD + (b.y1 / 2 + 0.7) * unit)) / vh : 0.3, k); o.fw = lerp(heroPose.w, full, k); o.fh = 1
+      if (STILL) { o.cx = -0.02; o.cy = 0.3; o.fw = Math.min(0.62, (0.84 * vh * (b.x1 - b.x0)) / (SIZE + PLINTH) / vw) }
+      o.yaw = lerp(0, tall ? -0.36 : -0.3, k); o.pitch = lerp(0, tall ? 0.14 : 0.17, k)
     }
-    if (id === 'build') { const h = build.size(); const k = STILL ? 1 : tall ? BACK_TALL : BACK; o.h = Math.max(4.6, h + 0.9) * k; o.y = h / 2 + 0.05; o.w = 5.8 * k }
+    if (id === 'build') { const h = build.size(); const k = STILL ? 1 : tall ? BACK_TALL : BACK; o.h = Math.max(4.6, h + 0.9) * k; o.y = h / 2 + 0.05; o.w = 5.8 * k; if (tall && !STILL) { o.pitch += 0.1; const room = words.build - HEAD; o.fh = (room * 0.72) / vh; o.cy = 1 - (2 * (HEAD + room * 0.38)) / vh } }
     // the camera walks along the steps with the marble
-    if (id === 'process') { const n = clamp01((p * 4 - 0.5) / 3) * 3, w = Math.min(2, Math.floor(n)), e = w + smooth(n - w, 0.2, 0.8); o.x = X.process + 0.2 + (tall ? STEP_GAP * e : lerp(STEP_GAP * 0.45, LAST - STEP_GAP * 0.45, e / 3)); numbersSt.group.userData.at = (o.x - X.process) / STEP_GAP; if (STILL) { o.x = X.process + LAST / 2 + 0.3; o.w = 24; numbersSt.group.userData.at = 0 } }
+    if (id === 'process') { const n = clamp01((p * 4 - 0.5) / 3) * 3, w = Math.min(2, Math.floor(n)), e = w + smooth(n - w, 0.2, 0.8); o.x = X.process + 0.2 + (tall ? STEP_GAP * e : lerp(STEP_GAP * 0.45, LAST - STEP_GAP * 0.45, e / 3)); numbersSt.group.userData.at = (o.x - X.process - 0.2) / STEP_GAP; numbersSt.group.userData.span = STILL ? [9, 10] : tall ? [0.25, 0.55] : [0.7, 0.95]; if (STILL) { o.x = X.process + LAST / 2 + 0.3; o.w = 24; numbersSt.group.userData.at = 0 } }
     return o
   }
   const mix = (a: Pose, b: Pose, t: number) => { const o = {} as Pose; for (const k in a) o[k as keyof Pose] = lerp(a[k as keyof Pose], b[k as keyof Pose], t); return o }
@@ -450,11 +461,12 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
     camera.aspect = vw / vh
     renderer.setPixelRatio(dpr); renderer.setSize(vw, vh, false)
     hero.setStacked(tall); seat.setStacked(true); if (phys.st === hero) phys.leave()
-    plinths[0].visible = !tall; plinths[1].visible = tall
+    tables.forEach((t, i) => { t.g.visible = tall === !!i }); hero.table = tables[tall ? 1 : 0].edge
     // the hero is framed so the solid letters land exactly on the flat ones
     const svg = flat.querySelector<SVGElement>(tall ? '.flat-stack' : '.flat-line')!, b = svg.getBoundingClientRect(), top = b.top + scrollY
     const vb = (svg as SVGSVGElement).viewBox.baseVal, k = b.width / vb.width
     const x1 = b.left + ((hero.box.x1 - hero.box.x0) / SIZE) * k, bottom = top + b.height - 0.0314 * k
+    for (const id of ['hero', 'build'] as const) { const c = document.querySelector<HTMLElement>(`#${id} .copy`)!; words[id] = c.getBoundingClientRect().top - c.parentElement!.getBoundingClientRect().top }
     heroPose.w = (x1 - b.left) / vw
     heroPose.cx = ((b.left + x1) / 2 / vw) * 2 - 1
     heroPose.cy = 1 - ((bottom - ((hero.box.y1 / SIZE) * k) / 2) / vh) * 2

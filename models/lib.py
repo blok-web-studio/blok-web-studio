@@ -8,6 +8,8 @@ import bpy, bmesh, math, os, sys
 from mathutils import Matrix, Vector, noise
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+# Gabarito Black, digits only (OFL). Lot's own 4 and 5 are hard to recognise as numbers
+DIGITS = os.path.join(HERE, 'gabarito-digits.ttf')
 FONT = os.path.join(HERE, '..', 'public', 'fonts', 'LOT.otf')
 RED, IVORY, WHITE, INK, CYAN, GREEN, AMBER = '#d62839', '#f2ede7', '#fffcf6', '#202020', '#12a9cf', '#a7c957', '#f0a63a'
 SAND, LINE, WOOD, BLUE, NAVY = '#e4dccf', '#c4bbae', '#a8703d', '#2b5fd0', '#17324a'

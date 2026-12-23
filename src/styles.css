@@ -74,6 +74,7 @@ main { position: relative; z-index: 1; pointer-events: none; }
 .hero { height: calc(var(--vh) * 1.25); }
 .hero .stop-in { align-items: flex-end; padding-bottom: clamp(2rem, 7vh, 4.5rem); }
 .hero .copy { width: min(38rem, 62vw); }
+.has-world .hero .copy { width: min(34rem, 35vw); }
 .hero .copy p { max-width: 31rem; }
 .sign h2 { font-size: clamp(2.8rem, 1.4rem + 4.4vw, 5.6rem); line-height: 0.98; }
 .sign .copy p { font-size: 1.25rem; }
@@ -109,6 +110,7 @@ main { position: relative; z-index: 1; pointer-events: none; }
 .process { height: calc(var(--vh) * 2.6); }
 .process .stop-in { padding-bottom: 9rem; }
 @media (min-width: 901px) { .care-stop .stop-in { padding-bottom: 8.5rem; } }
+@media (min-width: 861px) and (max-width: 1199px) { #work .stop-in { padding-bottom: 8rem; } }
 .steps { display: grid; gap: 1.15rem; margin-top: 0.6rem; }
 .steps li { opacity: 0.62; transition: opacity 0.4s; }
 .steps li.on, .no-world .steps li { opacity: 1; }
@@ -224,7 +226,7 @@ textarea:focus-visible { outline: 3px solid var(--ivory); outline-offset: 3px; b
   .menu-open .top { color: var(--ivory); }
   .menu-open .logo { z-index: 2; }
   .lang-long { display: inline; } .lang-short { display: none; }
-  .copy, .hero .copy, .build .copy, .brief .copy { width: 100%; max-width: 34rem; }
+  .copy, .hero .copy, .has-world .hero .copy, .build .copy, .brief .copy { width: 100%; max-width: 34rem; }
   .copy { gap: 0.8rem; }
   body { font-size: 1.0625rem; }
   .stop-in, .hero .stop-in { align-items: flex-end; padding-bottom: calc(1.5rem + 100lvh - 100svh); }
@@ -235,8 +237,8 @@ textarea:focus-visible { outline: 3px solid var(--ivory); outline-offset: 3px; b
   .brief .stop-in { min-height: 100svh; padding-top: 34svh; padding-bottom: 1.25rem; align-items: flex-start; }
   .brief .direct { margin-top: 1.5rem; }
   .build .copy { gap: 0.7rem; min-width: 0; }
-  .has-world .parts { display: grid; grid-template-rows: auto auto; grid-auto-flow: column; justify-content: start; margin-inline: calc(var(--edge) * -1); padding: 0.2rem var(--edge); overflow-x: auto; scrollbar-width: none; }
-  .part { padding-inline: 0.8rem; white-space: nowrap; }
+  .parts { gap: 0.4rem 0.35rem; }
+  .part { min-height: 2.5rem; padding: 0.2rem 0.6rem; font-size: 0.95rem; }
   .quote { padding-top: 0.6rem; }
   .stepped .q { min-height: 17.5rem; }
   legend, .ask { font-size: 1.4rem; padding-bottom: 0.75rem; } .ask { padding: 0; }

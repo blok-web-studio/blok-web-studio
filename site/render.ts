@@ -10,7 +10,7 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 
 /** The wordmark as flat vector shapes. Viewbox units match the 3D letters. */
 export function wordmark(cls: string, rows = ['BLOK.'], grounded = false) {
-  const line = 1 + 0.22 / 3 // row height of the stacked letters in the 3D world
+  const line = 1 + 0.05 / 3 // row height of the stacked letters in the 3D world
   const paths: string[] = []
   let w = 0
   rows.forEach((row, r) => {

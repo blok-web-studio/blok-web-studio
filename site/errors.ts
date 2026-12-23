@@ -15,8 +15,8 @@ const PAGES: Record<Kind, { bg: string; ink: string; en: Words; tr: Words }> = {
   },
   down: {
     bg: '#c8202f', ink: '#f2ede7',
-    en: { title: 'The page failed to load', text: 'The problem is on our side. Try again in a minute, and email us if it keeps happening.', alt: 'The number 500 as toys, with the last zero lying on the floor', actions: [['Load the page again', ''], ['Email BLOK.', mail]] },
-    tr: { title: 'Sayfa yüklenemedi', text: 'Sorun bizim tarafımızda. Bir dakika sonra tekrar deneyin, sürerse bize e-posta yazın.', alt: 'Oyuncaklardan yapılmış 500 sayısı, son sıfır yere devrilmiş', actions: [['Sayfayı yeniden yükleyin', ''], ['BLOK.’a e-posta yazın', mail]] },
+    en: { title: 'The page failed to load', text: 'The problem is on our side. Try again in a minute, and email us if it keeps happening.', alt: 'The number 500 as toys, with the last zero leaning on the one beside it', actions: [['Load the page again', ''], ['Email BLOK.', mail]] },
+    tr: { title: 'Sayfa yüklenemedi', text: 'Sorun bizim tarafımızda. Bir dakika sonra tekrar deneyin, sürerse bize e-posta yazın.', alt: 'Oyuncaklardan yapılmış 500 sayısı, son sıfır yanındakine yaslanmış', actions: [['Sayfayı yeniden yükleyin', ''], ['BLOK.’a e-posta yazın', mail]] },
   },
   offline: {
     bg: '#27b0d3', ink: '#202020',
