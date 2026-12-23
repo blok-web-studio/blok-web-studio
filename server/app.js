@@ -4,6 +4,7 @@
 import { createAuth } from './auth.js';
 import { createBriefHandler, createWebhookNotifier } from './brief-form.js';
 import { createBriefs } from './briefs.js';
+import { REV_KEYS, createChanges } from './changes.js';
 import { readConfig } from './config.js';
 import { HttpError, errorResponse, ok, sha256 } from './http.js';
 import { createLinks } from './links.js';
@@ -13,6 +14,9 @@ import { createStats } from './stats.js';
 import { createRestStore } from './store.js';
 import { UNSEND_SECONDS, createUnsend, newToken } from './unsend.js';
 import { createVisits } from './visits.js';
+
+/** Answers that say what changed. The rest skip reading it. */
+const WITH_CHANGES = ['/auth/session', '/changes'];
 
 export function createApp({ env = process.env, fetchImpl = fetch, now = () => Date.now(), log = console } = {}) {
   const config = readConfig(env);
@@ -24,6 +28,7 @@ export function createApp({ env = process.env, fetchImpl = fetch, now = () => Da
   const visits = createVisits(deps);
   const push = createPush(deps);
   const links = createLinks(deps);
+  const changes = createChanges(deps);
   const stats = createStats({ ...deps, briefs, visits, links });
   const webhook = createWebhookNotifier(config.webhookUrl, fetchImpl);
 
@@ -56,7 +61,8 @@ export function createApp({ env = process.env, fetchImpl = fetch, now = () => Da
 
   // [method, path pattern, handler(request, { params, query, session, info })]
   const routes = [
-    ['GET', /^\/auth\/session$/, (_, c) => auth.show(c.session)],
+    ['GET', /^\/auth\/session$/, (_, c) => auth.show(c.session, changes(c.session.extra))],
+    ['GET', /^\/changes$/, (_, c) => ok({ changes: changes(c.session.extra) })],
     ['POST', /^\/auth\/logout$/, (r, c) => auth.logout(r, c.session)],
     ['GET', /^\/auth\/sessions$/, (_, c) => auth.list(c.session)],
     ['DELETE', /^\/auth\/sessions\/([a-f0-9]{16})$/, (_, c) => auth.remove(c.params[0])],
@@ -116,7 +122,7 @@ export function createApp({ env = process.env, fetchImpl = fetch, now = () => Da
 
     const matches = routes.filter(([, pattern]) => pattern.test(path));
     if (!matches.length) throw new HttpError(404, 'not_found', 'There is nothing at this address.');
-    const session = await auth.require(request);
+    const session = await auth.require(request, WITH_CHANGES.includes(path) ? REV_KEYS : []);
     const match = matches.find(([method]) => method === request.method);
     if (!match) {
       const allow = matches.map(([m]) => m).join(', ');

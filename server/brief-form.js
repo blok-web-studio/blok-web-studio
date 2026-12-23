@@ -2,6 +2,7 @@
 // Shapes: api/CONTRACT.md. The routing and settings are in app.js.
 
 import crypto from 'node:crypto';
+import { bump } from './changes.js';
 import { SOCIAL_MAX } from './offers.js';
 
 export const LIMITS = Object.freeze({
@@ -308,7 +309,7 @@ export function createBriefHandler({
     const record = { id, createdAt, status: 'new', source: 'web', ...checked.value, ...discount, visit, ipHash, ...(token && { unsendHash: unsend.hash(token) }) };
 
     try {
-      await store.multi([['SET', `brief:${id}`, JSON.stringify(record)], ['ZADD', INDEX_KEY, nowMs, id]]);
+      await store.multi([['SET', `brief:${id}`, JSON.stringify(record)], ['ZADD', INDEX_KEY, nowMs, id], bump('briefs')]);
     } catch (err) {
       log.error('[brief] save failed:', err.message);
       return json(503, fail('unavailable', 'Briefs cannot be received right now. Try again later.'));

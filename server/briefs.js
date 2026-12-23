@@ -2,6 +2,7 @@
 // is `ordered` or `live`.
 
 import { BUDGETS, EMAIL_RE, INDEX_KEY, LANGS, LIMITS, PHONE_RE, PROJECT_TYPES, TIMELINES, newBriefId, withdrawnKey } from './brief-form.js';
+import { REV, bump } from './changes.js';
 import { HttpError, invalid, ok, readJson } from './http.js';
 import { SOCIAL_MAX, best } from './offers.js';
 
@@ -127,7 +128,7 @@ export function createBriefs({ store, now, offers }) {
       if (!raw) throw await missing(id);
       const record = JSON.parse(raw);
       const next = { ...record, ...edit(present(record)), updatedAt: stampNow() };
-      if (await store.swap(keyOf(id), raw, JSON.stringify(next))) return ok({ brief: present(next) });
+      if (await store.swap(keyOf(id), REV.briefs, raw, JSON.stringify(next))) return ok({ brief: present(next) });
     }
     throw new HttpError(409, 'conflict', 'This brief is being changed somewhere else. Try again.');
   }
@@ -253,14 +254,14 @@ export function createBriefs({ store, now, offers }) {
       const at = stampNow();
       const id = newBriefId(now());
       const record = { id, createdAt: at, updatedAt: at, readAt: at, status: 'new', ...v, ...discount, lang: LANGS.includes(body.lang) ? body.lang : 'en' };
-      await store.multi([['SET', keyOf(id), JSON.stringify(record)], ['ZADD', INDEX_KEY, now(), id]]);
+      await store.multi([['SET', keyOf(id), JSON.stringify(record)], ['ZADD', INDEX_KEY, now(), id], bump('briefs')]);
       if (discount.code) await offers.used(discount.code);
       return ok({ brief: present(record) }, 201);
     },
 
     async remove(id) {
       if (!ID_RE.test(id)) throw await missing(id);
-      const [deleted] = await store.multi([['DEL', keyOf(id)], ['ZREM', INDEX_KEY, id]]);
+      const [deleted] = await store.multi([['DEL', keyOf(id)], ['ZREM', INDEX_KEY, id], bump('briefs')]);
       if (!deleted) throw await missing(id);
       return ok();
     },

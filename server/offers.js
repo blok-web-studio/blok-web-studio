@@ -2,6 +2,7 @@
 // One discount per brief, the highest. The site is told about small business, referral and the one
 // banner offer that is running. Codes and the early client offer never leave the private API.
 
+import { REV, bump } from './changes.js';
 import { HttpError, invalid, ok, readJson } from './http.js';
 import { dayOf, shiftDay } from './visits.js';
 
@@ -60,7 +61,7 @@ export function createOffers({ store, config, now }) {
       }
       const settings = parse(raw);
       const next = { ...settings, ...edit(settings) };
-      if (await store.swap(OFFERS_KEY, raw, JSON.stringify(next))) return next;
+      if (await store.swap(OFFERS_KEY, REV.offers, raw, JSON.stringify(next))) return next;
     }
     throw new HttpError(409, 'conflict', 'The offers are being changed somewhere else. Try again.');
   }
@@ -166,7 +167,7 @@ export function createOffers({ store, config, now }) {
       ].filter(Boolean);
       return { code: found ? found.code : '', eligible, offer: best(eligible) };
     },
-    used: (code, by = 1) => store.cmd('HINCRBY', USES_KEY, code, by),
+    used: (code, by = 1) => store.pipe([['HINCRBY', USES_KEY, code, by], bump('offers')]),
 
     /** Counts a client in or out when a brief becomes an order or stops being one. */
     countClient: (by) => change((s) => ({ earlyClient: { ...s.earlyClient, clients: Math.max(0, s.earlyClient.clients + by) } })),

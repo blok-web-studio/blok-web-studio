@@ -95,12 +95,12 @@ Every field is optional and unknown values are dropped. `view` messages take the
 
 ## Cost in Redis commands
 
-`tests/analytics.test.js` checks these. They count every command in a pipeline as one.
+`tests/analytics.test.js` checks these. They count every command in a pipeline as one. One command in each write tells an open dashboard that visits changed (`docs/live-updates.md`).
 
 | Visitor | Before | Now |
 |---|---|---|
-| Opens the page, sees two sections, leaves | 10 | 15 |
-| Sees every section and leaves the brief at its last question | 18 | 28 |
+| Opens the page, sees two sections, leaves | 10 | 17 |
+| Sees every section and leaves the brief at its last question | 18 | 32 |
 | Hides the page again with nothing new | 0 | 0, nothing is sent |
 
-Each server instance adds up to 3 a day, for the day's key and the first day of counting. The free Upstash plan has 500,000 commands a month: about 17,000 visitors who all do everything, or 33,000 short visits, before counting the dashboard and the app. Opening `GET /api/stats` costs 1 more than before, for the links.
+Each server instance adds up to 3 a day, for the day's key and the first day of counting. The free Upstash plan has 500,000 commands a month: about 15,000 visitors who all do everything, or 29,000 short visits, before counting the dashboard and the app. Opening `GET /api/stats` costs 1 more than before, for the links.

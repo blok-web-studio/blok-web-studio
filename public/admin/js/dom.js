@@ -1,16 +1,26 @@
 /* Element builder and the words and formats every page shares. Text always goes in as text, never as HTML. */
 export function h(tag, props = {}, ...children) {
   const el = tag === 'svg' || SVG.has(tag) ? document.createElementNS('http://www.w3.org/2000/svg', tag) : document.createElement(tag)
+  let handlers = null
   for (const [k, v] of Object.entries(props)) {
     if (v === null || v === undefined || v === false || k === 'value') continue
-    if (k.startsWith('on')) el.addEventListener(k.slice(2), v)
+    if (k.startsWith('on')) (handlers ??= {})[k.slice(2)] = v
     else if (k === 'vars') for (const [name, value] of Object.entries(v)) el.style.setProperty(name, value)
     else el.setAttribute(k, v === true ? '' : v)
   }
   el.append(...children.flat(3).filter((c) => c !== null && c !== undefined && c !== false))
   if (props.value !== undefined && props.value !== null) el.value = props.value // after the options exist
+  if (handlers) listen.call(el, handlers)
+  if (tag === 'input' || tag === 'select' || tag === 'textarea') el.given = /^(checkbox|radio)$/.test(props.type) ? el.checked : el.value // see update.js
   return el
 }
+/** One listener per event type looks the handler up, so update.js can swap handlers. */
+function listen(handlers) {
+  this.on = handlers
+  this.listen = listen
+  for (const type of Object.keys(handlers)) this.addEventListener(type, heard)
+}
+function heard(e) { return this.on[e.type]?.call(this, e) }
 const SVG = new Set(['g', 'path', 'rect', 'line', 'circle', 'text'])
 
 export const icon = (name) => h('i', { class: `ph ph-${name}`, 'aria-hidden': 'true' })

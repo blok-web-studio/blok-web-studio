@@ -1,7 +1,8 @@
 /* The brief list and one brief beside it. On a phone the brief takes the whole page. */
-import { api } from './api.js'
+import { api, readSteady } from './api.js'
 import { briefDetail } from './brief-detail.js'
 import { BUDGET, SOURCE, STATUS, TIMELINE, TYPE, ago, busy, failed, h, icon, num, toast } from './dom.js'
+import { enter, update } from './update.js'
 
 const filter = { status: '', q: '' }
 
@@ -27,18 +28,17 @@ export async function briefsPage({ rest, session, setUnread, isCurrent }) {
   function draw() {
     const total = Object.values(counts).reduce((a, b) => a + b, 0)
     const chip = (key, name, n) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(filter.status === key), onclick: () => { filter.status = key; load() } }, name, h('span', {}, num(n)))
-    const focused = [...chips.children].indexOf(document.activeElement)
-    chips.replaceChildren(chip('', 'All', total), ...Object.entries(STATUS).map(([k, name]) => chip(k, name, counts[k])))
-    chips.children[focused]?.focus()
-    list.replaceChildren(...shown.map((b) => h('li', {}, h('a', { href: `#/briefs/${b.id}`, class: b.readAt ? '' : 'unread', 'aria-current': b.id === id ? 'true' : null },
+    update(chips, chip('', 'All', total), ...Object.entries(STATUS).map(([k, name]) => chip(k, name, counts[k])))
+    const rows = shown.map((b) => h('li', { 'data-key': b.id, 'data-rev': b.status }, h('a', { href: `#/briefs/${b.id}`, class: b.readAt ? '' : 'unread', 'aria-current': b.id === id ? 'true' : null },
       h('strong', {}, b.name, !b.readAt && h('span', { class: 'sr' }, ' (unread)')), h('time', { datetime: b.createdAt }, ago(b.createdAt)),
       h('span', { class: 'row-what' }, [b.company, TYPE[b.projectType], b.budget !== 'not-sure' && BUDGET[b.budget]].filter(Boolean).join(', ')),
-      h('span', { class: 'status', 'data-status': b.status }, STATUS[b.status])))))
+      h('span', { class: 'status', 'data-status': b.status }, STATUS[b.status]))))
     if (!shown.length) {
-      list.replaceChildren(h('li', { class: 'empty' }, total
+      rows.push(h('li', { class: 'empty' }, total
         ? [h('p', {}, filter.q ? `No brief matches "${filter.q}".` : `No brief is marked ${STATUS[filter.status]}.`), h('button', { class: 'btn quiet', type: 'button', onclick: () => { filter.status = ''; filter.q = ''; search.value = ''; load() } }, 'Show all briefs')]
         : h('p', {}, 'No briefs yet. They appear here when someone sends the form on the site, or when you add one.')))
     }
+    update(list, rows)
     more.hidden = !cursor
   }
 
@@ -53,7 +53,8 @@ export async function briefsPage({ rest, session, setUnread, isCurrent }) {
     } catch (err) { if (mine === request) toast(err.message) }
   }
   more.addEventListener('click', () => busy(more, async () => {
-    const page = await api('GET', url(`&cursor=${encodeURIComponent(cursor)}`))
+    const mine = ++request, page = await api('GET', url(`&cursor=${encodeURIComponent(cursor)}`))
+    if (mine !== request) return
     shown = [...shown, ...page.briefs]
     take(page)
     draw()
@@ -70,6 +71,39 @@ export async function briefsPage({ rest, session, setUnread, isCurrent }) {
   take(first)
   draw()
 
+  /** The first page again, and as many after it as are on screen now. */
+  async function reload() {
+    const rows = [], size = shown.length > 50 ? 100 : 50
+    let page = null
+    do {
+      page = await api('GET', url(`${page ? `&cursor=${encodeURIComponent(page.nextCursor)}` : ''}`).replace('limit=50', `limit=${size}`))
+      rows.push(...page.briefs)
+    } while (page.nextCursor && rows.length < shown.length)
+    return { ...page, briefs: rows }
+  }
+  const readDetail = () => Promise.all([api('GET', `/briefs/${id}`), api('GET', '/offers/settings'), api('GET', '/briefs?status=ordered,live&limit=100')])
+  let detail = null
+  async function refresh(kinds) {
+    if (kinds.has('briefs')) {
+      const mine = ++request, page = await readSteady(reload)
+      if (!page || mine !== request) return false
+      shown = page.briefs
+      take(page)
+      draw()
+    }
+    if (!detail) return
+    try {
+      const got = await readSteady(readDetail)
+      if (!got) return false
+      const [found, offers, clients] = got
+      detail.take({ brief: found.brief, offers, brought: found.brought, clients: clients.briefs })
+    } catch (err) {
+      if (err.status !== 404) throw err
+      detail.gone(err.message)
+      detail = null
+    }
+  }
+
   function changed(b) {
     const i = shown.findIndex((x) => x.id === b?.id)
     if (i >= 0) shown[i] = b
@@ -78,13 +112,14 @@ export async function briefsPage({ rest, session, setUnread, isCurrent }) {
   }
   if (id) {
     try {
-      const [found, offers, clients] = await Promise.all([api('GET', `/briefs/${id}`), api('GET', '/offers/settings'), api('GET', '/briefs?status=ordered,live&limit=100')])
+      const [found, offers, clients] = await readDetail()
       let { brief } = found
       if (!brief.readAt && isCurrent()) {
         brief = (await api('PATCH', `/briefs/${id}`, { read: true })).brief
         changed(brief)
       }
-      pane.append(briefDetail(brief, changed, { offers, brought: found.brought, clients: clients.briefs }))
+      detail = briefDetail(brief, changed, { offers, brought: found.brought, clients: clients.briefs })
+      pane.append(detail.root)
     } catch (err) {
       if (err.code === 'unauthorized') throw err
       pane.append(err.withdrawn ? h('div', { class: 'empty' }, h('h2', {}, 'This brief was unsent'), h('p', {}, err.message), h('a', { class: 'btn', href: '#/briefs' }, 'All briefs')) : failed(err, () => dispatchEvent(new HashChangeEvent('hashchange'))))
@@ -95,9 +130,8 @@ export async function briefsPage({ rest, session, setUnread, isCurrent }) {
     band: h('div', { class: 'band-head' }, h('h1', {}, 'Briefs'), h('div', { class: 'band-tools' }, h('div', { class: 'search' }, icon('magnifying-glass'), search),
       h('button', { class: 'btn', type: 'button', onclick: () => addBrief() }, icon('plus'), 'Add a brief'))),
     body: h('div', { class: `inbox${id ? ' has-open' : ''}` }, h('section', { class: 'list', 'aria-label': 'All briefs' }, chips, list, more), pane),
-    shown() { if (id) { if (matchMedia('(max-width: 60rem)').matches) scrollTo(0, 0); pane.focus({ preventScroll: true }) } },
-    // Rows only: the open brief may have half-typed text in it. A longer list already loaded stays as it is.
-    refresh: () => (shown.length <= 50 ? load() : null),
+    shown() { if (id) { if (matchMedia('(max-width: 60rem)').matches) scrollTo(0, 0); pane.focus({ preventScroll: true }); if (pane.firstChild) enter(pane.firstChild) } },
+    refresh, redraw() { draw(); detail?.redraw() },
   }
 }
 

@@ -5,6 +5,7 @@
 import crypto from 'node:crypto';
 import { INDEX_KEY, LIMITS, hashIp, withTimeout, withdrawnKey } from './brief-form.js';
 import { ID_RE } from './briefs.js';
+import { REV } from './changes.js';
 import { HttpError, ok, readJson, sameText, sha256 } from './http.js';
 
 export const UNSEND_SECONDS = 60 * 60;
@@ -44,7 +45,7 @@ export function createUnsend({ store, config, now, log, offers, notify }) {
       if (!brief?.unsendHash || !sameText(brief.unsendHash, hash)) throw gone();
       if (now() >= Date.parse(brief.createdAt) + UNSEND_SECONDS * 1000) throw new HttpError(410, 'too_late', 'The hour to unsend this brief has passed.');
       if (!untouched(brief)) throw new HttpError(409, 'in_progress', 'BLOK. has started on this brief, so it cannot be unsent.');
-      if (!(await store.withdraw({ key: `brief:${id}`, index: INDEX_KEY, marker: withdrawnKey(id), before: raw, id, hash, seconds: MARKER_SECONDS }))) continue;
+      if (!(await store.withdraw({ key: `brief:${id}`, index: INDEX_KEY, marker: withdrawnKey(id), rev: REV.briefs, before: raw, id, hash, seconds: MARKER_SECONDS }))) continue;
 
       if (brief.code) {
         try { await offers.used(brief.code, -1); } catch (err) { log.error('[unsend] code count failed for', id, err.message); }

@@ -39,15 +39,15 @@ export function memoryRedis({ now = () => Date.now() } = {}) {
     HINCRBY: (k, f, n) => { const h = make(k, new Map()), v = Number(h.get(f) ?? 0) + Number(n); h.set(f, String(v)); return v },
     EVAL(script, _n, ...rest) {
       if (script === WITHDRAW_SCRIPT) {
-        const [key, index, marker, was, id, hash, seconds] = rest
+        const [key, index, marker, rev, was, id, hash, seconds] = rest
         if (live(key) !== was) return 0
-        commands.DEL(key); commands.ZREM(index, id); commands.SET(marker, hash, 'EX', seconds)
+        commands.DEL(key); commands.ZREM(index, id); commands.SET(marker, hash, 'EX', seconds); commands.INCR(rev)
         return 1
       }
-      const [k, before, after] = rest
+      const [k, rev, before, after] = rest
       if (script !== SWAP_SCRIPT) throw new Error('unknown script')
       if (live(k) !== before) return 0
-      db.set(k, after)
+      db.set(k, after); commands.INCR(rev)
       return 1
     },
   }

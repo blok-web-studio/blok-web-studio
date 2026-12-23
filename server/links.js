@@ -1,6 +1,7 @@
 // Tracked links: a name for the dashboard and a tag that goes in the address. A visit through one is
 // counted by /api/visit under the tag, like any other source, so nothing here holds numbers.
 
+import { REV } from './changes.js';
 import { HttpError, invalid, ok, readJson } from './http.js';
 
 export const LINKS_KEY = 'links';
@@ -30,7 +31,7 @@ export function createLinks({ store, config, now }) {
         raw = await store.cmd('GET', LINKS_KEY);
       }
       const next = edit(JSON.parse(raw));
-      if (await store.swap(LINKS_KEY, raw, JSON.stringify(next))) return next;
+      if (await store.swap(LINKS_KEY, REV.links, raw, JSON.stringify(next))) return next;
     }
     throw new HttpError(409, 'conflict', 'The links are being changed somewhere else. Try again.');
   }
