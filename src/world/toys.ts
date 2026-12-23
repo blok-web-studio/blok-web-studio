@@ -119,8 +119,6 @@ const tmpM = new THREE.Matrix4()
 
 const weight = (t: Toy) => Math.min(6, 0.5 + t.half.x * t.half.y * t.half.z * 3)
 const STEP = 1 / 90
-/** A marble lying on the track. */
-export interface Lying { pos: THREE.Vector3; gone: boolean; v: number }
 /** How far to either side of a stop the track can be hit. */
 const SIDE = 30
 /** Toys slide on the walls in front and behind: friction there would let one hang in the air on something nobody can see. */
@@ -133,9 +131,6 @@ export class Physics {
   private target = new THREE.Vector3(); private pull = 0; private acc = 0
   private walls: CANNON.Body[] = []; private rails: CANNON.Body[] = []
   private marble: CANNON.Body
-  private others: CANNON.Body[] = []; private lying: Lying[] = []
-  /** Called when a toy knocks a marble, with the speed it passes on. */
-  onKnock?: (m: Lying, v: number) => void
   private limits = { x0: -8, x1: 8, z0: -4, z1: 5 }
   constructor(private samples: (x0: number, x1: number, high?: number) => THREE.Vector3[], radius: number) {
     const w = this.world
@@ -143,23 +138,13 @@ export class Physics {
     w.addContactMaterial(new CANNON.ContactMaterial(SKIN, GLASS, { friction: 0, restitution: 0.3 }))
     ;(w.solver as CANNON.GSSolver).iterations = 14
     this.marble = new CANNON.Body({ type: CANNON.Body.KINEMATIC, shape: new CANNON.Sphere(radius) })
-    this.others = Array.from({ length: 6 }, (_, i) => {
-      const b = new CANNON.Body({ type: CANNON.Body.KINEMATIC, shape: new CANNON.Sphere(radius) })
-      b.addEventListener('collide', (e: { body: CANNON.Body }) => {
-        const m = this.lying[i], o = e.body
-        if (!m || m.gone || o.type !== CANNON.Body.DYNAMIC || !o.collisionResponse) return
-        const rel = o.velocity.x - m.v
-        if (Math.abs(rel) > 0.6 && Math.sign(rel) === Math.sign(b.position.x - o.position.x)) this.onKnock?.(m, rel * Math.min(1.2, 0.5 + o.mass * 0.3))
-      })
-      return b
-    })
   }
   /** Moves the simulation to a stop. Toys left loose at the last one stay where they are. Only the depth has walls: to the sides and up there is room for everything. */
-  enter(st: Station, limits: { x0: number; x1: number; z0: number; z1: number }, lying: Lying[] = []) {
+  enter(st: Station, limits: { x0: number; x1: number; z0: number; z1: number }) {
     if (this.st === st) return
     const w = this.world
     for (const b of [...w.bodies]) w.removeBody(b)
-    this.st = st; this.limits = limits; this.lying = lying; this.walls = []; this.rails = []
+    this.st = st; this.limits = limits; this.walls = []; this.rails = []
     const at = st.group.position, V = (x: number, y: number, z: number) => new CANNON.Vec3(x, y, z)
     const wall = (p: CANNON.Vec3, rx: number, ry: number) => { const b = new CANNON.Body({ type: CANNON.Body.STATIC, shape: new CANNON.Plane(), position: p }); b.quaternion.setFromEuler(rx, ry, 0); w.addBody(b); this.walls.push(b) }
     wall(V(0, st.table ? 0 : st.ground, 0), -Math.PI / 2, 0)
@@ -170,7 +155,7 @@ export class Physics {
     if (st.ground === 0) for (const p of this.samples(at.x - SIDE, at.x + SIDE)) {
       const b = new CANNON.Body({ type: CANNON.Body.STATIC, shape: new CANNON.Box(V(0.55, p.y / 2, 0.77)), position: V(p.x, p.y / 2, p.z) }); w.addBody(b); this.rails.push(b)
     }
-    w.addBody(this.marble); lying.slice(0, this.others.length).forEach((m, i) => { const b = this.others[i]; b.position.set(m.pos.x, m.gone ? -50 : m.pos.y, m.pos.z); b.velocity.setZero(); w.addBody(b) })
+    w.addBody(this.marble)
     for (const t of st.toys) {
       if (!t.body) this.make(t, at)
       if (t.state === 'home') { t.body!.type = CANNON.Body.STATIC; t.body!.position.set(t.home.x + at.x, t.home.y + at.y, t.home.z + at.z); t.body!.quaternion.set(t.homeQ.x, t.homeQ.y, t.homeQ.z, t.homeQ.w); t.body!.updateMassProperties() }
@@ -250,14 +235,13 @@ export class Physics {
       if (b.velocity.length() > 60) { b.position.set(x, y, z); b.velocity.setZero() }
     }
     roll(m, marble.x, marble.y, marble.z)
-    this.lying.forEach((q, i) => { const b = this.others[i]; if (b) roll(b, q.pos.x, q.gone ? -50 : q.pos.y, q.pos.z) })
     if (!live) {
       // a rolling marble wakes what lies in its way
       const wakes = (b: CANNON.Body, p: THREE.Vector3) => {
         b.position.set(p.x, p.y, p.z)
         if (b.velocity.length() > 0.3) for (const t of st.toys) if (t.state === 'free' && tmp.set(t.body!.position.x, t.body!.position.y, t.body!.position.z).distanceTo(p) < t.size + 1) t.body!.wakeUp()
       }
-      wakes(m, marble); this.lying.forEach((q, i) => { if (!q.gone && this.others[i]) wakes(this.others[i], q.pos) })
+      wakes(m, marble)
       return false
     }
     this.acc = Math.min(this.acc + dt, STEP * 5)

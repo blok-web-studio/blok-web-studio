@@ -212,12 +212,6 @@ Musa's review: track too complex, toys too detailed, camera too close, no device
 - The banner shows over the opening scene only. A page left open drops it when the offer ends.
 - Rules and settings: `server/offers.js` and `api/CONTRACT.md`.
 
-## Marbles on the track
-
-- `src/world/runners.ts`. Each stop from "How we build a site" to "After the first year" has a few marbles lying in the groove, set in `ROWS` in `world.ts`. They roll along the track in one dimension, with equal weight, so in a row that touches only the last one leaves. The big marble follows the page and is never slowed.
-- At the end of a stop they hop over the front rim and roll away, so they never disturb the next row. A row is laid out again once its place is out of the picture. Scrolling back sets it off the other way.
-- A tap sends one off, and so does a toy that hits it. All of them are one instanced mesh.
-
 ## Room for the toys
 
 - Only the depth has walls, and they have no friction. To the sides and up there are none. A toy that is out of the picture for 1.3 seconds flies back to its place, or drops in from above when what it stands on is gone (`Physics.fetch`).
