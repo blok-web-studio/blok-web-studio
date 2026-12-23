@@ -3,6 +3,7 @@ import { CONTENT } from '../site/render'
 import { WORK_URLS, type WorkId } from '../site/config'
 import { setupBrief } from './ui/brief'
 import { setupBuilder } from './ui/build'
+import { setupFaq } from './ui/faq'
 import { setupLoader } from './ui/loader'
 import { setupOffers } from './ui/offers'
 import { sideScroll } from './ui/swipe'
@@ -29,6 +30,7 @@ document.querySelector('#use-layout')?.addEventListener('click', () => brief.pre
 let vh = innerHeight
 /** The questions are no part of the 3D page. The header takes their colours while it is over them. */
 const faq = document.getElementById('faq')!
+const questions = setupFaq(() => measure())
 let faqTop = 0, faqEnd = 0, overFaq = false, lastStop = 'hero'
 function measure() {
   vh = document.getElementById('world')!.clientHeight || innerHeight
@@ -47,6 +49,7 @@ function onScroll() {
   const y = scrollY
   const over = y + 36 >= faqTop && y + 36 < faqEnd
   if (over !== overFaq) { overFaq = over; setHeader(lastStop) }
+  world?.cover(y >= faqTop && y + vh <= faqEnd)
   world?.scroll(y)
   if (root.classList.contains('loading')) {
     const at = [...ranges].reverse().find((r) => y >= r.a - vh * 0.4)
@@ -183,7 +186,10 @@ async function start() {
   // with the scene there, the name of a step goes to it
   for (const id in steps) steps[id].forEach((s, k) => { const h = s.querySelector('h3')!, b = document.createElement('button'); b.type = 'button'; b.append(...h.childNodes); b.addEventListener('click', () => toStep(id, k)); h.append(b) })
   world.start()
-  new ResizeObserver(() => measure()).observe(document.getElementById('main')!)
+  // measured once a change of height has settled: every measurement sizes the scene again
+  let settle = 0
+  new ResizeObserver(() => { clearTimeout(settle); settle = window.setTimeout(measure, 90) }).observe(document.getElementById('main')!)
+  questions.toy()
 }
 
 addEventListener('scroll', onScroll, { passive: true })

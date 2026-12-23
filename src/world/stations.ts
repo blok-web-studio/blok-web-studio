@@ -22,14 +22,14 @@ function put(st: Station, m: Model, name: string, o: ToyOptions & { at?: [number
   if (o.at) { obj.position.set(0, 0, 0); obj.updateMatrixWorld(true); obj.position.set(o.at[0], o.at[1] - new THREE.Box3().setFromObject(obj, true).min.y, o.at[2]) }
   return add(st, obj, o)
 }
-function add(st: Station, obj: THREE.Object3D, o: ToyOptions = {}) {
+export function add(st: Station, obj: THREE.Object3D, o: ToyOptions = {}) {
   st.group.add(obj)
   const t = new Toy(obj, { tap: (q) => q.hop(q.on || q.bob ? 5 : 4.6, 'y'), ...o })
   st.toys.push(t)
   return t
 }
 /** Several parts that move as one, turning about their shared middle. */
-function bundle(parts: THREE.Object3D[], at: [number, number, number], yaw = 0, s = 1) {
+export function bundle(parts: THREE.Object3D[], at: [number, number, number], yaw = 0, s = 1) {
   const g = new THREE.Group(), b = new THREE.Box3()
   for (const p of parts) { p.updateMatrixWorld(true); b.expandByObject(p) }
   const c = b.getCenter(V(0, 0, 0))
@@ -333,18 +333,3 @@ export function numerals(x: number): Station {
   }
   return st
 }
-
-/* ---------- care: three stacks of servers ---------- */
-
-export const stacks = (x: number) => station('care', x, async (st) => {
-  const m = await loadModel('care'), S = 1.08, h = m.parts.get('ivory')!, H = (() => { h.geometry.computeBoundingBox(); const b = h.geometry.boundingBox!; return (b.max.y - b.min.y) * S })()
-  const plans = [['ivory'], ['red', 'ivory', 'red'], ['ink', 'ivory', 'ink', 'ivory', 'ink', 'ivory']]
-  plans.forEach((pucks, i) => {
-    let under: Toy | undefined
-    pucks.forEach((name, j) => {
-      under = put(st, m, name, { at: [(i - 1) * 2.85, j * H, 0], yaw: 0, s: S, on: under, order: (i + j) / 7, shape: 'cylinder', tap: (t) => { for (const q of st.toys) if (Math.abs(q.home.x - t.home.x) < 0.2 && q.home.y >= t.home.y) q.hop(3 + (q.home.y - t.home.y) * 0.9) } })
-    })
-    if (i === 0) put(st, m, 'lock', { at: [-2.85, H, 0], yaw: 0.12, s: 1.05, on: under, order: 0.7 })
-    if (i === 1) put(st, m, 'wrench', { at: [0, 3 * H, 0], yaw: -0.1, s: 0.86, on: under, order: 0.9 })
-  })
-})

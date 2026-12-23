@@ -6,7 +6,8 @@ import { craft } from './craft'
 import { C, clamp01, lerp, smooth, type Station } from './kit'
 import { shared, studio } from './look'
 import { DESIGNS, makeMarble } from './marble'
-import { DEPTH, PLINTH, SIZE, STEP_GAP, businessSite, dewenProps, glyphixProps, interactive, numerals, onePage, shopApp, stacks, word, wordmark, workScreen, wrenfieldProps, type Work } from './stations'
+import { servers } from './servers'
+import { DEPTH, PLINTH, SIZE, STEP_GAP, businessSite, dewenProps, glyphixProps, interactive, numerals, onePage, shopApp, word, wordmark, workScreen, wrenfieldProps, type Work } from './stations'
 import { Physics, type Toy } from './toys'
 import { R, REST, buildTrack, type P } from './track'
 
@@ -35,7 +36,7 @@ const STOPS: Record<string, Stop> = {
   'w-glyphix': { x: X.glyphix, run: [-3.8, 3.8], bg: '#0c0d0c', track: '#2b2e27', at: [0.3, 3.55, 0.6], size: [9.6, 7.3], yaw: -0.2, pitch: 0.1, wide: SCREEN, tall: SCREEN_TALL, tallSize: [9.8, 7] },
   process: { x: X.process, run: [-1.8, LAST + 1.8], bg: LEAF, track: '#8fb043', at: [0.2, 2.1, 0.6], size: [14.6, 6], yaw: -0.2, pitch: 0.15, wide: [0.44, -0.36, 0.52, 0.78], tall: [0, 0.2, 0.94, 0.5], tallSize: [7.4, 5.4] },
   build: { x: X.build, run: [-3, 3], bg: BLUE, track: '#1c8fb0', at: [0, 3.1, 0.6], size: [6.2, 7.2], yaw: -0.34, pitch: 0.12, wide: RIGHT, tall: [0, 0.57, 0.8, 0.28] },
-  care: { x: X.care, run: [-3.2, 3.2], bg: BLUE, track: '#1c8fb0', at: [0, 1.95, 0.6], size: [9, 5.6], yaw: -0.28, pitch: 0.2, wide: [0.44, -0.18, 0.5, 0.8], tall: [0, 0.6, 0.72, 0.28] },
+  care: { x: X.care, run: [-3.2, 3.2], bg: BLUE, track: '#1c8fb0', at: [0.1, 2.6, 0.5], size: [9.6, 5.9], yaw: -0.28, pitch: 0.2, wide: [0.44, -0.18, 0.5, 0.8], tall: [0, 0.6, 0.72, 0.28] },
   brief: { x: X.brief, run: [-6.6, -5], bg: C.redDeep, track: '#b01c2a', at: [-3.1, 3.15, 0.4], size: [8.2, 7.4], yaw: 0.26, pitch: 0.12, wide: [-0.52, 0, 0.42, 0.76], tall: [0, 0.62, 0.66, 0.28] },
 }
 /** How much further off the camera stands than a scene strictly needs. */
@@ -54,6 +55,8 @@ export interface World {
   /** How many of the brief's questions are answered, and whether it was sent. */
   answered: (n: number) => void
   finish: (done: boolean) => void
+  /** Something opaque lies over the whole scene, so there is nothing to draw. */
+  cover: (on: boolean) => void
   onStop: (f: (id: string, p: number) => void) => void
   onOpen: (f: (id: string) => void) => void
   start: () => void
@@ -138,7 +141,7 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
   }
   const build = builder(X.build, phys)
   const stations: Station[] = [hero, craft(X.craft, phys), onePage(X.page), businessSite(X.business, phys), interactive(X.interactive), shopApp(X.custom), word('demos', X.demos - 3.9, 'DEMO', C.ink, 3.6, -0.4), works.dewen, works.wrenfield,
-    word('clients', X.clients, lang === 'tr' ? 'CANLI' : 'LIVE', C.ivory, lang === 'tr' ? 2.95 : 3.7, 0), works.glyphix, numerals(X.process), build, stacks(X.care), seat]
+    word('clients', X.clients, lang === 'tr' ? 'CANLI' : 'LIVE', C.ivory, lang === 'tr' ? 2.95 : 3.7, 0), works.glyphix, numerals(X.process), build, servers(X.care), seat]
   const byId = new Map(stations.map((s) => [s.id, s]))
   const numbersSt = byId.get('process')!
   for (const s of stations) { scene.add(s.group); s.group.userData.wake = () => wake() }
@@ -177,7 +180,7 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
   let vw = 1, vh = 1, tall = false, intro = 0, introOn = false, hold = 0.95
   const heroPose = { cx: 0, cy: 0, w: 1 }
   /** On a phone: where the words of a stop begin, so the scene can stay above them. */
-  const words = { hero: 0, build: 0 }, HEAD = 64
+  const words = { hero: 0, build: 0, care: 0 }, HEAD = 64
   /** The header stands lower on the opening scene while an offer runs above it. */
   let heroHead = HEAD
   interface Pose { x: number; y: number; z: number; w: number; h: number; yaw: number; pitch: number; cx: number; cy: number; fw: number; fh: number }
@@ -198,7 +201,9 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
       if (STILL) { o.cx = -0.02; o.cy = 0.36; o.fw = Math.min(0.62, (0.7 * vh * (b.x1 - b.x0)) / (SIZE + PLINTH) / vw) }
       o.yaw = lerp(0, tall ? -0.36 : -0.3, k); o.pitch = lerp(0, tall ? 0.14 : 0.17, k)
     }
-    if (id === 'build') { const h = build.size(); const k = STILL ? 1 : tall ? BACK_TALL : BACK; o.h = Math.max(4.6, h + 0.9) * k; o.y = h / 2 + 0.05; o.w = 5.8 * k; if (tall && !STILL) { o.pitch += 0.1; const room = words.build - HEAD; o.fh = (room * 0.72) / vh; o.cy = 1 - (2 * (HEAD + room * 0.38)) / vh } }
+    if (id === 'build') { const h = build.size(); const k = STILL ? 1 : tall ? BACK_TALL : BACK; o.h = Math.max(4.6, h + 0.9) * k; o.y = h / 2 + 0.05; o.w = 5.6 * k; if (tall && !STILL) { o.pitch += 0.1; const room = words.build - HEAD; o.fh = (room * 0.78) / vh; o.cy = 1 - (2 * (HEAD + room * 0.4)) / vh } }
+    if (id === 'care' && tall && !STILL) { const room = words.care - HEAD; o.pitch += 0.08; o.fw = 0.9; o.fh = (room * 0.76) / vh; o.cy = 1 - (2 * (HEAD + room * 0.38)) / vh }
+    if (STILL && (id === 'build' || id === 'care')) { o.w *= 1.4; o.h *= 1.4 }
     // the camera walks along the steps with the marble
     if (id === 'process') { const n = clamp01((p * 4 - 0.5) / 3) * 3, w = Math.min(2, Math.floor(n)), e = w + smooth(n - w, 0.2, 0.8); o.x = X.process + 0.2 + (tall ? STEP_GAP * e : lerp(STEP_GAP * 0.45, LAST - STEP_GAP * 0.45, e / 3)); numbersSt.group.userData.at = (o.x - X.process - 0.2) / STEP_GAP; numbersSt.group.userData.span = STILL ? [9, 10] : tall ? [0.25, 0.55] : [0.7, 0.95]; if (STILL) { o.x = X.process + LAST / 2 + 0.3; o.w = 24; numbersSt.group.userData.at = 0 } }
     return o
@@ -266,7 +271,7 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
     if (!ray.ray.intersectPlane(plane, hitP)) return
     aimAt.copy(hitP).sub(grip)
     if (heldIn === build) { const near = Math.abs(aimAt.x - X.build) < 3; if (near) { // where the hand points on the page itself, not on the nearer plane the row is carried in
-      const k = (heldIn.group.position.z + held.home.z - camera.position.z) / (aimAt.z - camera.position.z); build.carry(held, camera.position.y + (aimAt.y - camera.position.y) * k) } }
+      const k = (heldIn.group.position.z + held.home.z - camera.position.z) / (aimAt.z - camera.position.z); build.carry(held, camera.position.x + (aimAt.x - camera.position.x) * k - X.build, camera.position.y + (aimAt.y - camera.position.y) * k) } }
     homeW.copy(held.home).add(heldIn.group.position)
     const a = look(aimAt), h = look(homeW), asp = vw / vh, reach = heldIn === build ? 0.36 : Math.max(0.09, Math.min(0.2, (held.size * 0.55 * h.size) / TH)), d = Math.hypot((a.x - h.x) * asp, a.y - h.y)
     phys.drag(aimAt, phys.canHome(held) ? 1 - smooth(d, reach * 0.4, reach) : 0)
@@ -357,7 +362,7 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
 
   /* ---------- drawing ---------- */
   const bgA = new THREE.Color(), bgB = new THREE.Color(), mPos = new THREE.Vector3(), mWas = new THREE.Vector3(), disp = new THREE.Vector3(), axis = new THREE.Vector3(), q = new THREE.Quaternion(), flat3 = new THREE.Vector3()
-  let raf = 0, tPrev = 0, clock = 0, awake = 0, first = true, running = false
+  let covered = false, raf = 0, tPrev = 0, clock = 0, awake = 0, first = true, running = false
   let dpr = Math.min(devicePixelRatio || 1, 1.5), slow = 0, fast = 0
   function wake() { awake = Math.max(awake, 3); if (!raf && running && !document.hidden) { tPrev = performance.now(); raf = requestAnimationFrame(frame) } }
   const sOf = (r: ReturnType<typeof read>) => {
@@ -371,6 +376,7 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
 
   function frame(now: number) {
     raf = 0
+    if (covered && !trip) { awake = 0; return }
     const raw = now - tPrev, dt = Math.min(0.05, Math.max(0.001, raw / 1000)); tPrev = now; clock += dt
     let busy = false
     if (trip) {
@@ -508,7 +514,7 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
     const svg = flat.querySelector<SVGElement>(tall ? '.flat-stack' : '.flat-line')!, b = svg.getBoundingClientRect(), top = b.top + scrollY
     const vb = (svg as SVGSVGElement).viewBox.baseVal, k = b.width / vb.width
     const x1 = b.left + ((hero.box.x1 - hero.box.x0) / SIZE) * k, bottom = top + b.height - 0.0314 * k
-    for (const id of ['hero', 'build'] as const) { const c = document.querySelector<HTMLElement>(`#${id} .copy`)!; words[id] = c.getBoundingClientRect().top - c.parentElement!.getBoundingClientRect().top }
+    for (const id of ['hero', 'build', 'care'] as const) { const c = document.querySelector<HTMLElement>(`#${id} .copy`)!; words[id] = c.getBoundingClientRect().top - c.parentElement!.getBoundingClientRect().top }
     heroHead = HEAD + (document.querySelector<HTMLElement>('.offer-bar')?.offsetHeight ?? 0)
     heroPose.w = (x1 - b.left) / vw
     heroPose.cx = ((b.left + x1) / 2 / vw) * 2 - 1
@@ -533,6 +539,7 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
     setParts: (p) => build.set(p),
     onOrder: (f) => { build.onOrder = f },
     shot: (id, d, wrap = true) => { const w = works[id]; if (!w || (!wrap && (w.at() + d < 0 || w.at() + d >= w.shots))) return false; w.go(d); return true },
+    cover: (on) => { if (covered !== on) { covered = on; if (!on) wake() } },
     answered: (n) => seat.fill!(n),
     finish: (d) => { wantFinish = d ? 1 : 0; if (d) seat.letters.forEach((t, i) => setTimeout(() => { if (t.state === 'home') t.hop(5.5, i === 2 ? 'z' : i === 3 ? 'y' : ''); wake() }, 900 + i * 130)); wake() },
     onStop: (f) => { stopCb = f; uShown = -1 },

@@ -172,7 +172,7 @@ Musa's review: track too complex, toys too detailed, camera too close, no device
 
 - Stop `craft`, straight after the hero (`src/world/craft.ts`, `models/craft.py`). One toy page goes through four steps: plain blocks, colour, a 3D boat, the narrow layout. "First message to launch" is the client's path, this is the making.
 - Scrolling, step names, arrows and swipes all move through the steps. Tapping a block flips it, and everything can be thrown.
-- The text states a model size under 1 MB. Check it when models are added: `du -cb public/models/*.glb public/models/*.webp`.
+- The text states a model size under 1.5 MB. Check it when models are added: `du -cb public/models/*.glb public/models/*.webp`.
 
 ## Sideways swipes
 
@@ -211,3 +211,11 @@ Musa's review: track too complex, toys too detailed, camera too close, no device
 - `src/ui/offers.ts` asks `GET /api/offers` once the page is open. The banner, crossed-out prices and the small business and referral notes appear only from that answer, so the built page always holds the normal prices.
 - The banner shows over the opening scene only. A page left open drops it when the offer ends.
 - Rules and settings: `server/offers.js` and `api/CONTRACT.md`.
+
+## Builder, servers and question box
+
+- Builder (`src/world/builder.ts`, `models/rows.py`): a page with two blocks to a line. A block slides within its line. To another line it shrinks away and comes back, so no block crosses another. Dragged off the page it is taken out, and `onOrder` then hands back a shorter list. Block sizes are written in both files.
+- `public/tiles/block-*.webp` are renders of the same blocks from `models/view.html` with `bg=none`. Render them again when `rows.py` changes.
+- After the first year (`src/world/servers.ts`, `models/care.py`): one server per plan, in the order of the prices.
+- Questions (`src/ui/faq.ts`, `src/world/box.ts`, `models/faq.py`): the box has its own small renderer that draws only while something moves. `FAQ_TOYS` in `site/config.ts` pairs each question with what springs out, in the same order as the questions.
+- The main scene stops drawing while the questions cover it (`World.cover`).

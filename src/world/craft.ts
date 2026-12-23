@@ -8,7 +8,7 @@ import { Toy, type Physics } from './toys'
 
 type Box4 = [x: number, y: number, w: number, h: number]
 /** A rounded slab whose size can change without its corners changing shape. */
-function slab(w: number, h: number, d: number, r: number, m: THREE.Material) {
+export function slab(w: number, h: number, d: number, r: number, m: THREE.Material) {
   const b = r * 2 + 0.02, g = new RoundedBoxGeometry(b, b, d, 4, Math.min(r, d / 2.05)), base = Float32Array.from(g.getAttribute('position').array), pos = g.getAttribute('position') as THREE.BufferAttribute
   const o = mesh(g, m), last = [0, 0]
   // the corners as seen from the front are rounder than the edge

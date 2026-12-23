@@ -1,6 +1,6 @@
 /* Builds the page body and head from the content files. Runs at build time and in the dev server. */
 import { GLYPHS, standing } from '../src/world/glyphs'
-import { BUDGETS, LINKS, PARTS, PRICES, PROJECT_TYPES, SITE, UPDATED, WORK_URLS, START_PARTS, money, tierFor, type Tier, type WorkId } from './config'
+import { BUDGETS, FAQ_TOYS, LINKS, PARTS, PRICES, PROJECT_TYPES, SITE, UPDATED, WORK_URLS, START_PARTS, money, tierFor, type Tier, type WorkId } from './config'
 import { en, type Content } from './content/en'
 import { tr } from './content/tr'
 
@@ -75,15 +75,15 @@ ${c.work.slice(2).map((w) => project(c, w)).join('\n')}
 </div>
 ${steps(c, 'process', c.process)}
 ${stop('build', 'build', `<div class="copy"><h2>${esc(c.build.title)}</h2><p><span class="how-mouse">${esc(c.build.text)}</span><span class="how-touch">${esc(c.build.textTouch)}</span><span class="how-flat">${esc(c.build.textFlat)}</span></p>
-  <div class="parts" role="group" aria-label="${esc(c.build.title)}">${PARTS.map((p) => `<button type="button" class="part" data-part="${p}" aria-pressed="${START_PARTS.includes(p)}">${esc(c.build.parts[p])}</button>`).join('')}</div>
+  <div class="parts" role="group" aria-label="${esc(c.build.title)}">${PARTS.map((p) => `<button type="button" class="part" data-part="${p}" aria-pressed="${START_PARTS.includes(p)}" aria-label="${esc(c.build.parts[p])}"><img src="/tiles/block-${p}.webp" alt="" width="160" height="88" loading="lazy" decoding="async"><span>${esc(c.build.short[p])}</span></button>`).join('')}</div>
   <ol class="order" aria-label="${esc(c.build.order)}"></ol>
   <div class="quote"><p class="quote-name">${esc(c.build.tierNames[tier])}</p><p class="quote-price">${esc(c.from(PRICES.tiers[tier]))}${local(c, PRICES.tiers[tier])}</p><p class="quote-why">${esc(c.build.why[tier])}</p></div>
-  <a class="btn" href="#brief" id="use-layout">${esc(c.build.use)}</a><p class="sr" role="status" id="build-status"></p></div>${still(c, 'build')}`, 'build')}
+  <div class="row"><a class="btn" href="#brief" id="use-layout">${esc(c.build.use)}</a><button class="btn quiet" type="button" id="shuffle">${esc(c.build.shuffle)}</button></div><p class="sr" role="status" id="build-status"></p></div>${still(c, 'build')}`, 'build')}
 ${stop('care', 'care', `<div class="copy"><h2>${esc(c.care.title)}</h2><p>${esc(c.care.text)}</p>
   <dl class="care">${c.care.plans.map((p) => `<div><dt>${esc(p.name)}<span>${esc(p.text)}</span></dt><dd>${money(PRICES.care[p.id as keyof typeof PRICES.care])} <span>${esc(c.care.month)}</span>${local(c, PRICES.care[p.id as keyof typeof PRICES.care])}</dd></div>`).join('')}</dl>
   <p class="small" data-note="referral" hidden></p><p class="small">${esc(c.care.hourly)}</p></div>${still(c, 'care')}`, 'care-stop')}
-<section class="faq" id="faq" aria-labelledby="faq-title"><h2 id="faq-title">${esc(c.faq.title)}</h2>
-  <div class="faq-list">${c.faq.items.map((f) => `<details><summary><h3>${esc(f.q)}</h3></summary><p>${esc(f.a)}</p></details>`).join('')}</div></section>
+<section class="faq" id="faq" aria-labelledby="faq-title"><div class="faq-side"><h2 id="faq-title">${esc(c.faq.title)}</h2><div class="faq-toy" aria-hidden="true"></div>${still(c, 'faq')}</div>
+  <div class="faq-list">${c.faq.items.map((f, i) => `<details data-toy="${FAQ_TOYS[i % FAQ_TOYS.length]}"><summary><h3>${esc(f.q)}</h3></summary><div class="answer"><p>${esc(f.a)}</p></div></details>`).join('')}</div></section>
 ${stop('brief', 'brief', `<div class="copy"><h2>${esc(b.title)}</h2><p>${esc(b.text)}</p>
   <form id="brief-form" novalidate method="post" action="/api/brief">
     <fieldset class="q" data-q="projectType" aria-describedby="e-projectType"><legend>${esc(b.type)}</legend>
