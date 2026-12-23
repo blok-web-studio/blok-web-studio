@@ -136,3 +136,19 @@ Verdict: "super cool, needs some working on". What he asked for, and the plan fo
 - The marble's design is remembered in the browser (`blok-marble`, one number) so the next visit shows another one.
 - `?stats` in the address exposes frame facts as `window.__blok`, `?ball=0` to `?ball=5` picks a marble in development.
 - Rebuild a model with `models/build.sh <name>`, look at it in `models/view.html`.
+
+## Round three
+
+Musa's review: track too complex, toys too detailed, camera too close, no devices, props overlapping the numbers, slow and overlapping builder animations. What changed:
+
+- Track: one chunky block on the floor with one soft bend per stop. No posts except at the plinth, no banking, a plain round loop.
+- Models: few big shapes, plain colours, one or two details each. The phone, speaker, earbuds, laptop and clipboard are gone. Glyphix has music notes and level bars.
+- Camera: 20% further back on wide screens, 10% on phones (`BACK`, `BACK_TALL` in `src/world/world.ts`).
+- Builder: a block shrinks out in 0.13 s, the rest close up, and a new one pops into its gap in 0.18 s.
+
+## Search, answer engines and error pages
+
+- `site/files.ts` writes `robots.txt`, `sitemap.xml`, `llms.txt`, the error pages and `sw.js` at build time from the site's own content.
+- The head and JSON-LD come from `renderHead` in `site/render.ts`. The FAQ markup uses the same strings as the visible FAQ.
+- There are no breadcrumbs, because the site has no levels to show.
+- What the host has to do is in `docs/hosting.md`.

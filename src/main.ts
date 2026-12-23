@@ -113,6 +113,8 @@ for (const b of document.querySelectorAll<HTMLButtonElement>('[data-shot]')) b.a
 /* ---------- start ---------- */
 function withoutWorld() {
   root.classList.add('no-world')
+  // reduced motion is a choice, so only a browser that cannot draw gets an explanation
+  if (!reduced && !params.has('flat')) document.querySelector<HTMLElement>('.no-webgl')!.hidden = false
   for (const img of document.querySelectorAll<HTMLImageElement>('.still')) { img.loading = 'lazy'; img.src = img.dataset.src! }
   const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) setHeader((e.target as HTMLElement).dataset.stop!) }, { rootMargin: '-40px 0px -90% 0px' })
   stops.forEach((s) => io.observe(s))
@@ -148,3 +150,5 @@ addEventListener('resize', measure)
 if (canDraw()) start().catch((e) => { console.error(e); root.classList.remove('has-world'); world = null; withoutWorld() })
 else withoutWorld()
 if (import.meta.env.DEV) (window as unknown as { __w: () => World | null }).__w = () => world
+// shows the offline page when there is no connection
+if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}) })

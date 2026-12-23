@@ -4,6 +4,8 @@
  * PRICES ARE PROVISIONAL. Musa has not approved these numbers.
  */
 export const SITE = 'https://blok.muvex.dev'
+/** The day the public text last changed. Goes into the sitemap. */
+export const UPDATED = '2026-12-23'
 
 export const PRICES = {
   currency: '$',
