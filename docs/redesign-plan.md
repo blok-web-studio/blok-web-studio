@@ -211,3 +211,19 @@ Musa's review: track too complex, toys too detailed, camera too close, no device
 - `src/ui/offers.ts` asks `GET /api/offers` once the page is open. The banner, crossed-out prices and the small business and referral notes appear only from that answer, so the built page always holds the normal prices.
 - The banner shows over the opening scene only. A page left open drops it when the offer ends.
 - Rules and settings: `server/offers.js` and `api/CONTRACT.md`.
+
+## Marbles on the track
+
+- `src/world/runners.ts`. Each stop from "How we build a site" to "After the first year" has a few marbles lying in the groove, set in `ROWS` in `world.ts`. They roll along the track in one dimension, with equal weight, so in a row that touches only the last one leaves. The big marble follows the page and is never slowed.
+- At the end of a stop they hop over the front rim and roll away, so they never disturb the next row. A row is laid out again once its place is out of the picture. Scrolling back sets it off the other way.
+- A tap sends one off, and so does a toy that hits it. All of them are one instanced mesh.
+
+## Room for the toys
+
+- Only the depth has walls, and they have no friction. To the sides and up there are none. A toy that is out of the picture for 1.3 seconds flies back to its place, or drops in from above when what it stands on is gone (`Physics.fetch`).
+
+## The marble in the budget question
+
+- `src/world/rider.ts`. When the budget question opens, the marble jumps off the track into the rail and is its handle. The form lies over the 3D canvas, so the marble is drawn into a corner of that canvas, copied to a small one above the form, and the scene is drawn over the corner. Same marble, same renderer.
+- `slot()` in `src/ui/brief.ts` says where it belongs. The answer itself is still the radio group, so keyboard and screen readers are unchanged. With nothing picked, or "Not sure yet", it waits on the block at the end of the rail.
+- Without 3D the drawn bead (`.bead`) does the job as before.

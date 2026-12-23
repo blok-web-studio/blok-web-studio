@@ -6,6 +6,8 @@ import { craft } from './craft'
 import { C, clamp01, lerp, smooth, type Station } from './kit'
 import { shared, studio } from './look'
 import { DESIGNS, makeMarble } from './marble'
+import { rider, type Slot } from './rider'
+import { runners, type Row, type Runner } from './runners'
 import { DEPTH, PLINTH, SIZE, STEP_GAP, businessSite, dewenProps, glyphixProps, interactive, numerals, onePage, shopApp, stacks, word, wordmark, workScreen, wrenfieldProps, type Work } from './stations'
 import { Physics, type Toy } from './toys'
 import { R, REST, buildTrack, type P } from './track'
@@ -38,6 +40,22 @@ const STOPS: Record<string, Stop> = {
   care: { x: X.care, run: [-3.2, 3.2], bg: BLUE, track: '#1c8fb0', at: [0, 1.95, 0.6], size: [9, 5.6], yaw: -0.28, pitch: 0.2, wide: [0.44, -0.18, 0.5, 0.8], tall: [0, 0.6, 0.72, 0.28] },
   brief: { x: X.brief, run: [-6.6, -5], bg: C.redDeep, track: '#b01c2a', at: [-3.1, 3.15, 0.4], size: [8.2, 7.4], yaw: 0.26, pitch: 0.12, wide: [-0.52, 0, 0.42, 0.76], tall: [0, 0.62, 0.66, 0.28] },
 }
+/** Marbles lying on the track at each stop, from left to right: where, and how many in a row. The last of a row is the one that leaves. */
+const ROWS: Record<string, [Row[], string[]]> = {
+  craft: [[[-0.6, 1], [2, 2]], [AMBER, '#d62839', '#12a9cf']],
+  's-page': [[[-0.2, 1], [2.4, 1]], ['#d62839', '#12a9cf']],
+  's-business': [[[-1, 3], [3.4, 1]], ['#12a9cf', AMBER, '#d62839', '#6f9a2d']],
+  's-interactive': [[[0, 1], [2.8, 1]], ['#6f9a2d', '#d62839']],
+  's-custom': [[[-0.8, 2], [2.8, 1]], [AMBER, '#12a9cf', '#d62839']],
+  demos: [[[-5.2, 1], [-2.4, 2]], ['#d62839', '#12a9cf', '#6f9a2d']],
+  'w-dewen': [[[-0.4, 1], [2.4, 1]], [AMBER, '#d62839']],
+  'w-wrenfield': [[[-1, 2], [2.6, 1]], ['#d62839', '#12a9cf', '#6f9a2d']],
+  clients: [[[-2.8, 1], [0, 1], [2.8, 2]], ['#12a9cf', AMBER, '#a7c957', '#12a9cf']],
+  'w-glyphix': [[[-0.4, 3]], ['#a7c957', AMBER, '#d62839']],
+  process: [[[1, 1], [4.4, 1], [9, 1], [11.8, 1], [16.4, 2]], ['#d62839', '#12a9cf', AMBER]],
+  build: [[[-0.4, 1], [2.2, 1]], [AMBER, '#d62839']],
+  care: [[[-0.8, 2], [2.2, 1]], ['#d62839', AMBER, '#a7c957']],
+}
 /** How much further off the camera stands than a scene strictly needs. */
 const BACK = 1.2, BACK_TALL = 1.1
 const FOV = 28
@@ -62,6 +80,8 @@ export interface World {
   here: () => string
   /** Whose the finger on the screen is, for src/ui/swipe.ts. */
   finger: () => '' | 'maybe' | 'toy' | 'page'
+  /** Asks the page, frame by frame, whether the marble has a place in the form. */
+  slot: (f: () => Slot | null) => void
 }
 
 export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: string): Promise<World> {
@@ -123,6 +143,9 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
   const track = buildTrack(before, { x: demosO, y: REST, height: 4.7, z0: 3.4, z1: 1.5 }, after, [[X.brief - 8.6, R + 0.02, 3.5], [X.brief - 7, R, 3.3], [X.brief - 2.6, R, 2.9], [X.brief - 0.5, R, 2], [X.brief + 0.15, R, 0.9], [X.brief, R, 0]], colorAt, 1.12)
   scene.add(track.mesh)
   const phys = new Physics(track.samples, R)
+  const others = runners(track, Object.entries(ROWS).map(([id, [rows, colors]]) => ({ id, x: STOPS[id].x, run: STOPS[id].run, rows, colors, oneWay: id === 'craft' })))
+  scene.add(others.mesh)
+  phys.onKnock = (m, v) => { others.push(m as Runner, v); wake() }
 
   /* ---------- stations ---------- */
   const bridge = [new THREE.Group(), new THREE.Group()]
@@ -155,6 +178,9 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
   marble.add(ball.mesh); scene.add(marble); ball.mesh.rotation.set(0.35, 0.4, 0.5)
   let hop = 0, hopV = 0, squash = 0, squashV = 0, hopSpin = 0
   const poke = () => { hopV = 9.5; squashV = -5; hopSpin = 1; const n = (ball.design() + 1) % DESIGNS; ball.change(n); remember(n); wake() }
+  /* From the track into the budget rail of the form and back. `ride` is how far it has jumped, 0 on the track and 1 in the rail */
+  const off = rider(renderer, scene, camera, ball.mesh, [sun, fill, bulb])
+  let slot: () => Slot | null = () => null, ride = 0, seated: Slot | null = null, crouch = 0
 
   /* ---------- scroll ---------- */
   let ranges: StopRange[] = [], y = 0, u = 0, uShown = -1, finished = 0, wantFinish = 0
@@ -232,7 +258,7 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(9, 9), pointer = new THREE.Vector2(), plane = new THREE.Plane(), hitP = new THREE.Vector3(), grip = new THREE.Vector3(), aimAt = new THREE.Vector3(), homeW = new THREE.Vector3(), sph = new THREE.Sphere()
   let hot: Toy | null = null, held: Toy | null = null, heldIn: Station | null = null, downAt = 0, moved = 0, sx = 0, sy = 0, dragX = 0, wait = 0, dirty = true
   type Hit = [Toy, Station, THREE.Vector3]
-  let pressed: { hit: Hit | null; ball: boolean; touch: boolean; id: number; near: boolean; sure: boolean } | null = null
+  let pressed: { hit: Hit | null; ball: boolean; other: Runner | null; touch: boolean; id: number; near: boolean; sure: boolean } | null = null
   /* A touch that starts on something that can be taken is kept from the browser at once, or it would turn into a scroll before the hand has shown what it wants.
      '' is the browser's, 'maybe' is undecided, 'toy' has taken it, and 'page' goes to the scrolling in src/ui/swipe.ts. */
   let claim: '' | 'maybe' | 'toy' | 'page' = ''
@@ -240,7 +266,7 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
   const loose = (h: Hit | null) => !!h && !h[0].fixed && !h[0].obj.userData.screen
   const trail: { t: number; x: number; y: number }[] = []
   const setNdc = (e: PointerEvent) => { ndc.set((e.clientX / vw) * 2 - 1, 1 - (e.clientY / vh) * 2); pointer.copy(ndc) }
-  const onBall = () => { ray.setFromCamera(ndc, camera); sph.set(marble.position, R * (hoverOk ? 1.12 : 1.6)); return ray.ray.intersectSphere(sph, hitP) ? hitP.distanceTo(camera.position) : Infinity }
+  const onBall = () => { if (ride > 0) return Infinity; ray.setFromCamera(ndc, camera); sph.set(marble.position, R * (hoverOk ? 1.12 : 1.6)); return ray.ray.intersectSphere(sph, hitP) ? hitP.distanceTo(camera.position) : Infinity }
   const pick = (): [Toy, Station, THREE.Vector3] | null => {
     ray.setFromCamera(ndc, camera)
     const s = active
@@ -264,6 +290,9 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
     if (!held || !heldIn) return
     ray.setFromCamera(ndc, camera)
     if (!ray.ray.intersectPlane(plane, hitP)) return
+    // the depth is the only thing that ends. There the toy slides along it and stays under the hand
+    const [z0, z1] = phys.depth(held), z = hitP.z - grip.z, to = THREE.MathUtils.clamp(z, z0, z1) + grip.z
+    if (z !== to - grip.z && Math.abs(ray.ray.direction.z) > 0.2) ray.ray.at((to - ray.ray.origin.z) / ray.ray.direction.z, hitP)
     aimAt.copy(hitP).sub(grip)
     if (heldIn === build) { const near = Math.abs(aimAt.x - X.build) < 3; if (near) { // where the hand points on the page itself, not on the nearer plane the row is carried in
       const k = (heldIn.group.position.z + held.home.z - camera.position.z) / (aimAt.z - camera.position.z); build.carry(held, camera.position.y + (aimAt.y - camera.position.y) * k) } }
@@ -309,6 +338,7 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
     setNdc(e); sx = dragX = e.clientX; sy = e.clientY; moved = 0; downAt = performance.now(); trail.length = 0
     let hit = pick(), near = false, sure = false
     const touch = e.pointerType === 'touch', ball = !hit && onBall() < Infinity; claim = ''
+    const other = hit || ball ? null : (ray.setFromCamera(ndc, camera), others.hit(ray.ray, hoverOk ? 1.12 : 1.5)?.r ?? null)
     if (touch) {
       const again = tapped && downAt - tapped.t < 420 && Math.hypot(sx - tapped.x, sy - tapped.y) < 48 ? tapped : null; tapped = null
       if (again) {
@@ -316,10 +346,10 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
         const h = loose(hit) ? hit : again.hit && active!.toys.includes(again.hit[0]) ? again.hit : pickNear(sx, sy, 36)
         if (h && h !== hit) { const b = new THREE.Box3().setFromObject(h[0].obj); hit = [h[0], h[1], h === again.hit ? b.getCenter(new THREE.Vector3()) : h[2]] }
         sure = loose(hit)
-      } else if (!hit && !ball) { hit = pickNear(sx, sy, 12); near = !!hit }
+      } else if (!hit && !ball && !other) { hit = pickNear(sx, sy, 12); near = !!hit }
       if (loose(hit)) claim = 'maybe'
     }
-    pressed = { hit, ball, touch, id: e.pointerId, near, sure }
+    pressed = { hit, ball, other, touch, id: e.pointerId, near, sure }
     if (hit && touch) wait = window.setTimeout(() => { if (pressed?.hit && moved < 9) take(pressed.hit, e) }, 190)
   })
   // this comes right after pointerdown, while the browser still waits to hear whose touch it is
@@ -343,6 +373,7 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
       phys.drop(t, new THREE.Vector3(0, vy, 0).addScaledVector(right, vx).addScaledVector(dir, Math.max(0, vy) * 0.45))
       if (quick) t.onTap?.(t)
     } else if (quick && was?.ball) poke()
+    else if (quick && was?.other) others.push(was.other, was.other.ahead ? 9 : -9)
     else if (quick && was?.hit) { const q = was.hit[0]; if (q.state === 'home') q.onTap?.(q); else if (q.body) { q.body.velocity.set(0, 7, 0); q.body.angularVelocity.set(2, 5, 1); q.body.wakeUp() } }
     dirty = true; wake()
   }
@@ -352,11 +383,12 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
 
   /* ---------- from one scene straight to another ---------- */
   const OUT = 0.6, IN = 1.05
-  let trip: { t: number; id: string; swapped: boolean; swap: () => void; done: () => void; from: ReturnType<typeof look>; to: ReturnType<typeof look>; bg: string } | null = null
+  let trip: { t: number; id: string; swapped: boolean; swap: () => void; done: () => void; set?: boolean; from: ReturnType<typeof look>; to: ReturnType<typeof look>; bg: string } | null = null
   let active: Station | null = hero
 
   /* ---------- drawing ---------- */
   const bgA = new THREE.Color(), bgB = new THREE.Color(), mPos = new THREE.Vector3(), mWas = new THREE.Vector3(), disp = new THREE.Vector3(), axis = new THREE.Vector3(), q = new THREE.Quaternion(), flat3 = new THREE.Vector3()
+  let flying: [x: number, y: number, r: number, squash: number] | null = null
   let raf = 0, tPrev = 0, clock = 0, awake = 0, first = true, running = false
   let dpr = Math.min(devicePixelRatio || 1, 1.5), slow = 0, fast = 0
   function wake() { awake = Math.max(awake, 3); if (!raf && running && !document.hidden) { tPrev = performance.now(); raf = requestAnimationFrame(frame) } }
@@ -366,6 +398,13 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
     // camera and marble cover the same share of the way, so neither leaves the other behind
     const A = STOPS[r.id], B = STOPS[r.nx], k = smooth(r.tr)
     return track.sAt(lerp(A.x + A.run[1], B.x + B.run[0], k))
+  }
+  /** Whether a place is in the picture, with room for a marble and its shadow. */
+  const inView = (p: THREE.Vector3) => { const v = look(p), m = (R * 2.4 * v.size) / TH; return v.depth > 0 && Math.abs(v.y) < 1 + m && Math.abs(v.x) < 1 + (m * vh) / vw }
+  /** Whether a loose toy has left what the visitor sees. On a phone the form covers the lower part. */
+  const lost = (t: Toy, st: Station) => {
+    const v = look(homeW.copy(t.pos).add(st.group.position)), m = (t.size * 0.4 * v.size) / TH, S = tall && st === seat ? (vh < 700 && SMALL.brief) || STOPS.brief.tall : null
+    return v.depth < 1 || Math.abs(v.x) > 1 + (m * vh) / vw || v.y < (S ? S[1] - S[3] - 0.2 : -1) - m || (v.y > 1 + m && t.body?.sleepState === 2)
   }
   const sink = (v: number, x: number) => { for (const p of track.pieces) p.g.position.y = v <= 0 ? 0 : -11 * smooth(clamp01(v * 1.5 - Math.min(1, Math.abs(p.x - x) / 16) * 0.5)) }
 
@@ -401,9 +440,11 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
       flat3.set((nx2 * TH * asp) / size, (ny * TH) / size, -1 / size); mPos.copy(flat3.applyMatrix4(camera.matrixWorld))
       marble.quaternion.premultiply(q.setFromAxisAngle(axis.set(0.3, 0, -1).normalize(), dt * 7 * Math.sin(m * Math.PI)))
     }
+    // the others on the track, and what the marble does to them
+    if (trip) { if (trip.swapped && !trip.set) { trip.set = true; others.reset(s) } } else if (others.step(dt, s, inView)) { busy = true; dirty = true }
     if (!first) {
       disp.subVectors(mPos, mWas); const d = disp.length()
-      if (d > 0.0005 && d < 6 && !trip) { axis.crossVectors(up.set(0, 1, 0), disp).normalize(); if (axis.lengthSq() > 0.5) marble.quaternion.premultiply(q.setFromAxisAngle(axis, d / R)) }
+      if (d > 0.0005 && d < 6 && !trip && !ride) { axis.crossVectors(up.set(0, 1, 0), disp).normalize(); if (axis.lengthSq() > 0.5) marble.quaternion.premultiply(q.setFromAxisAngle(axis, d / R)) }
     }
     mWas.copy(mPos)
     if (hop > 0 || hopV > 0 || Math.abs(squash) + Math.abs(squashV) > 0.01) {
@@ -418,6 +459,30 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
     marble.position.copy(mPos); marble.position.y += hop + sq * R * 0.5
     // squash along the world's up, whatever way the marble has rolled
     ball.mesh.scale.setScalar(1 + sq * 0.4); if (ball.tick(dt)) busy = true
+
+    /* into the form: a jump off the track, and then it rolls in the rail as the answer changes */
+    const want = !trip && !wantFinish && intro >= 1 && (id === 'brief' || (nx === 'brief' && tr > 0.94)) ? slot() : null
+    if (want || ride > 0) {
+      if (want && !seated) { squashV = -4.5; crouch = 0.12; seated = { ...want } }
+      if (want && seated) {
+        const g = ride < 1 ? 1 : 1 - Math.exp(-dt * (want.held ? 38 : 11)), dx = (want.x - seated.x) * g
+        if (ride === 1 && Math.abs(want.x - seated.x) > 0.2) { busy = true; marble.quaternion.premultiply(q.setFromAxisAngle(axis.setFromMatrixColumn(camera.matrixWorld, 2), -dx / want.r)) }
+        // sideways it rolls, down from the block at the end of the rail it drops, and it moves with the page at once
+        seated = { x: Math.abs(want.x - seated.x) > 0.2 ? seated.x + dx : want.x, y: want.y, r: want.r, held: want.held }
+      }
+      if (crouch > 0) crouch -= dt; else { const was = ride; ride = clamp01(ride + (want ? dt : -dt) / 0.8); if (want && was < 1 && ride === 1) squashV = -7 }
+      if (ride < 1 || !want) busy = true
+      const k = smooth(ride), from = look(marble.position), to = seated!, px = vh / 2 / TH
+      const r = lerp(R * from.size * px, to.r, k), sx2 = lerp(((from.x + 1) / 2) * vw, to.x, k), sy2 = lerp(((1 - from.y) / 2) * vh, to.y, k) - Math.sin(k * Math.PI) * Math.min(230, vh * 0.26)
+      if (ride > 0) {
+        const near = r / (R * px)
+        marble.position.set((((sx2 / vw) * 2 - 1) * TH * (vw / vh)) / near, ((1 - (sy2 / vh) * 2) * TH) / near, -1 / near).applyMatrix4(camera.matrixWorld); marble.updateMatrixWorld()
+        if (ride < 1) marble.quaternion.premultiply(q.setFromAxisAngle(axis.setFromMatrixColumn(camera.matrixWorld, 2), (want ? -1 : 1) * dt * 11 * Math.sin(k * Math.PI)))
+        ball.mesh.scale.setScalar(1)
+      }
+      ball.mesh.castShadow = ride === 0; flying = k > 0.12 ? [sx2, sy2, r, ride === 1 ? sq : 0] : null
+    } else { flying = null; seated = null }
+    off.show(!!flying)
 
     /* colour */
     const homeBg = STOPS[id].bg
@@ -441,10 +506,10 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
     shared.ground.value = active === hero ? PLINTH : 0
     if (active.ready && !trip && phys.st !== active) {
       const S = STOPS[active.id], w = ((tall && S.tallSize) || S.size)[0] / 2, extra = active === numbersSt ? LAST : 0
-      phys.enter(active, active === hero ? { x0: hero.box.x0 - 1.2, x1: hero.box.x1 + 0.55, z0: -1.9, z1: 1.75 } : { x0: S.x + S.at[0] - w - 0.6, x1: S.x + S.at[0] + w + 0.8 + extra, z0: active.back ?? -4, z1: 6.4 })
+      phys.enter(active, active === hero ? { x0: hero.box.x0 - 1.2, x1: hero.box.x1 + 0.55, z0: -1.9, z1: 1.75 } : { x0: S.x + S.at[0] - w - 0.6, x1: S.x + S.at[0] + w + 0.8 + extra, z0: active.back ?? -4, z1: 6.4 }, others.at(active.id))
     }
     if (held) follow()
-    if (!trip && phys.step(dt, marble.position)) { busy = true; dirty = true }
+    if (!trip && phys.step(dt, ride ? mPos : marble.position)) { busy = true; dirty = true }
     const reach = o.w * 0.9 + 18
     for (const st of stations) {
       const n = ranges.findIndex((v) => v.id === st.id), cx = st.group.position.x + (st === numbersSt ? LAST / 2 : 0)
@@ -462,8 +527,13 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
       st.stand?.(made)
       const near = n === i || (n === i + 1 && tr > 0.5)
       if (st.update?.({ dt, t: clock, p: sp, near })) busy = true
+      // nothing thrown out of the picture is gone for good
+      if (st === phys.st && !trip && tr === 0 && n === i) for (const t of st.toys) {
+        if (t.state === 'free' && lost(t, st)) { busy = true; t.away += dt; if (t.away > 1.3) phys.fetch(t) } else t.away = 0
+      }
       for (const t of st.toys) { if (t.state === 'home' && t.rest(dt)) busy = true; t.place(Math.min(made, t.obj.userData.k ?? 1), clock) }
     }
+    others.draw(trip ? (d) => track.pieceAt(d).position.y : () => 0, inView)
     if (trip) {
       sink(trip.swapped ? 1 - smooth((trip.t - OUT) / (IN * 0.9)) : smooth(trip.t / OUT), o.x)
       if (trip.t >= OUT + IN) { const f = trip.done; trip = null; sink(0, 0); dirty = true; f() }
@@ -472,7 +542,7 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
     // things you can touch
     if (dirty && !held) {
       dirty = false
-      const h = ndc.x > 1 || !hoverOk || trip ? null : pick(), t = h?.[0] ?? null, onMarble = !t && !trip && hoverOk && ndc.x <= 1 && onBall() < Infinity
+      const h = ndc.x > 1 || !hoverOk || trip ? null : pick(), t = h?.[0] ?? null, onMarble = !t && !trip && hoverOk && ndc.x <= 1 && (onBall() < Infinity || (ray.setFromCamera(ndc, camera), !!others.hit(ray.ray, 1.12)))
       if (t !== hot) { if (hot) hot.hot = false; hot = t; if (hot) hot.hot = true; busy = true }
       canvas.style.cursor = onMarble || t?.obj.userData.screen ? 'pointer' : t && !t.fixed ? 'grab' : ''
     }
@@ -481,13 +551,14 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
     const room = works.wrenfield.group, lamp = room.userData.lamp as THREE.Object3D | undefined
     if (lamp && room.visible) { lamp.getWorldPosition(bulb.position); bulb.intensity = lamp.parent!.visible ? room.userData.lit : 0 } else bulb.intensity = 0
     renderer.info.reset()
+    if (flying) off.draw(...flying, vw, vh)
     renderer.render(scene, camera)
     if (busy) awake = 3; else awake--
     if (raw > 0 && raw < 120 && busy) {
       if (raw > 21) { slow++; fast = 0 } else { fast++; if (fast > 90) slow = 0 }
       if (slow > 24 && dpr > 0.8) { dpr = Math.max(0.8, dpr * 0.84); slow = 0; renderer.setPixelRatio(dpr) }
     }
-    if (import.meta.env.DEV || location.search.includes('stats')) (window as unknown as { __blok: object }).__blok = { u, dpr, scene, camera, marble, active, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, awake, ball: look(marble.position), stop: active.id, toys: () => active!.toys.map((t) => ({ state: t.state, p: look(homeW.copy(t.loose ? t.pos : t.home).add(active!.group.position)), h: look(homeW.copy(t.home).add(active!.group.position)) })) }
+    if (import.meta.env.DEV || location.search.includes('stats')) (window as unknown as { __blok: object }).__blok = { u, dpr, scene, camera, marble, active, ride, phys, others: () => others.line().map((r) => ({ id: r.group.id, s: r.s, v: r.v, ahead: r.ahead, p: look(r.pos) })), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, awake, ball: look(marble.position), stop: active.id, toys: () => active!.toys.map((t) => ({ state: t.state, p: look(homeW.copy(t.loose ? t.pos : t.home).add(active!.group.position)), h: look(homeW.copy(t.home).add(active!.group.position)) })) }
     if (awake > 0 && !document.hidden) raf = requestAnimationFrame(frame)
   }
   /* models arrive in the order they will be seen, and are sent to the graphics card before they are needed */
@@ -538,7 +609,8 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
     onStop: (f) => { stopCb = f; uShown = -1 },
     onOpen: (f) => { openCb = f },
     start: () => { running = true; u = toU(y); if (u > 0.3) { intro = 1; for (const s of stations) s.made = 0 } introOn = true; renderer.compile(scene, camera); wake(); setTimeout(fetchAll, 120) },
-finger: () => claim,
+  finger: () => claim,
+    slot: (f) => { slot = f },
     here: () => active?.id ?? 'hero',
     travel: (id, swap) => new Promise((done) => {
       const target = byId.get(id)!, n = ranges.findIndex((r) => r.id === id)
@@ -546,6 +618,8 @@ finger: () => claim,
       const from = look(marble.position), was = pose(id, 0), at = new THREE.Vector3()
       aim(was, true); track.at(sOf({ i: n, id, nx: ranges[n + 1]?.id, p: 0, tr: 0 }), at)
       trip = { t: 0, id, swapped: false, swap, done, from, to: look(at), bg: '#' + bgMat.uniforms.c.value.getHexString() }
+      // from here on it is the scene's again
+      ride = 0; flying = seated = null; off.show(false); ball.mesh.castShadow = true
       wake()
     }),
   }
