@@ -66,7 +66,7 @@ button, input, textarea { font: inherit; color: inherit; }
 
 /* ---------- layers ---------- */
 .world { position: fixed; inset: 0 0 auto; height: var(--vh); z-index: 0; opacity: 0; transition: opacity 0.4s; }
-.world canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; }
+.world canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 .has-world .world { opacity: 1; }
 .flat { position: absolute; inset: 0 0 auto; height: var(--vh); z-index: 0; pointer-events: none; }
 .flat svg { position: absolute; overflow: visible; fill: var(--ivory); left: var(--edge); }

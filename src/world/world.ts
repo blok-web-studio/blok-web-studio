@@ -60,8 +60,8 @@ export interface World {
   /** Takes the scene apart and builds another. `swap` runs while nothing is standing. */
   travel: (id: string, swap: () => void) => Promise<void>
   here: () => string
-  /** True while a finger is on a toy it could take, or has one in the hand. */
-  holding: () => boolean
+  /** Whose the finger on the screen is, for src/ui/swipe.ts. */
+  finger: () => '' | 'maybe' | 'toy' | 'page'
 }
 
 export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: string): Promise<World> {
@@ -229,7 +229,13 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
   /* ---------- pointer ---------- */
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(9, 9), pointer = new THREE.Vector2(), plane = new THREE.Plane(), hitP = new THREE.Vector3(), grip = new THREE.Vector3(), aimAt = new THREE.Vector3(), homeW = new THREE.Vector3(), sph = new THREE.Sphere()
   let hot: Toy | null = null, held: Toy | null = null, heldIn: Station | null = null, downAt = 0, moved = 0, sx = 0, sy = 0, dragX = 0, wait = 0, dirty = true
-  let pressed: { hit: [Toy, Station, THREE.Vector3] | null; ball: boolean; touch: boolean; id: number } | null = null
+  type Hit = [Toy, Station, THREE.Vector3]
+  let pressed: { hit: Hit | null; ball: boolean; touch: boolean; id: number; near: boolean; sure: boolean } | null = null
+  /* A touch that starts on something that can be taken is kept from the browser at once, or it would turn into a scroll before the hand has shown what it wants.
+     '' is the browser's, 'maybe' is undecided, 'toy' has taken it, and 'page' goes to the scrolling in src/ui/swipe.ts. */
+  let claim: '' | 'maybe' | 'toy' | 'page' = ''
+  let tapped: { t: number; x: number; y: number; hit: Hit | null } | null = null
+  const loose = (h: Hit | null) => !!h && !h[0].fixed && !h[0].obj.userData.screen
   const trail: { t: number; x: number; y: number }[] = []
   const setNdc = (e: PointerEvent) => { ndc.set((e.clientX / vw) * 2 - 1, 1 - (e.clientY / vh) * 2); pointer.copy(ndc) }
   const onBall = () => { ray.setFromCamera(ndc, camera); sph.set(marble.position, R * (hoverOk ? 1.12 : 1.6)); return ray.ray.intersectSphere(sph, hitP) ? hitP.distanceTo(camera.position) : Infinity }
@@ -240,6 +246,16 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
     let best: [Toy, Station, THREE.Vector3] | null = null, bd = Infinity
     for (const t of s.toys) if (t.obj.visible) { const h = ray.intersectObject(t.obj, true)[0]; if (h && h.distance < bd) { bd = h.distance; best = [t, s, h.point] } }
     return best && bd < onBall() + 0.001 ? best : null
+  }
+  /** The nearest thing that can be taken within `px` of the finger. */
+  const pickNear = (x: number, y: number, px: number): Hit | null => {
+    let best: Hit | null = null
+    for (let r = 12; r <= px && !best; r += 12) for (let i = 0; i < 8 && !best; i++) {
+      const a = (i / 8) * Math.PI * 2; ndc.set(((x + Math.cos(a) * r) / vw) * 2 - 1, 1 - ((y + Math.sin(a) * r) / vh) * 2)
+      const h = pick(); if (loose(h)) best = h
+    }
+    ndc.set((x / vw) * 2 - 1, 1 - (y / vh) * 2)
+    return best
   }
   /** Follows the hand. Near its own place on screen, a toy feels the pull of it. */
   const follow = () => {
@@ -257,7 +273,7 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
     const [t, s, at] = h
     if (t.obj.userData.screen || t.fixed) { held = t; heldIn = s; return }
     if (phys.st !== s || !phys.grab(t)) return
-    held = t; heldIn = s
+    held = t; heldIn = s; if (claim) claim = 'toy'
     homeW.copy(t.pos).add(s.group.position); grip.copy(at).sub(homeW)
     // held a little nearer than it stood, so it passes in front of its neighbours
     const n = camera.getWorldDirection(new THREE.Vector3()).negate().setY(0).normalize(); homeW.copy(at).addScaledVector(n, 0.6)
@@ -270,8 +286,15 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
     if (pressed && e.pointerId === pressed.id) {
       moved = Math.max(moved, Math.hypot(e.clientX - sx, e.clientY - sy))
       trail.push({ t: performance.now(), x: e.clientX, y: e.clientY }); if (trail.length > 8) trail.shift()
-      if (!held && pressed.hit && moved > (pressed.touch ? 7 : 4)) {
-        // a swipe up or down belongs to the page, a sideways one takes the toy
+      if (!held && claim === 'maybe') {
+        // after two taps it is always the toy. Otherwise a quick flick up or down is meant for the page, and anything slower or sideways for the toy
+        const ms = performance.now() - downAt, fast = moved / Math.max(1, ms), upDown = Math.abs(e.clientY - sy) > Math.abs(e.clientX - sx) * 1.2
+        if (pressed.sure ? moved > 3 : moved > 8 && (ms > 70 || moved > 28)) {
+          clearTimeout(wait)
+          if (pressed.sure || (pressed.near ? fast < 0.3 : !upDown || fast < 0.55)) take(pressed.hit!, e); else { claim = 'page'; pressed = null }
+        }
+      } else if (!held && pressed.hit && moved > (pressed.touch ? 7 : 4)) {
+        // a screen follows a sideways finger a little, and leaves the scrolling to the page
         if (!pressed.touch || Math.abs(e.clientX - sx) > Math.abs(e.clientY - sy)) { clearTimeout(wait); take(pressed.hit, e) } else { clearTimeout(wait); pressed = null }
       }
       if (held?.obj.userData.screen) held.rvel.y += e.movementX * 0.012
@@ -282,17 +305,32 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
   addEventListener('pointerdown', (e) => {
     if (e.target !== canvas || e.button || !e.isPrimary || trip) return
     setNdc(e); sx = dragX = e.clientX; sy = e.clientY; moved = 0; downAt = performance.now(); trail.length = 0
-    const hit = pick(), touch = e.pointerType === 'touch'
-    pressed = { hit, ball: !hit && onBall() < Infinity, touch, id: e.pointerId }
+    let hit = pick(), near = false, sure = false
+    const touch = e.pointerType === 'touch', ball = !hit && onBall() < Infinity; claim = ''
+    if (touch) {
+      const again = tapped && downAt - tapped.t < 420 && Math.hypot(sx - tapped.x, sy - tapped.y) < 48 ? tapped : null; tapped = null
+      if (again) {
+        // the first tap may have sent it hopping, so the one that was tapped counts wherever it is by now
+        const h = loose(hit) ? hit : again.hit && active!.toys.includes(again.hit[0]) ? again.hit : pickNear(sx, sy, 36)
+        if (h && h !== hit) { const b = new THREE.Box3().setFromObject(h[0].obj); hit = [h[0], h[1], h === again.hit ? b.getCenter(new THREE.Vector3()) : h[2]] }
+        sure = loose(hit)
+      } else if (!hit && !ball) { hit = pickNear(sx, sy, 12); near = !!hit }
+      if (loose(hit)) claim = 'maybe'
+    }
+    pressed = { hit, ball, touch, id: e.pointerId, near, sure }
     if (hit && touch) wait = window.setTimeout(() => { if (pressed?.hit && moved < 9) take(pressed.hit, e) }, 190)
   })
-  canvas.addEventListener('touchmove', (e) => { if (held && e.cancelable) e.preventDefault() }, { passive: false })
+  // this comes right after pointerdown, while the browser still waits to hear whose touch it is
+  canvas.addEventListener('touchstart', (e) => { if (claim && e.cancelable) e.preventDefault() }, { passive: false })
+  canvas.addEventListener('touchmove', (e) => { if ((held || claim) && e.cancelable) e.preventDefault() }, { passive: false })
   canvas.addEventListener('contextmenu', (e) => { if (held || pressed) e.preventDefault() })
   const letGo = (e: PointerEvent) => {
     clearTimeout(wait)
-    const was = pressed, t = held; pressed = null; held = null; heldIn = null
+    const was = pressed, t = held; pressed = null; held = null; heldIn = null; claim = ''
     document.documentElement.classList.remove('grabbing')
-    const quick = e.type === 'pointerup' && moved < 6 && performance.now() - downAt < 450
+    const quick = e.type === 'pointerup' && moved < (e.pointerType === 'touch' ? 12 : 6) && performance.now() - downAt < 450
+    // remembered in case a second tap follows
+    if (quick && e.pointerType === 'touch') tapped = { t: performance.now(), x: e.clientX, y: e.clientY, hit: loose(was?.hit ?? null) ? was!.hit : pickNear(e.clientX, e.clientY, 36) }
     const screen = (t ?? was?.hit?.[0])?.obj.userData.screen as Work | undefined
     if (screen) { const dx = e.clientX - dragX; if (Math.abs(dx) > 36) { if (e.pointerType !== 'touch') screen.go(dx < 0 ? 1 : -1) } else if (quick) openCb(screen.id) }
     else if (t && !t.fixed) {
@@ -306,7 +344,7 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
     else if (quick && was?.hit) { const q = was.hit[0]; if (q.state === 'home') q.onTap?.(q); else if (q.body) { q.body.velocity.set(0, 7, 0); q.body.angularVelocity.set(2, 5, 1); q.body.wakeUp() } }
     dirty = true; wake()
   }
-  addEventListener('pointerup', letGo); addEventListener('pointercancel', (e) => { if (pressed || held) letGo(e) })
+  addEventListener('pointerup', letGo); addEventListener('pointercancel', (e) => { if (pressed || held) letGo(e); claim = '' })
   document.addEventListener('pointerleave', () => { ndc.set(9, 9); pointer.set(0, 0); dirty = true; wake() })
   const hoverOk = matchMedia('(hover: hover)').matches
 
@@ -497,7 +535,7 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
     onStop: (f) => { stopCb = f; uShown = -1 },
     onOpen: (f) => { openCb = f },
     start: () => { running = true; u = toU(y); if (u > 0.3) { intro = 1; for (const s of stations) s.made = 0 } introOn = true; renderer.compile(scene, camera); wake(); setTimeout(fetchAll, 120) },
-    holding: () => { const t = held ?? pressed?.hit?.[0]; return !!t && !t.fixed && !t.obj.userData.screen },
+finger: () => claim,
     here: () => active?.id ?? 'hero',
     travel: (id, swap) => new Promise((done) => {
       const target = byId.get(id)!, n = ranges.findIndex((r) => r.id === id)

@@ -15,29 +15,37 @@ function fling(v: number) {
   return { ms, at: (t: number) => dir * far * (1 - (1 - Math.min(1, t / ms)) ** D) }
 }
 
-/** `busy` is true while the finger belongs to something else, such as a toy. */
-export function sideScroll(busy: () => boolean) {
-  let start: { x: number; y: number; top: number } | null = null, on = false, raf = 0
+/**
+ * `whose` tells who has the finger: '' the page, 'maybe' not known yet, 'toy' something in the scene, and 'page' a touch
+ * that began on a toy and turned out to be a scroll. The browser no longer moves the page for that last one, so both directions are done here.
+ */
+export function sideScroll(whose: () => '' | 'maybe' | 'toy' | 'page') {
+  let start: { x: number; y: number; top: number } | null = null, on = false, up = false, raf = 0
   let trail: { t: number; x: number }[] = []
+  /** The finger's place along the direction it scrolls in. */
+  const far = (p: Touch) => (up ? p.clientY : p.clientX)
   const halt = () => { cancelAnimationFrame(raf); raf = 0 }
   addEventListener('touchstart', (e) => {
-    halt(); on = false
+    halt(); on = up = false
     const p = e.touches[0], el = e.target as Element
-    start = e.touches.length === 1 && !busy() && !el.closest('input:not([type=radio]), textarea, .run, .loader') && !document.documentElement.classList.contains('menu-open') ? { x: p.clientX, y: p.clientY, top: scrollY } : null
+    start = e.touches.length === 1 && whose() !== 'toy' && !el.closest('input:not([type=radio]), textarea, .run, .loader') && !document.documentElement.classList.contains('menu-open') ? { x: p.clientX, y: p.clientY, top: scrollY } : null
     trail = [{ t: e.timeStamp, x: p.clientX }]
   }, { passive: true })
   addEventListener('touchmove', (e) => {
     if (!start) return
-    if (e.touches.length > 1 || busy()) { start = null; return }
+    const who = whose()
+    if (e.touches.length > 1 || who === 'toy') { start = null; return }
+    if (who === 'maybe') return
     const p = e.touches[0], dx = p.clientX - start.x, dy = p.clientY - start.y
     if (!on) {
-      if (Math.max(Math.abs(dx), Math.abs(dy)) < SLOP) return
-      if (Math.abs(dy) >= Math.abs(dx)) { start = null; return }
+      if (who === 'page') { on = true; up = Math.abs(dy) >= Math.abs(dx); start.x += Math.sign(dx) * SLOP; start.y += Math.sign(dy) * SLOP; start.top = scrollY; trail = [] }
+      else if (Math.max(Math.abs(dx), Math.abs(dy)) < SLOP) return
+      else if (Math.abs(dy) >= Math.abs(dx)) { start = null; return }
       // from here on the page follows the finger, less those first few pixels, as the browser does it
-      on = true; start.x += Math.sign(dx) * SLOP; start.top = scrollY
+      else { on = true; start.x += Math.sign(dx) * SLOP; start.top = scrollY }
     }
-    trail.push({ t: e.timeStamp, x: p.clientX }); if (trail.length > 12) trail.shift()
-    scrollTo({ top: start.top + start.x - p.clientX, behavior: 'instant' })
+    trail.push({ t: e.timeStamp, x: far(p) }); if (trail.length > 12) trail.shift()
+    scrollTo({ top: start.top + (up ? start.y : start.x) - far(p), behavior: 'instant' })
   }, { passive: true })
   addEventListener('touchend', (e) => {
     if (!start || !on) return

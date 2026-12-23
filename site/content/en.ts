@@ -78,7 +78,7 @@ export const en = {
   build: {
     title: 'Lay out your own',
     text: 'Pick what your site needs. Drag the blocks to change their order.',
-    textTouch: 'Pick what your site needs. Hold a block, then drag it to change the order.',
+    textTouch: 'Pick what your site needs. Hold or double-tap a block, then drag it to change the order.',
     textFlat: 'Pick what your site needs and put it in order.',
     parts: {
       about: 'About', menu: 'Menu or price list', gallery: 'Gallery', reviews: 'Reviews', map: 'Map and hours',

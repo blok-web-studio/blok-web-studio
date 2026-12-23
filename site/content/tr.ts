@@ -80,7 +80,7 @@ export const tr: Content = {
   build: {
     title: 'Kendi sitenizi kurun',
     text: 'Sitenizde olması gerekenleri seçin. Sırayı değiştirmek için blokları sürükleyin.',
-    textTouch: 'Sitenizde olması gerekenleri seçin. Sırayı değiştirmek için bir bloğa basılı tutup sürükleyin.',
+    textTouch: 'Sitenizde olması gerekenleri seçin. Sırayı değiştirmek için bir bloğa basılı tutup ya da çift dokunup sürükleyin.',
     textFlat: 'Sitenizde olması gerekenleri seçin ve sıraya koyun.',
     parts: {
       about: 'Hakkımızda', menu: 'Menü veya fiyat listesi', gallery: 'Galeri', reviews: 'Yorumlar', map: 'Harita ve saatler',

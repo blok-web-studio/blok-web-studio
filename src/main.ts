@@ -122,7 +122,7 @@ document.addEventListener('click', async (e) => {
 /* ---------- sideways ---------- */
 const glide = (y: number) => { if (lenis) lenis.scrollTo(y, { duration: 0.9 }); else scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' }) }
 const toStep = (id: string, k: number) => { const r = ranges.find((v) => v.id === id)!; glide(r.a + ((r.b - r.a) * (k + 0.5)) / steps[id].length) }
-sideScroll(() => going || !!world?.holding())
+sideScroll(() => (going ? 'toy' : world?.finger() ?? ''))
 
 for (const b of document.querySelectorAll<HTMLButtonElement>('[data-shot]')) b.addEventListener('click', () => world?.shot(b.dataset.work!, Number(b.dataset.shot)))
 
