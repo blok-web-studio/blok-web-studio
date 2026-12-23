@@ -3,7 +3,7 @@ import { PAGE_SECTIONS, PRICES, money } from '../config'
 export const en = {
   lang: 'en',
   path: '/',
-  title: 'Custom websites with a free demo first | BLOK. Istanbul',
+  title: 'BLOK. | Custom websites, built block by BLOK.',
   description: `BLOK. is a small web studio in Istanbul. Get a free working demo of your site in 1 to 2 weeks, before you commit. One-page sites start at ${money(PRICES.tiers.page)}.`,
   ogAlt: 'The word BLOK in large white 3D letters on a bridge of toy blocks, with a marble as the full stop',
   skip: 'Skip to content',

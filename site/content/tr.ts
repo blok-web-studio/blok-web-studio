@@ -7,7 +7,7 @@ const both = (n: number) => `${money(n, 'tr-TR')} (${lira(n)})`
 export const tr: Content = {
   lang: 'tr',
   path: '/tr/',
-  title: 'Önce ücretsiz demo, sonra web siteniz | BLOK. İstanbul',
+  title: 'BLOK. | Blok blok kurulan web siteleri',
   description: `BLOK. İstanbul’da küçük bir web tasarım stüdyosu. Sitenizin çalışan demosunu 1-2 haftada ücretsiz görün, sonra karar verin. Tek sayfalık site ${both(PRICES.tiers.page)} fiyatla başlar.`,
   ogAlt: 'Oyuncak bloklardan bir köprünün üzerinde büyük beyaz 3D harflerle BLOK yazısı ve nokta yerine bir bilye',
   skip: 'İçeriğe geç',
