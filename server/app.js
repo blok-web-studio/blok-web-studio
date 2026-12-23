@@ -5,12 +5,13 @@ import { createAuth } from './auth.js';
 import { createBriefHandler, createWebhookNotifier } from './brief-form.js';
 import { createBriefs } from './briefs.js';
 import { readConfig } from './config.js';
-import { HttpError, errorResponse, ok } from './http.js';
+import { HttpError, errorResponse, ok, sha256 } from './http.js';
 import { createLinks } from './links.js';
 import { createOffers } from './offers.js';
 import { createPush } from './push.js';
 import { createStats } from './stats.js';
 import { createRestStore } from './store.js';
+import { UNSEND_SECONDS, createUnsend, newToken } from './unsend.js';
 import { createVisits } from './visits.js';
 
 export function createApp({ env = process.env, fetchImpl = fetch, now = () => Date.now(), log = console } = {}) {
@@ -26,16 +27,22 @@ export function createApp({ env = process.env, fetchImpl = fetch, now = () => Da
   const stats = createStats({ ...deps, briefs, visits, links });
   const webhook = createWebhookNotifier(config.webhookUrl, fetchImpl);
 
+  /** Tells every channel. One that fails does not stop the others. */
+  async function tell(...sending) {
+    const failed = (await Promise.allSettled(sending)).find((r) => r.status === 'rejected');
+    if (failed) throw failed.reason;
+  }
   const briefForm = createBriefHandler({
     store, now, log,
     ipSalt: config.secret,
     visitOf: visits.visitOf,
     offers,
-    async notify(brief) {
-      const results = await Promise.allSettled([push.briefCreated(brief), webhook && webhook(brief)]);
-      const failed = results.find((r) => r.status === 'rejected');
-      if (failed) throw failed.reason;
-    },
+    unsend: { seconds: UNSEND_SECONDS, newToken, hash: sha256 },
+    notify: (brief) => tell(push.briefCreated(brief), webhook && webhook(brief)),
+  });
+  const unsend = createUnsend({
+    ...deps, offers,
+    notify: (brief) => tell(push.briefWithdrawn(brief), webhook && webhook({ id: brief.id }, 'brief.withdrawn')),
   });
 
   function setup() {
@@ -85,6 +92,7 @@ export function createApp({ env = process.env, fetchImpl = fetch, now = () => Da
     const path = inner.replace(/(.)\/+$/, '$1');
 
     if (path === '/brief') return briefForm(request, info);
+    if (path === '/brief/unsend') return unsend(request, info);
     if (path === '/offers') {
       if (request.method !== 'GET') throw new HttpError(405, 'method_not_allowed', 'Use GET.', { headers: { Allow: 'GET' } });
       if (!store) throw new HttpError(503, 'unavailable', 'Offers cannot be read right now.');

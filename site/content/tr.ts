@@ -146,6 +146,15 @@ export const tr: Content = {
     doneText: (email) => `1-4 saat içinde ${email} adresine yazacağız.`,
     doneCode: (code) => `${code} kodu mesajınıza eklendi.`,
     again: 'Yeni mesaj yazın',
+    unsendText: (time) => `Bir şeyi değiştirmek ister misiniz? Mesajınızı bir saat içinde geri alabilirsiniz, son saat ${time}. Yanıtlarınız formda kalır.`,
+    unsend: 'Geri al ve düzenle',
+    unsending: 'Geri alınıyor',
+    unsent: 'Mesajınız geri alındı, artık bizde değil. İstediğinizi değiştirip yeniden gönderin.',
+    unsendErrors: {
+      gone: 'Bu mesaj artık geri alınamıyor. Bir şeyi değiştirmek için bize doğrudan yazın.',
+      rate: 'Bu ağdan çok fazla deneme yapıldı. Birkaç dakika sonra tekrar deneyin ya da bize doğrudan yazın.',
+      down: 'Mesaj geri alınamadı. Tekrar deneyin ya da bize doğrudan yazın.',
+    },
     errors: {
       name: 'Adınızı yazın, en az 2 karakter.',
       email: 'Geçerli bir e-posta yazın, örneğin ad@ornek.com.',

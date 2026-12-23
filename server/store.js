@@ -5,6 +5,10 @@
 export const SWAP_SCRIPT =
   "if redis.call('GET', KEYS[1]) == ARGV[1] then redis.call('SET', KEYS[1], ARGV[2]) return 1 end return 0";
 
+// Deletes a brief and leaves a marker, only if the brief still holds what the caller read.
+export const WITHDRAW_SCRIPT =
+  "if redis.call('GET', KEYS[1]) == ARGV[1] then redis.call('DEL', KEYS[1]) redis.call('ZREM', KEYS[2], ARGV[2]) redis.call('SET', KEYS[3], ARGV[3], 'EX', ARGV[4]) return 1 end return 0";
+
 const TIMEOUT_MS = 8000;
 
 export function createRestStore({ url, token, fetchImpl = fetch }) {
@@ -48,5 +52,7 @@ export function createRestStore({ url, token, fetchImpl = fetch }) {
     /** Several commands in one transaction. */
     multi: (commands) => many('/multi-exec', commands),
     swap: async (key, before, after) => (await cmd('EVAL', SWAP_SCRIPT, 1, key, before, after)) === 1,
+    withdraw: async ({ key, index, marker, before, id, hash, seconds }) =>
+      (await cmd('EVAL', WITHDRAW_SCRIPT, 3, key, index, marker, before, id, hash, seconds)) === 1,
   };
 }

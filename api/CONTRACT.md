@@ -77,9 +77,12 @@ Every response is JSON. Success and error bodies both carry `ok`.
   "ok": true,
   "id": "brief_mjq3x8k2_a1b2c3d4e5f6",
   "createdAt": "2026-12-22T12:00:00.000Z",
-  "message": "Brief received."
+  "message": "Brief received.",
+  "unsend": { "token": "43 random characters", "seconds": 3600 }
 }
 ```
+
+`unsend.token` is sent once and only its SHA-256 is stored. It lets the sender take the brief back for `seconds` (see Unsend).
 
 `id` is `null` for a honeypot hit (see above). Treat any `201` with `ok: true` as success.
 
@@ -147,6 +150,22 @@ The brief was not saved. Show the message and keep the user's input in the form 
 - `OPTIONS /api/brief` returns `204` with CORS headers, for preflight.
 - Responses carry `Cache-Control: no-store`.
 - The response never echoes the submitted data back. The client keeps what it sent.
+
+## Unsend
+
+`POST /api/brief/unsend` with `{ "id": "brief_...", "token": "..." }`. Public, because the token is the permission. `200`: `{ "ok": true }`. Asking again after it worked also gives `200`.
+
+The brief is deleted, its discount code use is taken off, and it leaves every list and count. A brief sent again is a new one with a new `id`. Limit: 10 tries per network per 10 minutes.
+
+| Status | `error` | When |
+|---|---|---|
+| 404 | `not_found` | No such brief, or the wrong token. The answer is the same for both. |
+| 409 | `in_progress` | The brief has left `new`, or has a note, an order or a referral. Reading it does not count. |
+| 410 | `too_late` | More than an hour has passed. |
+| 429 | `rate_limited` | With `Retry-After`. |
+| 503 | `unavailable` | Nothing was deleted. Try again. |
+
+A marker with no personal details stays for 7 days. Until then `/api/briefs/:id` answers `404 not_found` with `"withdrawn": true` and a message that says the sender took it back.
 
 ## Client sketch
 
@@ -305,9 +324,11 @@ The phone app polls (see Briefs) and needs nothing here. Browser notifications f
 - `DELETE /api/push/devices/:id`
 - `POST /api/push/test`: `{ ok, sent, failed }`
 
+When a brief is unsent, the payload is `{ "type": "brief.withdrawn", "id", "title", "body" }` with the same `id`, so it replaces the first notification.
+
 When a brief is saved, the server sends one encrypted message per device before it answers the form, with a 4 second limit. A failed message never fails the brief. Devices the push service reports as gone are removed. Payload: `{ "type": "brief.created", "id": "brief_...", "title": "...", "body": "..." }`. Title and body hold the name, project type and budget, never the email, phone or message.
 
-`BRIEF_NOTIFY_WEBHOOK_URL`, when set, also receives every brief as `{ "event": "brief.created", "brief": { ... } }`.
+`BRIEF_NOTIFY_WEBHOOK_URL`, when set, also receives every brief as `{ "event": "brief.created", "brief": { ... } }`, and `{ "event": "brief.withdrawn", "brief": { "id": "brief_..." } }` when one is unsent.
 
 ## Sign-ins and setup
 

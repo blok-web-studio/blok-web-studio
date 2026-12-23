@@ -284,6 +284,10 @@ textarea:focus-visible { outline: 3px solid var(--ivory); outline-offset: 3px; b
 .done { display: grid; gap: 0.75rem; padding: 1rem 0; outline: none; }
 .done h3 { font-size: clamp(2.3rem, 1.4rem + 2.9vw, 4.25rem); letter-spacing: -0.018em; }
 .done p { font-size: 1.25rem; overflow-wrap: anywhere; }
+.unsent-note { font-weight: 600; font-size: 1.0625rem; line-height: 1.35; }
+.unsent-note:empty { display: none; }
+.done .undo-text { max-width: 34em; font-size: 1.0625rem; }
+.done .form-note { font-size: 1.0625rem; }
 
 .foot { position: relative; z-index: 1; display: grid; gap: 1.25rem; padding: 3rem var(--edge) 1.75rem; background: #1b1a19; color: var(--ivory); }
 .foot h2 { font-size: 1.75rem; }

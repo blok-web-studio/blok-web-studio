@@ -20,8 +20,8 @@ let ranges: StopRange[] = []
 const loader = root.classList.contains('covered') ? setupLoader() : null
 
 const build = setupBuilder(content, (parts) => world?.setParts(parts))
-let answers = 0
-const brief = setupBrief(content, (n) => { answers = n; world?.answered(n) }, (done) => { world?.finish(done); if (done) { const y = document.getElementById('brief')!.getBoundingClientRect().top + scrollY; if (lenis) lenis.scrollTo(y); else scrollTo({ top: y, behavior: 'smooth' }) } })
+let answers = 0, sent = false
+const brief = setupBrief(content, (n) => { answers = n; world?.answered(n) }, (done, scroll) => { sent = done; world?.finish(done); if (scroll) { const y = document.getElementById('brief')!.getBoundingClientRect().top + scrollY; if (lenis) lenis.scrollTo(y); else scrollTo({ top: y, behavior: 'smooth' }) } })
 setupOffers(content, () => { build.price(); measure() })
 document.querySelector('#use-layout')?.addEventListener('click', () => brief.prefill(build.tier(), build.names()))
 
@@ -168,7 +168,7 @@ async function start() {
   await load.finish()
   world = made
   world.setParts(build.parts())
-  brief.stepped(); world.answered(answers)
+  brief.stepped(); world.answered(answers); if (sent) world.finish(true)
   world.onOrder((p) => build.setOrder(p))
   world.onStop(onStop)
   world.onOpen((id) => window.open(WORK_URLS[id as WorkId], '_blank', 'noopener'))

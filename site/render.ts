@@ -86,6 +86,7 @@ ${stop('care', 'care', `<div class="copy"><h2>${esc(c.care.title)}</h2><p>${esc(
   <div class="faq-list">${c.faq.items.map((f) => `<details><summary><h3>${esc(f.q)}</h3></summary><p>${esc(f.a)}</p></details>`).join('')}</div></section>
 ${stop('brief', 'brief', `<div class="copy"><h2>${esc(b.title)}</h2><p>${esc(b.text)}</p>
   <form id="brief-form" novalidate method="post" action="/api/brief">
+    <p class="unsent-note" role="status"></p>
     <fieldset class="q" data-q="projectType" aria-describedby="e-projectType"><legend>${esc(b.type)}</legend>
       <div class="tiles">${PROJECT_TYPES.map((v) => `<label class="tile"><input type="radio" name="projectType" value="${v}" required><span><img src="/tiles/${v}.webp" alt="" width="340" height="240" loading="lazy" decoding="async"><b>${esc(b.types[v])}</b></span></label>`).join('')}</div>
       <p class="err" id="e-projectType"></p></fieldset>
@@ -106,7 +107,8 @@ ${stop('brief', 'brief', `<div class="copy"><h2>${esc(b.title)}</h2><p>${esc(b.t
       <div class="marks" hidden>${[b.type, b.budget, b.message, b.who].map((q, i) => `<button type="button" data-go="${i}" aria-label="${esc(b.question(i + 1, q))}">${wordmark('mark', ['BLOK'[i]])}</button>`).join('')}</div></div>
     <p class="form-note" role="alert"></p>
   </form>
-  <div class="done" hidden tabindex="-1"><h3>${esc(b.doneTitle)}</h3><p></p><button type="button" class="btn quiet">${esc(b.again)}</button></div>
+  <div class="done" hidden tabindex="-1"><h3>${esc(b.doneTitle)}</h3><p></p><p class="undo-text" hidden></p>
+    <div class="row"><button type="button" class="btn undo" hidden>${esc(b.unsend)}</button><button type="button" class="btn quiet again">${esc(b.again)}</button></div><p class="form-note" role="alert"></p></div>
 </div>`, 'brief')}
 </main>
 <footer class="foot"><h2>${esc(c.footer.direct)}</h2>

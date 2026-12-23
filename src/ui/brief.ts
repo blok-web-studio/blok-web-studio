@@ -6,12 +6,27 @@ type Field = 'name' | 'email' | 'company' | 'projectType' | 'budget' | 'message'
 const STEPS: Field[][] = [['projectType'], ['budget'], ['message'], ['name', 'company', 'email', 'social', 'code']]
 const FIELDS = STEPS.flat()
 
-export function setupBrief(c: Content, answered: (n: number) => void, finished: (done: boolean) => void) {
+/** The sender's own copy, in this browser only: what they wrote, and the key to unsend it until `until`. */
+type Sent = { id: string; token: string; until: number; answers: Record<string, string>; layoutLine: string; unsent?: boolean }
+const KEY = 'blok-brief', DRAFT_MS = 24 * 3600e3
+let kept: Sent | null = null // also here, for browsers that block storage
+function keep(sent: Sent | null) {
+  kept = sent
+  try { if (sent) localStorage.setItem(KEY, JSON.stringify(sent)); else localStorage.removeItem(KEY) } catch { /* storage is blocked: it lasts until the page closes */ }
+}
+function recall() {
+  try { const raw = localStorage.getItem(KEY); if (raw) kept = JSON.parse(raw) as Sent } catch { /* same */ }
+  if (kept && !(kept.until > Date.now() && kept.answers)) keep(null)
+  return kept
+}
+
+export function setupBrief(c: Content, answered: (n: number) => void, finished: (done: boolean, scroll: boolean) => void) {
   const form = document.querySelector<HTMLFormElement>('#brief-form')!, copy = form.parentElement!
   const $ = <T extends HTMLElement>(s: string) => form.querySelector<T>(s)!
-  const go = $<HTMLButtonElement>('.q-go'), back = $<HTMLButtonElement>('.q-back'), note = $('.form-note'), marks = $('.marks'), run = $('.run'), bead = $('.bead')
+  const go = $<HTMLButtonElement>('.q-go'), back = $<HTMLButtonElement>('.q-back'), note = $('.form-note'), unsentNote = $('.unsent-note'), marks = $('.marks'), run = $('.run'), bead = $('.bead')
   const steps = [...form.querySelectorAll<HTMLElement>('.q')], letters = [...marks.querySelectorAll('button')]
-  const done = document.querySelector<HTMLElement>('.done')!
+  const done = document.querySelector<HTMLElement>('.done')!, doneText = done.querySelector('p')!
+  const undoText = done.querySelector<HTMLElement>('.undo-text')!, undo = done.querySelector<HTMLButtonElement>('.undo')!, again = done.querySelector<HTMLButtonElement>('.again')!, undoNote = done.querySelector<HTMLElement>('.form-note')!
   const e = c.brief.errors
   let at = 0, reached = 0, one = false, layoutLine = '', sending = false
 
@@ -43,7 +58,7 @@ export function setupBrief(c: Content, answered: (n: number) => void, finished: 
   }
   function show(i: number, focus = true) {
     const was = at
-    at = i; reached = Math.max(reached, i); note.textContent = ''
+    at = i; reached = Math.max(reached, i); note.textContent = unsentNote.textContent = ''
     if (one) {
       steps.forEach((s, k) => { s.hidden = k !== i; s.classList.toggle('back', i < was) })
       back.hidden = i === 0; go.textContent = i === 3 ? c.brief.send : c.brief.next
@@ -84,6 +99,48 @@ export function setupBrief(c: Content, answered: (n: number) => void, finished: 
   back.addEventListener('click', () => show(at - 1))
   letters.forEach((b, i) => b.addEventListener('click', () => { if (i <= reached && (i <= at || check(at))) show(i) }))
 
+  let timer = 0
+  const closeUndo = () => { clearTimeout(timer); undoText.hidden = undo.hidden = true }
+  /** The page after sending, with the way back while there is one. */
+  function showDone(answers: Record<string, string>, sent: Sent | null) {
+    const code = answers.code?.trim()
+    doneText.textContent = [c.brief.doneText(answers.email.trim()), code && c.brief.doneCode(code.toUpperCase())].filter(Boolean).join(' ')
+    undoNote.textContent = ''
+    closeUndo()
+    if (sent) {
+      undoText.textContent = c.brief.unsendText(new Date(sent.until).toLocaleTimeString(c.lang === 'tr' ? 'tr-TR' : 'en-GB', { hour: '2-digit', minute: '2-digit' }))
+      undoText.hidden = undo.hidden = false
+      timer = window.setTimeout(() => { closeUndo(); recall() }, sent.until - Date.now())
+    }
+    unsentNote.textContent = ''
+    form.hidden = true; done.hidden = false
+  }
+  /** Puts an unsent brief back in the form. Every question is open, so any of them can be changed. */
+  function putBack(sent: Sent) {
+    form.reset()
+    for (const f of FIELDS) for (const b of boxes(f)) { if (b.type === 'radio') b.checked = b.value === sent.answers[f]; else b.value = sent.answers[f] ?? ''; mark(f, false) }
+    askCode(!!sent.answers.code); layoutLine = sent.layoutLine
+    done.hidden = true; form.hidden = false; reached = 3
+    place()
+  }
+  function startAgain() { closeUndo(); form.reset(); askCode(false); layoutLine = ''; reached = 0; done.hidden = true; form.hidden = false; place(); finished(false, false); show(0) }
+  undo.addEventListener('click', async () => {
+    const sent = kept
+    if (!sent) { closeUndo(); undoNote.textContent = c.brief.unsendErrors.gone; return }
+    undo.disabled = again.disabled = true; undo.textContent = c.brief.unsending; undoNote.textContent = ''
+    try {
+      const res = await fetch('/api/brief/unsend', { method: 'POST', signal: AbortSignal.timeout(20000), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: sent.id, token: sent.token }) })
+      const out = await res.json().catch(() => ({})) as { ok?: boolean; error?: string }
+      if (res.ok && out.ok) {
+        const draft = { ...sent, token: '', unsent: true, until: Date.now() + DRAFT_MS }
+        closeUndo(); keep(draft); putBack(draft); finished(false, true); show(0); unsentNote.textContent = c.brief.unsent
+      } else if (['not_found', 'too_late', 'in_progress'].includes(out.error ?? '')) {
+        closeUndo(); keep(null); undoNote.textContent = c.brief.unsendErrors.gone; again.focus({ preventScroll: true })
+      } else undoNote.textContent = res.status === 429 ? c.brief.unsendErrors.rate : c.brief.unsendErrors.down
+    } catch { undoNote.textContent = c.brief.unsendErrors.down }
+    undo.disabled = again.disabled = false; undo.textContent = c.brief.unsend
+  })
+
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault()
     if (sending) return
@@ -95,10 +152,11 @@ export function setupBrief(c: Content, answered: (n: number) => void, finished: 
     sending = go.disabled = true; go.textContent = c.brief.sending
     try {
       const res = await fetch('/api/brief', { method: 'POST', signal: AbortSignal.timeout(20000), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...data, lang: c.lang }) })
-      const out = await res.json().catch(() => ({})) as { ok?: boolean; fields?: Record<string, string> }
+      const out = await res.json().catch(() => ({})) as { ok?: boolean; id?: string | null; unsend?: { token: string; seconds: number }; fields?: Record<string, string> }
       if (res.ok && out.ok) {
-        done.querySelector('p')!.textContent = [c.brief.doneText(data.email.trim()), data.code?.trim() && c.brief.doneCode(data.code.trim().toUpperCase())].filter(Boolean).join(' ')
-        form.hidden = true; done.hidden = false; done.focus({ preventScroll: true }); finished(true)
+        const answers = Object.fromEntries(FIELDS.map((f) => [f, data[f] ?? '']))
+        keep(out.id && out.unsend ? { id: out.id, token: out.unsend.token, until: Date.now() + out.unsend.seconds * 1000, answers, layoutLine } : null)
+        showDone(answers, kept); done.focus({ preventScroll: true }); finished(true, true)
       } else if (out.fields) {
         const names = FIELDS.filter((f) => out.fields![f])
         if (names.length) { const s = STEPS.findIndex((q) => q.includes(names[0])); if (one) show(s, false); if (names.includes('code')) askCode(true); names.forEach((f) => mark(f, true)); boxes(names[0])[0].focus() } else note.textContent = e.down
@@ -106,13 +164,19 @@ export function setupBrief(c: Content, answered: (n: number) => void, finished: 
     } catch { note.textContent = e.down }
     sending = go.disabled = false; go.textContent = one && at < 3 ? c.brief.next : c.brief.send
   })
-  done.querySelector('button')!.addEventListener('click', () => { form.reset(); askCode(false); layoutLine = ''; reached = 0; done.hidden = true; form.hidden = false; finished(false); show(0) })
+  again.addEventListener('click', startAgain)
+
+  // back on the page within the hour, or with a brief that was unsent and not sent again
+  const earlier = recall()
+  if (earlier?.unsent) { putBack(earlier); tally(); unsentNote.textContent = c.brief.unsent }
+  else if (earlier) { showDone(earlier.answers, earlier); finished(true, false) }
 
   return {
     /** One question at a time. Without the scene the whole form stays on the page. */
-    stepped() { one = true; copy.classList.add('stepped'); marks.hidden = false; show(at, false) },
+    stepped() { one = true; copy.classList.add('stepped'); marks.hidden = false; const said = unsentNote.textContent; show(at, false); unsentNote.textContent = said },
     /** Carries the builder's choices over, keeping anything already written. */
     prefill(tier: Tier, names: string[]) {
+      if (!done.hidden) startAgain()
       const m = boxes('message')[0], line = c.brief.layout(names.join(', '))
       for (const b of boxes('projectType')) b.checked = b.value === TIER_TO_TYPE[tier]
       mark('projectType', false)

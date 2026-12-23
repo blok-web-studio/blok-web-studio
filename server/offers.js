@@ -166,7 +166,7 @@ export function createOffers({ store, config, now }) {
       ].filter(Boolean);
       return { code: found ? found.code : '', eligible, offer: best(eligible) };
     },
-    used: (code) => store.cmd('HINCRBY', USES_KEY, code, 1),
+    used: (code, by = 1) => store.cmd('HINCRBY', USES_KEY, code, by),
 
     /** Counts a client in or out when a brief becomes an order or stops being one. */
     countClient: (by) => change((s) => ({ earlyClient: { ...s.earlyClient, clients: Math.max(0, s.earlyClient.clients + by) } })),

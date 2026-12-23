@@ -1,7 +1,7 @@
 // Briefs as the dashboard and the phone app see them. An order is a brief whose status
 // is `ordered` or `live`.
 
-import { BUDGETS, EMAIL_RE, INDEX_KEY, LANGS, LIMITS, PHONE_RE, PROJECT_TYPES, TIMELINES, newBriefId } from './brief-form.js';
+import { BUDGETS, EMAIL_RE, INDEX_KEY, LANGS, LIMITS, PHONE_RE, PROJECT_TYPES, TIMELINES, newBriefId, withdrawnKey } from './brief-form.js';
 import { HttpError, invalid, ok, readJson } from './http.js';
 import { SOCIAL_MAX, best } from './offers.js';
 
@@ -16,12 +16,11 @@ export const REWARDS = Object.freeze(['care', 'discount']);
 const CLIENT = ['ordered', 'live'];
 
 const keyOf = (id) => `brief:${id}`;
-const missing = () => new HttpError(404, 'not_found', 'That brief no longer exists.');
 const text = (v) => (typeof v === 'string' ? v.trim() : '');
 
-/** Fills in fields that older records lack and drops the IP hash. */
+/** Fills in fields that older records lack and drops the two hashes. */
 export function present(record) {
-  const { ipHash: _omit, ...r } = record;
+  const { ipHash: _ip, unsendHash: _token, ...r } = record;
   return {
     company: '', phone: '', timeline: null, lang: 'en', source: 'web', status: 'new',
     updatedAt: r.createdAt, readAt: null, notes: [], history: [], order: null, visit: null,
@@ -63,6 +62,12 @@ function referralOffer(referral) {
 export function createBriefs({ store, now, offers }) {
   const stampNow = () => new Date(now()).toISOString();
 
+  /** The error for a brief that is not there. Says so when its sender took it back. */
+  async function missing(id) {
+    const withdrawn = ID_RE.test(id) && Boolean(await store.cmd('GET', withdrawnKey(id)));
+    return new HttpError(404, 'not_found', withdrawn ? 'The sender took this brief back. If they send it again, it arrives as a new one.' : 'That brief no longer exists.', { withdrawn });
+  }
+
   async function all() {
     const ids = await store.cmd('ZREVRANGE', INDEX_KEY, 0, -1);
     const chunks = [];
@@ -80,7 +85,7 @@ export function createBriefs({ store, now, offers }) {
     if (sent === null) return () => null;
     if (typeof sent !== 'object' || Array.isArray(sent)) throw invalid({ referral: 'Send an object or null.' });
     const brief = await read(id);
-    if (!brief) throw missing();
+    if (!brief) throw await missing(id);
     const by = sent.by ?? brief.referral?.by;
     if (!by) throw invalid({ by: 'Choose who referred them.' });
     const referrer = by === id ? null : await read(String(by));
@@ -116,10 +121,10 @@ export function createBriefs({ store, now, offers }) {
   }
 
   async function change(id, edit) {
-    if (!ID_RE.test(id)) throw missing();
+    if (!ID_RE.test(id)) throw await missing(id);
     for (let attempt = 0; attempt < 5; attempt++) {
       const raw = await store.cmd('GET', keyOf(id));
-      if (!raw) throw missing();
+      if (!raw) throw await missing(id);
       const record = JSON.parse(raw);
       const next = { ...record, ...edit(present(record)), updatedAt: stampNow() };
       if (await store.swap(keyOf(id), raw, JSON.stringify(next))) return ok({ brief: present(next) });
@@ -167,7 +172,7 @@ export function createBriefs({ store, now, offers }) {
 
     async get(id) {
       const brief = await read(id);
-      if (!brief) throw missing();
+      if (!brief) throw await missing(id);
       // Only a client can have referred someone, so other briefs skip the search.
       const brought = CLIENT.includes(brief.status) ? (await all()).filter((b) => b.referral?.by === id) : [];
       return ok({ brief, brought: brought.map((b) => ({ id: b.id, name: b.company || b.name, reward: b.referral.referrerReward, percent: b.referral.percent })) });
@@ -254,9 +259,9 @@ export function createBriefs({ store, now, offers }) {
     },
 
     async remove(id) {
-      if (!ID_RE.test(id)) throw missing();
+      if (!ID_RE.test(id)) throw await missing(id);
       const [deleted] = await store.multi([['DEL', keyOf(id)], ['ZREM', INDEX_KEY, id]]);
-      if (!deleted) throw missing();
+      if (!deleted) throw await missing(id);
       return ok();
     },
   };

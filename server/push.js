@@ -118,5 +118,9 @@ export function createPush({ store, config, now, fetchImpl, log }) {
     briefCreated: (b) => send({
       type: 'brief.created', id: b.id, title: `New brief from ${b.name}`, body: `${TYPES[b.projectType]}, ${BUDGETS[b.budget]}`,
     }),
+    // Same id as the first message, so the browser puts this one in its place.
+    briefWithdrawn: (b) => send({
+      type: 'brief.withdrawn', id: b.id, title: `${b.name} took their brief back`, body: 'If they send it again, it arrives as a new one.',
+    }),
   };
 }

@@ -5,6 +5,7 @@ export class ApiError extends Error {
     this.status = status
     this.code = body.error || 'network'
     this.fields = body.fields || {}
+    this.withdrawn = body.withdrawn === true
     this.problems = body.problems || []
   }
 }

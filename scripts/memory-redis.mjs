@@ -2,7 +2,7 @@
  * The Redis commands the server uses, in memory, behind the same REST shape as Upstash.
  * For tests and local work only.
  */
-import { SWAP_SCRIPT } from '../server/store.js'
+import { SWAP_SCRIPT, WITHDRAW_SCRIPT } from '../server/store.js'
 
 export function memoryRedis({ now = () => Date.now() } = {}) {
   const db = new Map(), ends = new Map()
@@ -37,7 +37,14 @@ export function memoryRedis({ now = () => Date.now() } = {}) {
     HDEL: (k, f) => Number(live(k)?.delete(f) ?? false),
     HGETALL: (k) => [...(live(k) ?? [])].flat(),
     HINCRBY: (k, f, n) => { const h = make(k, new Map()), v = Number(h.get(f) ?? 0) + Number(n); h.set(f, String(v)); return v },
-    EVAL(script, _n, k, before, after) {
+    EVAL(script, _n, ...rest) {
+      if (script === WITHDRAW_SCRIPT) {
+        const [key, index, marker, was, id, hash, seconds] = rest
+        if (live(key) !== was) return 0
+        commands.DEL(key); commands.ZREM(index, id); commands.SET(marker, hash, 'EX', seconds)
+        return 1
+      }
+      const [k, before, after] = rest
       if (script !== SWAP_SCRIPT) throw new Error('unknown script')
       if (live(k) !== before) return 0
       db.set(k, after)

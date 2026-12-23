@@ -1,9 +1,9 @@
-/* Shows a notification for each new brief and opens it when tapped. Caches nothing. */
+/* Shows a notification for each new brief and opens it when tapped. An unsent brief replaces its own. Caches nothing. */
 self.addEventListener('push', (event) => {
   const data = event.data ? event.data.json() : {}
   event.waitUntil(self.registration.showNotification(data.title || 'New brief', {
     body: data.body || '', tag: data.id || 'test', icon: '/icon-192.png',
-    data: { url: data.id ? `/admin/#/briefs/${data.id}` : '/admin/' },
+    data: { url: data.type === 'brief.withdrawn' ? '/admin/#/briefs' : data.id ? `/admin/#/briefs/${data.id}` : '/admin/' },
   }))
 })
 self.addEventListener('notificationclick', (event) => {

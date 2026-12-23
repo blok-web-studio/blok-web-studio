@@ -42,6 +42,8 @@ export const TIMELINES = Object.freeze(['asap', '1-month', '2-3-months', '3plus'
 
 export const HONEYPOT_FIELD = 'website';
 export const INDEX_KEY = 'briefs:index';
+/** The marker left when a sender takes a brief back. See unsend.js. */
+export const withdrawnKey = (id) => `withdrawn:${id}`;
 
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 export const PHONE_RE = /^\+?[0-9 ()\-.]{6,30}$/;
@@ -162,7 +164,7 @@ export function newBriefId(nowMs) {
   return `brief_${nowMs.toString(36)}_${crypto.randomBytes(6).toString('hex')}`;
 }
 
-function withTimeout(promise, ms) {
+export function withTimeout(promise, ms) {
   let timer;
   const timeout = new Promise((_, reject) => {
     timer = setTimeout(() => reject(new Error('notify timed out')), ms);
@@ -170,9 +172,9 @@ function withTimeout(promise, ms) {
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 
-// The record handed to notifications. The IP hash never leaves storage.
+// The record handed to notifications. The two hashes never leave storage.
 function publicRecord(record) {
-  const { ipHash: _omit, ...rest } = record;
+  const { ipHash: _ip, unsendHash: _token, ...rest } = record;
   return rest;
 }
 
@@ -183,6 +185,7 @@ function publicRecord(record) {
 // deps.notify:  optional async (record) => void. Off unless provided.
 // deps.offers:  optional, from offers.js. Checks the code and records which discount the brief gets.
 // deps.visitOf: optional async (request, info) => visit summary or null. Also counts the brief in the funnel.
+// deps.unsend:  optional { seconds, newToken, hash }. Gives the sender a token to take the brief back with.
 // info.ip:      the client address, supplied by the host adapter.
 export function createBriefHandler({
   store = null,
@@ -190,6 +193,7 @@ export function createBriefHandler({
   notify = null,
   visitOf = null,
   offers = null,
+  unsend = null,
   now = () => Date.now(),
   newId = newBriefId,
   log = console,
@@ -300,7 +304,8 @@ export function createBriefHandler({
         log.error('[brief] visit lookup failed for', id, err.message);
       }
     }
-    const record = { id, createdAt, status: 'new', source: 'web', ...checked.value, ...discount, visit, ipHash };
+    const token = unsend ? unsend.newToken() : null;
+    const record = { id, createdAt, status: 'new', source: 'web', ...checked.value, ...discount, visit, ipHash, ...(token && { unsendHash: unsend.hash(token) }) };
 
     try {
       await store.multi([['SET', `brief:${id}`, JSON.stringify(record)], ['ZADD', INDEX_KEY, nowMs, id]]);
@@ -325,7 +330,7 @@ export function createBriefHandler({
       }
     }
 
-    return json(201, { ok: true, id, createdAt, message: 'Brief received.' });
+    return json(201, { ok: true, id, createdAt, message: 'Brief received.', ...(token && { unsend: { token, seconds: unsend.seconds } }) });
   };
 }
 
@@ -334,11 +339,11 @@ export function createBriefHandler({
 // URL is https, so a typo disables it rather than sending data in the clear.
 export function createWebhookNotifier(url, fetchImpl = fetch) {
   if (!url || !/^https:\/\//.test(url)) return null;
-  return async function notifyWebhook(record) {
+  return async function notifyWebhook(record, event = 'brief.created') {
     const res = await fetchImpl(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ event: 'brief.created', brief: record }),
+      body: JSON.stringify({ event, brief: record }),
     });
     if (!res.ok) throw new Error(`webhook responded ${res.status}`);
   };

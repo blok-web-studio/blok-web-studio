@@ -145,6 +145,15 @@ export const en = {
     doneText: (email: string) => `We will write to ${email} within 1 to 4 hours.`,
     doneCode: (code: string) => `Code ${code} is saved with it.`,
     again: 'Write another brief',
+    unsendText: (time: string) => `Want to change something? You can unsend it for an hour, until ${time}. Your answers stay in the form.`,
+    unsend: 'Unsend and edit',
+    unsending: 'Unsending',
+    unsent: 'Your brief is unsent and we no longer have it. Change what you like, then send it again.',
+    unsendErrors: {
+      gone: 'This brief can no longer be unsent. To change something, write to us directly.',
+      rate: 'Too many tries from this network. Try again in a few minutes, or write to us directly.',
+      down: 'The brief was not unsent. Try again, or write to us directly.',
+    },
     errors: {
       name: 'Enter your name, at least 2 characters.',
       email: 'Enter an email address, such as name@example.com.',

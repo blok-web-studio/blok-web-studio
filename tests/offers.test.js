@@ -94,7 +94,7 @@ test('a code is checked on the server, ignoring case and spaces, and counted', a
   assert.deepEqual([bad.status, Object.keys(bad.body.fields)], [400, ['code']]);
   const sent = await s.send({ code: ' ınsta 12 ' });
   assert.equal(sent.status, 201);
-  assert.deepEqual(Object.keys(sent.body).sort(), ['createdAt', 'id', 'message', 'ok']);
+  assert.deepEqual(Object.keys(sent.body).sort(), ['createdAt', 'id', 'message', 'ok', 'unsend']);
   const { brief } = (await s.call('GET', `/briefs/${sent.body.id}`)).body;
   assert.deepEqual([brief.code, brief.offer], ['INSTA12', { key: 'code:INSTA12', name: 'Code INSTA12', percent: 12 }]);
   assert.equal((await s.settings()).codes[0].uses, 1);

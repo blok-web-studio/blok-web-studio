@@ -87,7 +87,7 @@ export async function briefsPage({ rest, session, setUnread, isCurrent }) {
       pane.append(briefDetail(brief, changed, { offers, brought: found.brought, clients: clients.briefs }))
     } catch (err) {
       if (err.code === 'unauthorized') throw err
-      pane.append(failed(err, () => dispatchEvent(new HashChangeEvent('hashchange'))))
+      pane.append(err.withdrawn ? h('div', { class: 'empty' }, h('h2', {}, 'This brief was unsent'), h('p', {}, err.message), h('a', { class: 'btn', href: '#/briefs' }, 'All briefs')) : failed(err, () => dispatchEvent(new HashChangeEvent('hashchange'))))
     }
   } else pane.append(h('p', { class: 'none' }, shown.length ? 'Choose a brief to read it.' : ''))
 
