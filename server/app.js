@@ -7,6 +7,7 @@ import { createBriefs } from './briefs.js';
 import { REV_KEYS, createChanges } from './changes.js';
 import { readConfig } from './config.js';
 import { HttpError, errorResponse, ok, sha256 } from './http.js';
+import { createFcm } from './fcm.js';
 import { createLinks } from './links.js';
 import { createOffers } from './offers.js';
 import { createPush } from './push.js';
@@ -28,6 +29,7 @@ export function createApp({ env = process.env, fetchImpl = fetch, now = () => Da
   const visits = createVisits(deps);
   const push = createPush(deps);
   const links = createLinks(deps);
+  const fcm = createFcm(deps);
   const changes = createChanges(deps);
   const stats = createStats({ ...deps, briefs, visits, links });
   const webhook = createWebhookNotifier(config.webhookUrl, fetchImpl);
@@ -43,17 +45,18 @@ export function createApp({ env = process.env, fetchImpl = fetch, now = () => Da
     visitOf: visits.visitOf,
     offers,
     unsend: { seconds: UNSEND_SECONDS, newToken, hash: sha256 },
-    notify: (brief) => tell(push.briefCreated(brief), webhook && webhook(brief)),
+    notify: (brief) => tell(push.briefCreated(brief), fcm.briefCreated(brief), webhook && webhook(brief)),
   });
   const unsend = createUnsend({
     ...deps, offers,
-    notify: (brief) => tell(push.briefWithdrawn(brief), webhook && webhook({ id: brief.id }, 'brief.withdrawn')),
+    notify: (brief) => tell(push.briefWithdrawn(brief), fcm.briefWithdrawn(brief), webhook && webhook({ id: brief.id }, 'brief.withdrawn')),
   });
 
   function setup() {
     const checks = [
       { name: 'Database', ok: true, detail: 'Connected.' },
       { name: 'Browser notifications', ok: Boolean(config.vapid), detail: config.vapid ? 'Keys are set.' : 'Set VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY.' },
+      { name: 'Instant phone alerts', ok: Boolean(config.fcm), detail: config.fcm ? 'The app is told at once.' : 'Set FCM_SERVICE_ACCOUNT.' },
       { name: 'Brief webhook', ok: Boolean(webhook), detail: webhook ? 'Every new brief is forwarded.' : 'Optional. Set BRIEF_NOTIFY_WEBHOOK_URL to forward briefs to another service.' },
     ];
     return ok({ checks });
@@ -88,6 +91,7 @@ export function createApp({ env = process.env, fetchImpl = fetch, now = () => Da
     ['POST', /^\/push\/devices$/, (r) => push.register(r)],
     ['DELETE', /^\/push\/devices\/([a-f0-9]{16})$/, (_, c) => push.remove(c.params[0])],
     ['POST', /^\/push\/test$/, () => push.test()],
+    ['POST', /^\/push\/phone$/, (r) => fcm.register(r)],
     ['GET', /^\/setup$/, () => setup()],
   ];
 

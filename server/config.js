@@ -26,7 +26,16 @@ export function readConfig(env) {
     ? { publicKey: val('VAPID_PUBLIC_KEY'), privateKey: val('VAPID_PRIVATE_KEY'), subject: val('VAPID_SUBJECT') || 'https://blok.muvex.dev' }
     : null;
 
+  let fcm = null;
+  try {
+    const account = JSON.parse(val('FCM_SERVICE_ACCOUNT') || 'null');
+    if (account?.project_id && account.client_email && account.private_key && account.token_uri) fcm = account;
+  } catch {
+    // Unreadable: the settings page shows instant alerts as off.
+  }
+
   return {
+    fcm,
     username,
     password,
     secret,
