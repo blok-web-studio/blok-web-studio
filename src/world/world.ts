@@ -195,6 +195,8 @@ export async function createWorld(host: HTMLElement, flat: HTMLElement, lang: st
     const o: Pose = { x: s.x + at[0], y: at[1], z: at[2], w: size[0], h: size[1], yaw: s.yaw + (p - 0.5) * 0.12, pitch: s.pitch + (id === 'hero' || id === 'brief' ? 0 : 0.05), cx: r[0], cy: r[1], fw: r[2], fh: r[3] }
     // squarer windows have less room beside the text
     if (!tall && !STILL && id !== 'hero' && vw / vh < 1.5) { const n = smooth(1.5 - vw / vh, 0, 0.2); o.fw *= 1 - 0.14 * n; o.fh *= 1 - 0.16 * n; o.cx += Math.sign(o.cx) * 0.07 * n }
+    // the track runs under the price list; squarer windows sit the picture lower to clear it
+    if (id === 'care' && !tall && !STILL) o.cy -= 0.16 * smooth(1.6 - vw / vh, 0, 0.35)
     if (STILL && id === 'demos') o.w = 22
     if (STILL && (id === 'w-wrenfield' || id === 'w-glyphix')) { o.w *= 1.22; o.h *= 1.22; o.y += 0.35 }
     if (id !== 'hero' && !STILL) { const k = tall ? BACK_TALL : BACK; o.w *= k; o.h *= k }
