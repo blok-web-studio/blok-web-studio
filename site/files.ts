@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { LINKS, PRICES, SITE, UPDATED, WORK_URLS, money, type Tier, type WorkId } from './config'
 import { en } from './content/en'
 import { errorPage } from './errors'
+import { PAGES, PAGE_FILES } from './pages'
 
 const PRIVATE = ['/admin', '/api/', '/trial/']
 /* A named group replaces the general one for that crawler, so every group has to repeat the private paths. */
@@ -34,6 +35,7 @@ const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${entry('/', alternates)}
 ${entry('/tr/', alternates)}
+${PAGES.map((p) => entry(p.path)).join('\n')}
 ${entry('/privacy.html')}
 </urlset>
 `
@@ -68,6 +70,7 @@ ${en.work.map((w) => `- [${w.name}](${WORK_URLS[w.id as WorkId]}) (${w.kind.toLo
 
 - [English](${SITE}/)
 - [Turkish](${SITE}/tr/)
+${PAGES.map((p) => `- [${p.name}](${SITE}${p.path}): ${p.description}`).join('\n')}
 - [Privacy](${SITE}/privacy.html)
 
 ## Contact
@@ -98,6 +101,6 @@ addEventListener('fetch', (e) => {
 
 const pages = { '404.html': errorPage('lost'), '500.html': errorPage('down'), 'offline.html': errorPage('offline') }
 export const FILES: Record<string, string> = {
-  'robots.txt': robots, 'sitemap.xml': sitemap, 'llms.txt': llms, ...pages,
+  'robots.txt': robots, 'sitemap.xml': sitemap, 'llms.txt': llms, ...pages, ...PAGE_FILES,
   'sw.js': worker(createHash('sha256').update(pages['offline.html'] + UPDATED).digest('hex').slice(0, 8)),
 }

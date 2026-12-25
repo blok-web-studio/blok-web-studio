@@ -1,11 +1,11 @@
 /*
  * Every price, link and contact detail on the site. Change them here only.
  *
- * PRICES ARE PROVISIONAL. Musa has not approved these numbers.
+ * Musa approved these prices on 23 December 2026.
  */
 export const SITE = 'https://blok.muvex.dev'
 /** The day the public text last changed. Goes into the sitemap. */
-export const UPDATED = '2026-12-24'
+export const UPDATED = '2026-12-26'
 
 export const PRICES = {
   currency: '$',

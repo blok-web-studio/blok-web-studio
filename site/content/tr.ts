@@ -8,7 +8,7 @@ export const tr: Content = {
   lang: 'tr',
   path: '/tr/',
   title: 'BLOK. | Blok blok kurulan web siteleri',
-  description: `BLOK. İstanbul’da küçük bir web tasarım stüdyosu. Sitenizin çalışan demosunu 1-2 haftada ücretsiz görün, sonra karar verin. Tek sayfalık site ${both(PRICES.tiers.page)} fiyatla başlar.`,
+  description: `BLOK. İstanbul’da bir web tasarım stüdyosu. Sitenizin çalışan demosunu 1-2 haftada ücretsiz görün, sonra karar verin. Tek sayfalık site ${both(PRICES.tiers.page)} fiyatla başlar.`,
   ogAlt: 'Oyuncak bloklardan bir köprünün üzerinde büyük beyaz 3D harflerle BLOK yazısı ve nokta yerine bir bilye',
   skip: 'İçeriğe geç',
   menu: 'Menü',

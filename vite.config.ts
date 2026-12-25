@@ -10,7 +10,7 @@ import { CONTENT, renderBody, renderHead } from './site/render'
 /** robots.txt, sitemap.xml, llms.txt, the error pages and the service worker. `npm run preview` answers unknown addresses with the 404 page, as the host should. */
 function files(): Plugin {
   const serve = (req: IncomingMessage, res: ServerResponse, next: () => void) => {
-    const name = (req.url ?? '').split('?')[0].slice(1)
+    const name = (req.url ?? '').split('?')[0].slice(1).replace(/\/$/, '/index.html')
     if (!(name in FILES)) return next()
     res.setHeader('content-type', name.endsWith('.html') ? 'text/html; charset=utf-8' : name.endsWith('.xml') ? 'application/xml' : name.endsWith('.js') ? 'text/javascript' : 'text/plain; charset=utf-8')
     res.end(FILES[name])

@@ -3,6 +3,7 @@ import { GLYPHS, standing } from '../src/world/glyphs'
 import { BUDGETS, FAQ_TOYS, LINKS, PARTS, PRICES, PROJECT_TYPES, SITE, UPDATED, WORK_URLS, START_PARTS, money, tierFor, type Tier, type WorkId } from './config'
 import { en, type Content } from './content/en'
 import { tr } from './content/tr'
+import { PAGES } from './pages'
 
 export const CONTENT: Record<string, Content> = { en, tr }
 const PHONE = '+905067814686'
@@ -113,6 +114,7 @@ ${stop('brief', 'brief', `<div class="copy"><h2>${esc(b.title)}</h2><p>${esc(b.t
 </main>
 <footer class="foot"><h2>${esc(c.footer.direct)}</h2>
   <ul class="direct"><li><a href="mailto:${LINKS.email}">${LINKS.email}</a></li><li><a href="${LINKS.whatsapp}" target="_blank" rel="noopener">WhatsApp ${LINKS.whatsappLabel}</a></li><li><a href="${LINKS.instagram}" target="_blank" rel="noopener">Instagram</a></li><li><a href="${LINKS.fiverr}" target="_blank" rel="noopener">Fiverr</a></li></ul>
+  ${c.lang === 'en' ? `<ul class="direct">${PAGES.filter((p) => !p.parent || p.path === '/3d-website-cost/').map((p) => `<li><a href="${p.path}">${esc(p.name)}</a></li>`).join('')}</ul>` : ''}
   <div class="foot-end"><p>${esc(c.footer.place)}</p><a href="#faq">${esc(c.footer.questions)}</a><a href="/privacy.html">${esc(c.footer.privacy)}</a></div></footer>`
 }
 
