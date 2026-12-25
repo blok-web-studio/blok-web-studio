@@ -6,7 +6,7 @@ import { createBriefHandler, createWebhookNotifier } from './brief-form.js';
 import { createBriefs } from './briefs.js';
 import { REV_KEYS, createChanges } from './changes.js';
 import { readConfig } from './config.js';
-import { HttpError, errorResponse, ok, sha256 } from './http.js';
+import { HttpError, errorResponse, ok, sha256, sameText } from './http.js';
 import { createFcm } from './fcm.js';
 import { createLinks } from './links.js';
 import { createOffers } from './offers.js';
@@ -122,6 +122,12 @@ export function createApp({ env = process.env, fetchImpl = fetch, now = () => Da
     if (path === '/auth/login') {
       if (request.method !== 'POST') throw new HttpError(405, 'method_not_allowed', 'Send a POST request.', { headers: { Allow: 'POST' } });
       return auth.login(request, info);
+    }
+
+    // A key that can read the totals and nothing else, for the weekly review job.
+    if (path === '/stats' && request.method === 'GET' && config.statsKey) {
+      const given = request.headers.get('authorization') || '';
+      if (sameText(given, `Bearer ${config.statsKey}`)) return stats(url.searchParams);
     }
 
     const matches = routes.filter(([, pattern]) => pattern.test(path));

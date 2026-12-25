@@ -34,8 +34,12 @@ export function readConfig(env) {
     // Unreadable: the settings page shows instant alerts as off.
   }
 
+  const statsKey = val('STATS_KEY');
+
   return {
     fcm,
+    // Too short to be safe means off.
+    statsKey: statsKey.length >= 32 ? statsKey : '',
     username,
     password,
     secret,

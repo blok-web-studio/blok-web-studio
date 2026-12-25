@@ -342,6 +342,8 @@ When a brief is saved, the server sends one encrypted message per device before 
 - `DELETE /api/auth/sessions/:id`: signs that device out
 - `GET /api/setup`: `{ ok, checks: [{ name, ok, detail }] }`
 
+`GET /api/stats` also takes `Authorization: Bearer <STATS_KEY>` (an environment value of 32 characters or more). That key reads these totals and opens nothing else.
+
 ## Visits (public)
 
 Scroll depth, brief stops, 3D loading and tracked links (`/api/links`): `docs/analytics-api.md`.

@@ -375,3 +375,13 @@ test('a database failure is a 503, not a crash', async () => {
   const res = await handle(new Request(`${ORIGIN}/api/briefs`, { headers: { authorization: `Bearer ${'a'.repeat(43)}` } }));
   assert.equal(res.status, 503);
 });
+
+test('the stats key reads the totals and nothing else', async () => {
+  const key = 'k'.repeat(40);
+  const s = setup({ STATS_KEY: key });
+  assert.equal((await s.call('GET', '/api/stats', { token: key })).status, 200);
+  assert.equal((await s.call('GET', '/api/stats', { token: `${key}x` })).status, 401);
+  for (const path of ['/api/briefs', '/api/links', '/api/setup']) assert.equal((await s.call('GET', path, { token: key })).status, 401);
+  assert.equal((await s.call('POST', '/api/stats', { token: key })).status, 401);
+  assert.equal((await setup({ STATS_KEY: 'short' }).call('GET', '/api/stats', { token: 'short' })).status, 401);
+});
