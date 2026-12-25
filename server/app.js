@@ -12,6 +12,7 @@ import { createLinks } from './links.js';
 import { createOffers } from './offers.js';
 import { createPush } from './push.js';
 import { createStats } from './stats.js';
+import { createSocial } from './social.js';
 import { createRestStore } from './store.js';
 import { UNSEND_SECONDS, createUnsend, newToken } from './unsend.js';
 import { createVisits } from './visits.js';
@@ -32,6 +33,7 @@ export function createApp({ env = process.env, fetchImpl = fetch, now = () => Da
   const fcm = createFcm(deps);
   const changes = createChanges(deps);
   const stats = createStats({ ...deps, briefs, visits, links });
+  const social = createSocial(deps);
   const webhook = createWebhookNotifier(config.webhookUrl, fetchImpl);
 
   /** Tells every channel. One that fails does not stop the others. */
@@ -57,6 +59,8 @@ export function createApp({ env = process.env, fetchImpl = fetch, now = () => Da
       { name: 'Database', ok: true, detail: 'Connected.' },
       { name: 'Browser notifications', ok: Boolean(config.vapid), detail: config.vapid ? 'Keys are set.' : 'Set VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY.' },
       { name: 'Instant phone alerts', ok: Boolean(config.fcm), detail: config.fcm ? 'The app is told at once.' : 'Set FCM_SERVICE_ACCOUNT.' },
+      { name: 'Instagram and TikTok', ok: social.ready, detail: social.ready ? 'Read from Zernio.' : 'Set ZERNIO_API_KEY.' },
+      { name: 'YouTube numbers', ok: Boolean(config.social.youtubeKey), detail: config.social.youtubeKey ? 'Read from YouTube.' : 'Set YOUTUBE_API_KEY. Without it the schedule works but shows no YouTube views.' },
       { name: 'Brief webhook', ok: Boolean(webhook), detail: webhook ? 'Every new brief is forwarded.' : 'Optional. Set BRIEF_NOTIFY_WEBHOOK_URL to forward briefs to another service.' },
     ];
     return ok({ checks });
@@ -86,6 +90,13 @@ export function createApp({ env = process.env, fetchImpl = fetch, now = () => Da
     ['PATCH', /^\/links\/(\w+)$/, (r, c) => links.rename(c.params[0], r)],
     ['DELETE', /^\/links\/(\w+)$/, (_, c) => links.remove(c.params[0])],
     ['GET', /^\/stats$/, (_, c) => stats(c.query)],
+    ['GET', /^\/social$/, () => social.list()],
+    ['POST', /^\/social\/refresh$/, () => social.refresh()],
+    ['POST', /^\/social\/plans$/, (r) => social.add(r)],
+    ['PATCH', /^\/social\/plans\/([\w-]+)$/, (r, c) => social.edit(c.params[0], r)],
+    ['DELETE', /^\/social\/plans\/([\w-]+)$/, (_, c) => social.remove(c.params[0])],
+    ['PATCH', /^\/social\/posts\/([a-f0-9]{24})$/, (r, c) => social.move(c.params[0], r)],
+    ['DELETE', /^\/social\/posts\/([a-f0-9]{24})$/, (_, c) => social.cancel(c.params[0])],
     ['GET', /^\/push\/key$/, () => push.key()],
     ['GET', /^\/push\/devices$/, () => push.list()],
     ['POST', /^\/push\/devices$/, (r) => push.register(r)],
@@ -118,6 +129,12 @@ export function createApp({ env = process.env, fetchImpl = fetch, now = () => Da
         }
       }
       return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
+    }
+    if (path === '/social/sync' || path === '/social/tick') {
+      const method = path === '/social/sync' ? 'PUT' : 'GET';
+      if (request.method !== method) throw new HttpError(405, 'method_not_allowed', `Use ${method}.`, { headers: { Allow: method } });
+      if (!store) throw new HttpError(503, 'unavailable', 'The database is not connected.');
+      return method === 'PUT' ? social.sync(request) : social.tick();
     }
     if (path === '/auth/login') {
       if (request.method !== 'POST') throw new HttpError(405, 'method_not_allowed', 'Send a POST request.', { headers: { Allow: 'POST' } });

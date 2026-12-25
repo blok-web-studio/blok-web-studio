@@ -15,17 +15,18 @@ function weekly(series) {
   const out = []
   for (let i = series.length; i > 0; i -= 7) {
     const part = series.slice(Math.max(0, i - 7), i)
-    out.unshift({ date: part[0].date, end: part.at(-1).date, visitors: 0, views: 0, briefs: 0 })
-    for (const d of part) for (const k of ['visitors', 'views', 'briefs']) out[0][k] += d[k]
+    out.unshift({ ...part.at(-1), date: part[0].date, end: part.at(-1).date, visitors: 0, views: 0, briefs: 0 })
+    for (const d of part) for (const k of ['visitors', 'views', 'briefs']) out[0][k] += d[k] || 0
   }
   return out
 }
 
 const day = (d) => (d.end && d.end !== d.date ? `${shortDay(d.date)} to ${shortDay(d.end)}` : shortDay(d.date, { weekday: 'short' }))
-const caption = (byWeek, data) => h('figcaption', {}, h('h2', {}, byWeek ? 'Visitors per week' : 'Visitors per day'), data.some((d) => d.briefs) && h('span', { class: 'key' }, h('span', { class: 'key-dot' }), 'Brief received'))
+const VISITORS = { key: 'visitors', title: 'Visitors', one: 'visitor', extra: (d) => plural(d.views, 'page view') }
+const caption = (byWeek, data, title) => h('figcaption', {}, h('h2', {}, `${title} per ${byWeek ? 'week' : 'day'}`), data.some((d) => d.briefs) && h('span', { class: 'key' }, h('span', { class: 'key-dot' }), 'Brief received'))
 
-/** The figure keeps its place on the page. `refresh` takes the series of a newer one, and the columns grow or shrink to it. */
-export function dailyChart(series) {
+/** Draws `key` of each day, and says it with `one` and `extra` for the day pointed at. The figure keeps its place on the page. `refresh` takes the series of a newer one, and the columns grow or shrink to it. */
+export function dailyChart(series, { key, title, one, extra } = VISITORS) {
   let byWeek = false, data = [], columns = [], heights = new Map(), at = -1, slot = 1, width = 0, frame = 0, drawn = false
   const svg = h('svg', { height: HEIGHT, role: 'img', tabindex: 0 }), tip = h('div', { class: 'tip', hidden: true }), box = h('div', { class: 'chart' }, svg, tip)
   const x = (i) => LEFT + slot * i + slot / 2, base = HEIGHT - AXIS
@@ -33,7 +34,7 @@ export function dailyChart(series) {
   function take(next) {
     byWeek = next.length > 90
     data = byWeek ? weekly(next) : next
-    svg.setAttribute('aria-label', `Visitors ${byWeek ? 'per week' : 'per day'}. The arrow keys read each one.`)
+    svg.setAttribute('aria-label', `${title} ${byWeek ? 'per week' : 'per day'}. The arrow keys read each one.`)
   }
 
   function draw(moving) {
@@ -41,16 +42,16 @@ export function dailyChart(series) {
     width = box.clientWidth
     cancelAnimationFrame(frame)
     slot = (width - LEFT) / data.length
-    const marks = ticks(Math.max(4, ...data.map((d) => d.visitors))), top = marks.at(-1), bar = Math.min(28, Math.max(1.5, slot - (slot > 8 ? 4 : 2)))
+    const marks = ticks(Math.max(4, ...data.map((d) => d[key]))), top = marks.at(-1), bar = Math.min(28, Math.max(1.5, slot - (slot > 8 ? 4 : 2)))
     const tall = (v) => (v / top) * (base - TOP), every = Math.ceil(data.length / Math.max(2, Math.floor(width / 110)))
     svg.setAttribute('viewBox', `0 0 ${width} ${HEIGHT}`)
     svg.replaceChildren(...[0, ...marks].flatMap((m) => [
-      h('line', { class: 'axis', x1: LEFT, x2: width, y1: base - tall(m), y2: base - tall(m) }), h('text', { class: 'tick', x: LEFT - 8, y: base - tall(m) + 4, 'text-anchor': 'end' }, num(m))]))
+      h('line', { class: 'axis', x1: LEFT, x2: width, y1: base - tall(m), y2: base - tall(m) }), h('text', { class: 'tick', x: LEFT - 8, y: base - tall(m) + 4, 'text-anchor': 'end' }, m < 1000 ? num(m) : `${num(m / 1000)}k`)]))
     columns = data.map((d, i) => {
       const col = h('path', { class: 'col' }), dot = d.briefs ? h('circle', { class: 'brief-dot', cx: x(i), r: 4.5 }) : null
       svg.append(col, dot || '')
       if ((data.length - 1 - i) % every === 0) svg.append(h('text', { class: 'tick', x: Math.min(x(i), width - 25), y: HEIGHT - 6, 'text-anchor': 'middle' }, shortDay(d.date)))
-      return { col, dot, from: moving ? heights.get(d.date) ?? 0 : tall(d.visitors), to: tall(d.visitors), left: x(i) - bar / 2 }
+      return { col, dot, from: moving ? heights.get(d.date) ?? 0 : tall(d[key]), to: tall(d[key]), left: x(i) - bar / 2 }
     })
     const place = (t) => columns.forEach((c, i) => {
       const height = c.from + (c.to - c.from) * t, r = Math.min(4, bar / 2, height)
@@ -79,7 +80,7 @@ export function dailyChart(series) {
     const d = data[i]
     columns[i].col.classList.add('on')
     tip.hidden = false
-    tip.replaceChildren(h('strong', {}, day(d)), h('span', {}, plural(d.visitors, 'visitor')), h('span', {}, plural(d.views, 'page view')), d.briefs ? h('span', {}, plural(d.briefs, 'brief')) : '')
+    tip.replaceChildren(h('strong', {}, day(d)), h('span', {}, plural(d[key], one)), h('span', {}, extra(d)), d.briefs ? h('span', {}, plural(d.briefs, 'brief')) : '')
     const half = tip.offsetWidth / 2
     tip.style.setProperty('--x', `${Math.min(width - half, Math.max(half, x(i)))}px`)
   }
@@ -94,14 +95,14 @@ export function dailyChart(series) {
   })
 
   take(series)
-  const figure = h('figure', { class: 'chart-wrap' }, caption(byWeek, data), box)
+  const figure = h('figure', { class: 'chart-wrap' }, caption(byWeek, data, title), box)
   figure.series = series
   figure.refresh = (newer) => {
     if (JSON.stringify(newer.series) === JSON.stringify(figure.series)) return
     const sameDays = newer.series.length === figure.series.length
     figure.series = newer.series
     take(newer.series)
-    update(figure.firstChild, [...caption(byWeek, data).childNodes])
+    update(figure.firstChild, [...caption(byWeek, data, title).childNodes])
     if (!sameDays) at = -1
     draw(!still())
   }

@@ -48,7 +48,7 @@ test('asking costs one Redis command, and the session answer carries the same nu
   const from = s.spent.length;
   const { changes } = await s.call('GET', '/changes');
   assert.equal(s.spent.length - from, 1);
-  assert.deepEqual(changes, { briefs: 0, offers: 0, links: 0, visits: 0, devices: 1, day: '2026-12-22' });
+  assert.deepEqual(changes, { briefs: 0, offers: 0, links: 0, visits: 0, devices: 1, social: 0, day: '2026-12-22' });
   assert.deepEqual((await s.call('GET', '/auth/session')).changes, changes);
   s.clock.at += 24 * 3600e3;
   assert.equal((await s.call('GET', '/changes')).changes.day, '2026-12-23');
@@ -71,6 +71,7 @@ test('every write moves its own number, and reading moves none', async () => {
   assert.deepEqual(await s.moved(() => s.call('POST', '/visit', { type: 'event', name: 'saw_brief' })), ['visits']);
   assert.deepEqual(await s.moved(() => s.call('POST', '/visit', { type: 'event', name: 'saw_brief' })), []);
   assert.deepEqual(await s.moved(() => s.call('POST', '/auth/login', { ...LOGIN, client: 'web' })), ['devices']);
+  assert.deepEqual(await s.moved(() => s.call('POST', '/social/plans', { title: 'Tool drop', platform: 'tiktok' })), ['social']);
   for (const read of ['/briefs', '/stats?days=30', '/offers/settings', '/links', '/auth/sessions']) assert.deepEqual(await s.moved(() => s.call('GET', read)), []);
 });
 

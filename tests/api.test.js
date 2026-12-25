@@ -70,7 +70,7 @@ test('sign-in fails closed when any setting is missing, short or a placeholder',
 
 test('every private route refuses a request without a session', async () => {
   const { call } = setup();
-  for (const [m, p] of [['GET', '/briefs'], ['POST', '/briefs'], ['GET', '/briefs/brief_abcd'], ['PATCH', '/briefs/brief_abcd'], ['DELETE', '/briefs/brief_abcd'], ['GET', '/stats'], ['GET', '/links'], ['POST', '/links'], ['DELETE', '/links/l_abc'], ['GET', '/auth/session'], ['GET', '/auth/sessions'], ['GET', '/push/devices'], ['POST', '/push/devices'], ['POST', '/push/test'], ['GET', '/setup']]) {
+  for (const [m, p] of [['GET', '/briefs'], ['POST', '/briefs'], ['GET', '/briefs/brief_abcd'], ['PATCH', '/briefs/brief_abcd'], ['DELETE', '/briefs/brief_abcd'], ['GET', '/stats'], ['GET', '/links'], ['POST', '/links'], ['DELETE', '/links/l_abc'], ['GET', '/auth/session'], ['GET', '/auth/sessions'], ['GET', '/social'], ['POST', '/social/refresh'], ['POST', '/social/plans'], ['PATCH', '/social/plans/s_abc'], ['PATCH', '/social/posts/6b2ea33d96e860329deaebe2'], ['DELETE', '/social/posts/6b2ea33d96e860329deaebe2'], ['GET', '/push/devices'], ['POST', '/push/devices'], ['POST', '/push/test'], ['GET', '/setup']]) {
     const res = await call(m, `/api${p}`, { body: m === 'GET' ? undefined : {} });
     assert.equal(res.status, 401, `${m} ${p}`);
     assert.equal(res.body.error, 'unauthorized');

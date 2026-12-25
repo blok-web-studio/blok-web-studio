@@ -4,7 +4,7 @@
 
 import { dayOf } from './visits.js';
 
-const KINDS = ['briefs', 'offers', 'links', 'visits', 'devices'];
+const KINDS = ['briefs', 'offers', 'links', 'visits', 'devices', 'social'];
 export const REV = Object.freeze(Object.fromEntries(KINDS.map((k) => [k, `rev:${k}`])));
 export const REV_KEYS = Object.values(REV);
 

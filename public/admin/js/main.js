@@ -12,6 +12,7 @@ import { offersPage } from './offers.js'
 import { ordersPage } from './orders.js'
 import { overviewPage } from './overview.js'
 import { settingsPage } from './settings.js'
+import { socialPage } from './social.js'
 import { signIn, signInAgain } from './sign-in.js'
 import { enter, still, update } from './update.js'
 import { visitsPage } from './visits.js'
@@ -23,6 +24,7 @@ const PAGES = {
   orders: { name: 'Orders', icon: 'package', world: 'green', render: ordersPage, needs: ['briefs'], tellsUnread: true },
   offers: { name: 'Offers', icon: 'tag', world: 'amber', render: offersPage, needs: ['offers'] },
   visits: { name: 'Visits', icon: 'chart-bar', world: 'ink', render: visitsPage, needs: ['visits', 'briefs', 'links'] },
+  social: { name: 'Social', icon: 'megaphone', world: 'forest', render: socialPage, needs: ['social'] },
   settings: { name: 'Settings', icon: 'gear', world: 'sand', render: settingsPage, needs: ['devices'] },
 }
 const LOST = { name: 'Page not found', world: 'red', render: lostPage, needs: [] }

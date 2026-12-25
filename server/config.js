@@ -46,6 +46,7 @@ export function readConfig(env) {
     kv: kvUrl && kvToken ? { url: kvUrl, token: kvToken } : null,
     vapid,
     siteUrl: (val('BLOK_SITE_URL') || 'https://blok.muvex.dev').replace(/\/+$/, ''),
+    social: { zernioKey: val('ZERNIO_API_KEY'), youtubeKey: val('YOUTUBE_API_KEY'), syncToken: val('SOCIAL_SYNC_TOKEN') },
     webhookUrl: val('BRIEF_NOTIFY_WEBHOOK_URL'),
     timeZone: val('BLOK_TIMEZONE') || 'Europe/Istanbul',
     testData: val('BLOK_TEST_DATA') === '1',

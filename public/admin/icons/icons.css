@@ -43,3 +43,6 @@
 .ph.ph-eye::before { content: "\e220"; }
 .ph.ph-eye-slash::before { content: "\e224"; }
 .ph.ph-sign-out::before { content: "\e42a"; }
+.ph.ph-caret-left::before { content: "\e138"; }
+.ph.ph-caret-right::before { content: "\e13a"; }
+.ph.ph-megaphone::before { content: "\e324"; }

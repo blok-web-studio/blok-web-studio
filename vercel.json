@@ -79,6 +79,7 @@
       "permanent": false
     }
   ],
+  "crons": [{ "path": "/api/social/tick", "schedule": "0 20 * * *" }],
   "headers": [
     {
       "source": "/(.*)",

@@ -209,7 +209,7 @@ Changing the admin password revokes every session. There is no default login. Mi
 
 ## Changes
 
-`GET /api/changes`: `{ ok, changes: { briefs, offers, links, visits, devices, day } }`
+`GET /api/changes`: `{ ok, changes: { briefs, offers, links, visits, social, devices, day } }`
 
 One number per kind of data, which grows with every write to it, and today's date at the studio. Keep the last answer and ask again now and then. Fetch a page again only when a number it depends on, or `day`, is different. `devices` covers sign-ins and browsers that get notifications. Asking costs one Redis command, the same as any signed-in request. How often the dashboard and the app ask: `docs/live-updates.md`.
 
@@ -319,6 +319,26 @@ The settings live under one key, `offers`. Until something is changed the defaul
 ```
 
 `trackingSince` is `null` while no visit has been recorded. Show "no visits recorded yet" then, not a zero. `visitors` counts each person once per day. `orderedValue` is the sum of agreed prices, in US dollars, for orders that reached `ordered` in the range. `medianReplyMinutes` is the time from a web brief arriving to its status first leaving `new`, `null` when none has. `previous` is the same length of time just before the range.
+
+## Social
+
+Every private route answers with the whole page: `GET /api/social`.
+
+`{ ok, posts, totals, accounts, days, checkedAt, problems, connected: { zernio, youtubeNumbers }, timeZone }`
+
+- `posts[]`: `{ id, source: "zernio"|"plan", platform: "instagram"|"tiktok"|"youtube", status: "planned"|"scheduled"|"posted"|"failed", at, late, title, kind, audience: "devs"|"owners"|"both"|null, concept, reel, sound, note, caption, url, error, numbers, canMove, canDelete, canEdit }`. The same `id` can appear once per platform. `at` is null for a plan without a day.
+- `numbers`: `{ views, likes, comments, shares, saves, reach, watch }` or null. A number the platform does not give is null.
+- `days[]`: `{ date, views, followers }`, new views per day in `BLOK_TIMEZONE`.
+- `problems[]`: a sentence for each platform that did not answer. Its last known figures stay.
+
+| Route | Does |
+| --- | --- |
+| `POST /api/social/refresh` | Reads the platforms now instead of the stored copy (10 minutes) |
+| `POST /api/social/plans`, `PATCH`/`DELETE /api/social/plans/:id` | Plans. They are reminders and never post |
+| `PATCH /api/social/posts/:id` `{ at }` | Moves a scheduled Instagram or TikTok post at Zernio |
+| `DELETE /api/social/posts/:id` | Cancels it at Zernio |
+| `PUT /api/social/sync` | For scripts, with `Authorization: Bearer SOCIAL_SYNC_TOKEN`: `{ plans: [], remove: [] }` |
+| `GET /api/social/tick` | Public, answers 204. Called once a day so a day nobody opens the page is still counted |
 
 ## Notifications
 

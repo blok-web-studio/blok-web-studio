@@ -9,6 +9,7 @@ import crypto from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import http from 'node:http'
 import { createApp } from '../server/app.js'
+import { fakeSocial } from './fake-social.mjs'
 import { memoryRedis } from './memory-redis.mjs'
 import { seed } from './test-data.mjs'
 
@@ -39,6 +40,7 @@ export async function localEnv() {
   ec.generateKeys()
   return {
     KV_REST_API_URL: await startRedis(), KV_REST_API_TOKEN: 'local', BRIEF_IP_SALT: 'local-only-not-a-secret', BLOK_TEST_DATA: '1',
+    ZERNIO_API_KEY: 'local', YOUTUBE_API_KEY: 'local', SOCIAL_SYNC_TOKEN: 'local-sync',
     ADMIN_USERNAME: LOCAL_LOGIN.username, ADMIN_PASSWORD: LOCAL_LOGIN.password,
     VAPID_PUBLIC_KEY: ec.getPublicKey('base64url'), VAPID_PRIVATE_KEY: ec.getPrivateKey('base64url'),
   }
@@ -59,7 +61,7 @@ function middleware() {
     }
     if (!path.startsWith('/api/')) return next()
     try {
-      const handle = await (app ??= localEnv().then((env) => createApp({ env })))
+      const handle = await (app ??= localEnv().then((env) => createApp({ env, fetchImpl: fakeSocial() })))
       const headers = new Headers(Object.entries(req.headers).filter(([k, v]) => typeof v === 'string' && !k.startsWith(':')))
       const hasBody = !['GET', 'HEAD'].includes(req.method)
       const out = await handle(new Request(`http://${req.headers.host}${req.url}`, { method: req.method, headers, body: hasBody ? await body(req) : undefined }), { ip: req.socket.remoteAddress })
