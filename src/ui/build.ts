@@ -1,4 +1,4 @@
-/* The builder's controls. The 3D page and these buttons always show the same list. */
+/* The builder's controls. The skeleton and these buttons always show the same list. */
 import { START_PARTS, tierFor, type PartId, type Tier } from '../../site/config'
 import type { Content } from '../../site/content/en'
 import { showPrice } from './offers'

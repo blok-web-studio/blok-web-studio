@@ -5,8 +5,10 @@ import { gzipSync } from 'node:zlib'
 import { defineConfig, type Plugin } from 'vite'
 import { briefDev } from './scripts/brief-dev.mjs'
 import { FILES } from './site/files'
-import { PAGE_FILES } from './site/pages'
-import { CONTENT, renderBody, renderHead } from './site/render'
+import { PAGE_FILES as REST } from './site/pages'
+import { CONTENT, MAIN_FILES, renderBody, renderHead } from './site/render'
+
+const PAGE_FILES: Record<string, string> = { ...MAIN_FILES, ...REST }
 
 /** robots.txt, sitemap.xml, llms.txt, the error pages and the service worker. `npm run preview` answers unknown addresses with the 404 page, as the host should. */
 function files(): Plugin {
@@ -29,7 +31,7 @@ function files(): Plugin {
   }
 }
 
-/** The pages of site/pages.ts have no file of their own. Vite treats them as if they had, so they share styles and code with the home page. */
+/** The pages beside the two home pages have no file of their own. Vite treats them as if they had, so they share styles and code with the home page. */
 const root = import.meta.dirname
 const made = Object.fromEntries(Object.keys(PAGE_FILES).map((name) => [resolve(root, name), name]))
 function morePages(): Plugin {
@@ -70,7 +72,7 @@ function firstLoad(): Plugin {
         if (!html.includes('id="loader"')) return html
         const list: Record<string, [number, number]> = {}, out = Object.values(ctx.bundle ?? {})
         const add = (url: string, size: number, sent: number) => { list['/' + url] = [size, Math.round(sent)] }
-        for (const f of out) if (f.type === 'chunk' && /^(stage|lenis)$/.test(f.name)) { const b = Buffer.from(f.code); add(f.fileName, b.length, gzipSync(b).length) }
+        for (const f of out) if (f.type === 'chunk' && /^(stage|lenis|terrain)$/.test(f.name)) { const b = Buffer.from(f.code); add(f.fileName, b.length, gzipSync(b).length) }
         return html.replace('</body>', `<script type="application/json" id="load">${JSON.stringify(ctx.bundle ? list : {})}</script></body>`)
       },
     },

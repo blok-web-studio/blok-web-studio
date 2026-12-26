@@ -1,4 +1,4 @@
-/* The light the blocks stand in, and the page behind them. */
+/* The light everything stands in. */
 import * as THREE from 'three'
 
 /** A photo studio: dim walls, one large soft box above, two strips at the sides and a low bounce. */
@@ -18,29 +18,4 @@ export function studio(renderer: THREE.WebGLRenderer) {
   const pm = new THREE.PMREMGenerator(renderer), t = pm.fromScene(s, 0.012).texture
   pm.dispose()
   return t
-}
-
-/** The page itself: flat colour that turns out to be made of blocks where the pointer passes. */
-export function makePage() {
-  const u = { tTouch: { value: null as THREE.Texture | null }, c: { value: new THREE.Color() }, view: { value: new THREE.Vector2(1, 1) }, dpr: { value: 1 }, y: { value: 0 }, cell: { value: 34 }, on: { value: 1 } }
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-    depthTest: false, depthWrite: false, uniforms: u, toneMapped: false,
-    vertexShader: 'void main(){ gl_Position=vec4(position.xy,1.,1.); }',
-    fragmentShader: /* glsl */ `uniform sampler2D tTouch; uniform vec3 c; uniform vec2 view; uniform float dpr,y,cell,on;
-      float lift(vec2 id){ vec2 p=(id+.5)*cell; p.y+=y; vec3 t=texture2D(tTouch,p/view).xyz; float r=fract(sin(dot(id,vec2(12.9898,78.233)))*43758.5453); return t.z*on*(.35+.65*r); }
-      void main(){
-        vec2 p=gl_FragCoord.xy/dpr; p.y-=y; vec2 id=floor(p/cell), f=fract(p/cell)-.5;
-        float h=lift(id); vec3 k=c;
-        // the shade a raised neighbour throws, light from the upper left
-        vec2 q=p/cell; vec2 from=floor(q+vec2(-.32,.32)); float up=max(0.,lift(from)-h);
-        k*=1.-up*.2;
-        vec2 e=abs(f); float edge=max(e.x,e.y), line=smoothstep(.5-1.6/cell,.5-.5/cell,edge);
-        float lit=dot(normalize(f+1e-4),vec2(-.7,.7));
-        k*=1.+h*.035; k*=1.+line*h*lit*.16; k*=1.-smoothstep(.485,.5,edge)*h*.1;
-        gl_FragColor=vec4(k,1.);
-        #include <colorspace_fragment>
-      }`,
-  }))
-  mesh.frustumCulled = false; mesh.renderOrder = -10
-  return { mesh, u }
 }

@@ -10,8 +10,8 @@ interface Words { title: string; text: string; alt: string; actions: [string, st
 const mail = 'mailto:' + LINKS.email
 const PAGES: Record<Kind, { en: Words; tr: Words }> = {
   lost: {
-    en: { title: 'There is no page here', text: 'The address may be mistyped, or the page has moved.', alt: 'The number 404 built from blocks, with part of the red zero fallen to the floor', actions: [['Go to the home page', '/'], ['Send a brief', '/#brief']] },
-    tr: { title: 'Burada bir sayfa yok', text: 'Adres yanlış yazılmış ya da sayfa taşınmış olabilir.', alt: 'Bloklardan kurulmuş 404 sayısı, kırmızı sıfırın bir parçası yere düşmüş', actions: [['Ana sayfaya gidin', '/tr/'], ['Bize yazın', '/tr/#brief']] },
+    en: { title: 'There is no page here', text: 'The address may be mistyped, or the page has moved.', alt: 'The number 404 built from blocks, with part of the red zero fallen to the floor', actions: [['Go to the home page', '/'], ['Send a brief', '/brief/']] },
+    tr: { title: 'Burada bir sayfa yok', text: 'Adres yanlış yazılmış ya da sayfa taşınmış olabilir.', alt: 'Bloklardan kurulmuş 404 sayısı, kırmızı sıfırın bir parçası yere düşmüş', actions: [['Ana sayfaya gidin', '/tr/'], ['Bize yazın', '/tr/bize-yazin/']] },
   },
   down: {
     en: { title: 'The page failed to load', text: 'The problem is on our side. Try again in a minute, and email us if it keeps happening.', alt: 'The number 500 built from blocks, with the last zero collapsed into a heap', actions: [['Load the page again', ''], ['Email BLOK.', mail]] },

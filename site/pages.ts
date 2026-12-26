@@ -1,11 +1,11 @@
 /*
- * The pages people can land on from a search: services, prices, a cost guide and the work.
- * Ordinary HTML with the blocks behind it. Prices come from config.ts, so they cannot disagree with the home page.
+ * The pages people can land on from a search: guides and the case studies.
+ * Ordinary HTML with a scene of its own at the top. Prices come from config.ts, so they cannot disagree with the home page.
  * Only facts that can be checked go in here. A demo is always called a demo.
  */
 import { LINKS, PRICES, SITE, UPDATED, WORK_URLS, money, type WorkId } from './config'
-import { en } from './content/en'
-import { blocks, esc, footer, header } from './frame'
+import { en, type Content } from './content/en'
+import { act, ask, esc, file, footer, header, headEnd, sheet, social } from './frame'
 
 const T = PRICES.tiers
 const out = (href: string, label: string) => `<a href="${href}" target="_blank" rel="noopener">${label}</a>`
@@ -22,10 +22,11 @@ interface Page {
   lead: string
   /** The first button. The second is always the brief, unless this is the brief. */
   action?: [string, string]
-  /** The picture for browsers without the 3D, which is also the one search engines are told about. */
-  scene: { still: string; dark?: boolean }
-  /** What the blocks stand as beside the heading. */
-  form?: string
+  /** The scene beside the heading: which act, its attributes, and its picture for browsers without 3D. */
+  scene: { act: string; attrs: string; still: string }
+  /** The colour of a case study, taken from the project. */
+  paper?: string
+  dark?: boolean
   /** HTML, starting with a paragraph or an h2. */
   body: string
   /** What the page is about, for the structured data. */
@@ -52,7 +53,7 @@ export const PAGES: Page[] = [
     h1: 'Interactive 3D websites',
     lead: 'We design and build sites where people can turn a product, open it, or walk through a room. You see a working demo before you pay anything.',
     action: ['See the work', '/work/'],
-    scene: { still: 's-interactive' }, form: 'service:2',
+    scene: { act: 'skeleton', attrs: 'data-steps="turning"', still: 's-interactive' },
     about: service('Interactive 3D website design', 'Design and development of websites with interactive 3D scenes, including the 3D models.', T.interactive),
     body: `
 <h2>When 3D is worth paying for</h2>
@@ -63,7 +64,7 @@ export const PAGES: Page[] = [
 <li><strong>A product people can turn.</strong> In ${out(WORK_URLS.dewen, 'DEWEN')}, our demo skincare store, you drag a bottle to turn it and click to open it.</li>
 <li><strong>A scene that moves as you scroll.</strong> In ${out(WORK_URLS.wrenfield, 'Wrenfield')}, our demo furniture company, scrolling takes you through a furnished home.</li>
 <li><strong>A configurator.</strong> Wrenfield also lets you choose a room size, place furniture, change the materials and watch the sample price update.</li>
-<li><strong>A whole page in 3D.</strong> <a href="/">Our own home page</a> is one scene from top to bottom.</li>
+<li><strong>A whole page in 3D.</strong> <a href="/process/">Our process page</a> is one red wire that bends into every step.</li>
 </ul>
 <figure>${shot('wrenfield', 0, 'The opening of the Wrenfield demo: a furnished living room in 3D beside the words Rooms we would like to live in')}<figcaption>Wrenfield is a demo concept. The company is made up, the site works.</figcaption></figure>
 <h2>Keeping it fast</h2>
@@ -87,7 +88,7 @@ ${faq([
     h1: 'What a 3D website costs',
     lead: `Published prices run from ${money(T.interactive)}, which is where ours start, to $50,000 and more. The number of 3D models and what visitors can do with them explain most of the gap.`,
     action: ['See our prices', '/pricing/'],
-    scene: { still: 's-custom' }, form: 'stairs',
+    scene: { act: 'towers', attrs: 'data-values="1800,5000,15000,20000,100000"', still: 'costs' },
     parent: '/interactive-3d-websites/',
     about: { '@type': 'Thing', name: '3D website cost' },
     body: `
@@ -128,53 +129,6 @@ ${table('Published 3D website prices', ['Who', 'What', 'Published price'], [
 </ul>`,
   },
   {
-    path: '/pricing/',
-    name: 'Prices',
-    title: 'Website prices: one-page, business, 3D and shops | BLOK.',
-    description: `What a custom website from BLOK. costs, what is included, what changes the price, and what hosting costs afterwards. You see a free working demo before you decide.`,
-    h1: 'Website prices',
-    lead: 'These are starting prices, in US dollars. You get a working demo first, free, and decide after you have clicked through it.',
-    scene: { still: 'care' }, form: 'stacks',
-    about: { '@id': SITE + '/#organization' },
-    body: `
-<h2>What each site starts at</h2>
-${table('Starting prices', ['Site', 'What you get', 'From'], en.services.map((s) => [s.name, esc(s.text), money(T[s.tier as keyof typeof T])]))}
-<p>We also redesign sites. Send the address of yours in the brief and we will quote it. Interactive 3D has <a href="/interactive-3d-websites/">its own page</a>.</p>
-<h2>What changes the price</h2>
-<ul>
-<li>More pages, or more kinds of page</li>
-<li>Payments, bookings, accounts, or a link to a system you already use</li>
-<li>3D models, and what visitors can do with them</li>
-<li>A second language</li>
-</ul>
-<h2>Which one do you need?</h2>
-<p>If people only need to find you, trust you and get in touch, take the one-page site. If you sell several services that people search for separately, take the business site, because each service needs its own page to be found. Take a shop when you want payment online, and 3D when a photo does not show what you sell.</p>
-<h2>After the first year</h2>
-<p>${esc(en.care.text)}</p>
-${table('Hosting and care', ['Plan', 'What it covers', 'A month'], en.care.plans.map((p) => [p.name, esc(p.text), money(PRICES.care[p.id as keyof typeof PRICES.care])]))}
-<p>${esc(en.care.hourly)}</p>
-<h2>Common questions</h2>
-${faq([
-  ['Is the demo really free?', 'Yes. It takes 1 to 2 weeks, it works in your browser, and you owe nothing if you say no.'],
-  ['I am in the US, the UK, Canada or Australia. Does that change anything?', 'The price is the same in every country. We are in Istanbul and work in writing, in English, so you are not tied to our hours. If you would rather meet in person, a local studio is the better choice.'],
-  ['Do you do cheaper sites?', `No. Below ${money(T.page)}, a site builder such as Squarespace or Wix will serve you better than we can.`],
-])}`,
-  },
-  {
-    path: '/work/',
-    name: 'Work',
-    title: 'Work: websites and 3D demos you can open | BLOK.',
-    description: 'Client work and two demo stores built by BLOK. Every site is online, so open them and try everything.',
-    h1: 'Work you can open',
-    lead: 'Glyphix is a client. DEWEN and Wrenfield are companies we made up to show what we can do. All three sites are online.',
-    scene: { still: 's-business' },
-    about: { '@id': SITE + '/#organization' },
-    body: `<div class="index">${(['glyphix', 'wrenfield', 'dewen'] as WorkId[]).map((id) => {
-      const w = en.work.find((x) => x.id === id)!
-      return `<article class="next"><a class="work-open" href="/work/${id}/" tabindex="-1" aria-hidden="true">${shot(id, id === 'dewen' ? 2 : 0, `The ${w.name} site`)}</a><div class="next-words"><h2 data-rise>${w.name}</h2><p>${esc(w.text)}</p><p class="kind">${esc(w.kind)}</p><a class="pill solid big" href="/work/${id}/">${esc(en.caseStudy(w.name))}</a></div></article>`
-    }).join('')}</div>`,
-  },
-  {
     path: '/work/glyphix/',
     name: 'Glyphix',
     title: 'Glyphix: a website for an Android app | BLOK.',
@@ -182,7 +136,7 @@ ${faq([
     h1: 'Glyphix',
     lead: 'A client project. Glyphix is a free, open source app that makes the lights on the back of Nothing phones follow your music. We designed and built its website.',
     action: ['Open glyphix.site', WORK_URLS.glyphix],
-    scene: { still: 'w-glyphix', dark: true },
+    scene: { act: 'picture', attrs: 'data-look="dots" data-src="/shots/glyphix-0.webp"', still: 'w-glyphix' }, paper: '#0b0c0b', dark: true,
     parent: '/work/',
     about: made('Glyphix', WORK_URLS.glyphix, 'Android app that drives the Glyph lights on Nothing phones from music'),
     body: `
@@ -208,7 +162,7 @@ ${faq([
     h1: 'Wrenfield',
     lead: 'A demo concept. Wrenfield is a furniture company we made up, to show how a real one could let people see pieces in a room before they buy.',
     action: ['Open Wrenfield', WORK_URLS.wrenfield],
-    scene: { still: 'w-wrenfield' },
+    scene: { act: 'picture', attrs: 'data-look="slats" data-src="/shots/wrenfield-0.webp"', still: 'w-wrenfield' }, paper: '#e4d6bd',
     parent: '/work/',
     about: made('Wrenfield', WORK_URLS.wrenfield, 'Demo website for a fictional furniture company, with a 3D room planner'),
     body: `
@@ -238,7 +192,7 @@ ${faq([
     h1: 'DEWEN',
     lead: 'A demo concept. DEWEN is a skincare brand we made up, to show a store that is remembered and still easy to shop.',
     action: ['Open DEWEN', WORK_URLS.dewen],
-    scene: { still: 'w-dewen', dark: true },
+    scene: { act: 'picture', attrs: 'data-look="glass" data-src="/shots/dewen-2.webp"', still: 'w-dewen' }, paper: '#0a1c15', dark: true,
     parent: '/work/',
     about: made('DEWEN', WORK_URLS.dewen, 'Demo website for a fictional skincare store, with 3D products'),
     body: `
@@ -261,11 +215,14 @@ ${faq([
   },
 ]
 
-const byPath = (path: string) => PAGES.find((p) => p.path === path)
+export const CASE_IDS: WorkId[] = ['glyphix', 'dewen', 'wrenfield']
+/** The guides, for the footer. */
+export const GUIDES = PAGES.filter((p) => !p.path.startsWith('/work/'))
+const TRAIL: Record<string, { name: string; path: string }> = { '/work/': { name: en.nav.work, path: '/work/' }, '/interactive-3d-websites/': PAGES[0] }
 
 function head(p: Page) {
   const url = SITE + p.path, image = `${SITE}/stills/${p.scene.still}.webp`
-  const trail = [{ name: 'BLOK.', path: '/' }, ...(p.parent ? [byPath(p.parent)!] : []), p]
+  const trail = [{ name: 'BLOK.', path: '/' }, ...(p.parent ? [TRAIL[p.parent]] : []), p]
   const guide = p.path === '/3d-website-cost/'
   const org = { '@id': SITE + '/#organization' }
   const ld = {
@@ -283,91 +240,58 @@ function head(p: Page) {
   <meta name="description" content="${esc(p.description)}">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
   <link rel="canonical" href="${url}">
-  <meta property="og:title" content="${esc(p.title)}">
-  <meta property="og:description" content="${esc(p.description)}">
-  <meta property="og:type" content="${guide ? 'article' : 'website'}">
-  <meta property="og:site_name" content="BLOK.">
-  <meta property="og:url" content="${url}">
-  <meta property="og:image" content="${SITE}/og-image.png">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="${esc(en.ogAlt)}">
-  <meta name="twitter:card" content="summary_large_image">
+  ${social(p.title, p.description, url, 'en', guide ? 'article' : 'website')}
   <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`
 }
 
-/** The pictures of a page go onto blocks, and each h2 starts a part of its own with its pictures below the words. */
-function compose(p: Page) {
-  const pictures: string[] = []
-  const drawn = (html: string) => html.replace(/<img src="(\/shots\/[^"]+)" alt="([^"]*)"[^>]*>/g, (_, src: string, alt: string) => {
-    if (!pictures.includes(src)) pictures.push(src)
-    return blocks(en, 'screen:' + pictures.indexOf(src), src, 'work-pic', alt.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>'))
-  })
-  if (p.path === '/work/') return { pictures, html: drawn(p.body) }
-  const html = p.body.trim().split(/(?=<h2>)/).map((part) => {
+/** Each h2 starts a part of its own, with its pictures below the words. */
+function compose(html: string) {
+  const drawn = (f: string) => f.replace(/<img src="(\/shots\/[^"]+)" alt="([^"]*)"[^>]*>/g, (_, src: string, alt: string) => sheet(en, src, alt.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')))
+  return html.trim().split(/(?=<h2>)/).map((part) => {
     const figures: string[] = [], words = part.replace(/<figure>[\s\S]*?<\/figure>\n?/g, (f) => { figures.push(drawn(f)); return '' })
     const [, title, rest] = words.match(/^<h2>([\s\S]*?)<\/h2>([\s\S]*)$/)!
-    return `<section class="part${rest.includes('<table') ? ' part-table' : ''}"><h2 data-rise>${title}</h2><div class="part-copy">${rest.trim()}</div>${figures.join('')}</section>`
+    return `<section class="part"><h2 data-rise>${title}</h2><div class="part-copy">${rest.trim()}</div>${figures.join('')}</section>`
   }).join('\n')
-  return { pictures, html }
 }
-/** The three projects follow each other in a ring. */
-const RING: WorkId[] = ['glyphix', 'dewen', 'wrenfield']
-/** The scene each project page opens with: its wall and the colour of the page behind it. */
-const CASES: Record<string, { wall: number; paper: string }> = { glyphix: { wall: 1, paper: '#0b0c0b' }, dewen: { wall: 2, paper: '#0a1c15' }, wrenfield: { wall: 3, paper: '#e4d6bd' } }
+
+/** The rest of the English price page, below the starting prices. */
+export const pricingMore = (c: Content) => (c.lang !== 'en' ? '' : compose(`<h2>Not on the list</h2>
+<p>We also redesign sites. Send the address of yours in the brief and we will quote it. Interactive 3D has <a href="/interactive-3d-websites/">its own page</a>.</p>
+<h2>What changes the price</h2>
+<ul>
+<li>More pages, or more kinds of page</li>
+<li>Payments, bookings, accounts, or a link to a system you already use</li>
+<li>3D models, and what visitors can do with them</li>
+<li>A second language</li>
+</ul>
+<h2>Which one do you need?</h2>
+<p>If people only need to find you, trust you and get in touch, take the one-page site. If you sell several services that people search for separately, take the business site, because each service needs its own page to be found. Take a shop when you want payment online, and 3D when a photo does not show what you sell.</p>
+<h2>Before you ask</h2>
+${faq([
+  ['Is the demo really free?', 'Yes. It takes 1 to 2 weeks, it works in your browser, and you owe nothing if you say no.'],
+  ['I am in the US, the UK, Canada or Australia. Does that change anything?', 'The price is the same in every country. We are in Istanbul and work in writing, in English, so you are not tied to our hours. If you would rather meet in person, a local studio is the better choice.'],
+  ['Do you do cheaper sites?', `No. Below ${money(T.page)}, a site builder such as Squarespace or Wix will serve you better than we can.`],
+])}`))
 
 function render(p: Page) {
-  const [label, href] = p.action ?? []
-  const away = href?.startsWith('http') ? ' target="_blank" rel="noopener"' : ''
-  const id = RING.find((k) => p.path === `/work/${k}/`), look = id && CASES[id], dark = !!p.scene.dark
-  const { pictures, html } = compose(p)
-  let next = ''
-  if (id) {
-    const n = RING[(RING.indexOf(id) + 1) % RING.length], w = en.work.find((x) => x.id === n)!, src = `/shots/${n}-0.webp`
-    pictures.push(src)
-    next = `<section class="next"><a class="work-open" href="/work/${n}/" tabindex="-1" aria-hidden="true">${blocks(en, `screen:${pictures.length - 1}`, src, 'work-pic', `The ${w.name} site`)}</a><div class="next-words"><h2 data-rise>${w.name}</h2><p>${esc(w.text)}</p><p class="kind">${esc(w.kind)}</p><a class="pill solid big" href="/work/${n}/">${esc(en.caseStudy(w.name))}</a></div></section>`
-  }
-  const attrs = look ? ` data-paper="${look.paper}"${dark ? ' data-dark' : ''}` : ''
-  const opening = p.form || look ? blocks(en, look ? `wall:${look.wall}` : p.form!, p.scene.still, 'opening-blocks', undefined, attrs) : ''
-  return `<!doctype html>
-<html lang="en" class="no-world no-js${dark ? ' dark' : ''}">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  ${head(p)}
-  <meta name="theme-color" content="${look?.paper ?? '#f2ede7'}">
-  <link rel="icon" href="/favicon.ico" sizes="any">
-  <link rel="icon" type="image/png" href="/favicon.png">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="manifest" href="/site.webmanifest">
-  <link rel="preload" href="/node_modules/@fontsource-variable/host-grotesk/files/host-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <script>(function (r) { r.classList.remove('no-world', 'no-js'); r.classList.add('waiting'); try { if (sessionStorage.getItem('blok-passage') === '1') r.classList.add('arriving') } catch (e) {} addEventListener('error', function (e) { if (e.target.type !== 'module') return; r.classList.remove('waiting', 'arriving'); r.classList.add('no-world', 'no-js'); document.querySelectorAll('.still[data-src]').forEach(function (i) { i.src = i.dataset.src }) }, true) })(document.documentElement)</script>
-  <script defer src="/visits.js"></script>
-  <script type="module" src="/src/page.ts"></script>
-</head>
-<body class="page" data-lang="en">
-<a class="skip" href="#main">Skip to content</a>
-${header(en, '/', '/tr/')}
+  const [label, href] = p.action ?? [], away = href?.startsWith('http') ? ' target="_blank" rel="noopener"' : ''
+  const id = CASE_IDS.find((k) => p.path === `/work/${k}/`), n = id && CASE_IDS[(CASE_IDS.indexOf(id) + 1) % CASE_IDS.length], w = en.work.find((x) => x.id === n)
+  const next = w ? `<section class="next"><a href="/work/${n}/">${sheet(en, `/shots/${n}-0.webp`, `The ${w.name} site`)}<span class="next-name">${w.name}</span><span class="tab">${esc(w.kind)}</span></a></section>` : ''
+  const body = `<a class="skip" href="#main">${en.skip}</a>
+${header(en, id ? 'work' : '', '/tr/')}
 <div class="world" id="blocks" aria-hidden="true"></div>
 <main id="main">
-<section class="opening${look ? ' case' : opening ? '' : ' plain'}${dark ? ' night' : ''}"${look ? ` style="--paper: ${look.paper}; --deep: ${look.paper}"` : ''}>
-  <div class="opening-words"><h1 data-rise>${p.h1}</h1><div class="opening-side"><p>${p.lead}</p>
-  <div class="row">${label ? `<a class="pill solid big" href="${href}"${away}>${label}</a>` : ''}<a class="pill big${label ? '' : ' solid'}" href="/#brief">Get a free demo</a></div></div></div>
-  ${opening}
+<section class="${id ? 'case' : 'guide'}">
+  <h1 data-near>${p.h1}</h1><div class="case-side"><p>${p.lead}</p>
+  <div class="row">${label ? `<a class="pill solid big" href="${href}"${away}>${label}</a>` : ''}<a class="pill big" href="/brief/">Get a free demo</a></div></div>
+  ${act(en, p.scene.act, p.scene.still, 'case-act', p.scene.attrs)}
 </section>
-${html}
+${compose(p.body)}
 ${next}
-<section class="closing-ask night">
-  ${blocks(en, 'word', 'brief', 'brief-word', 'BLOK.', ' data-dark')}
-  <div class="closing-words"><h2 data-rise>See your own site first</h2><div><p>Tell us what your business does. We reply within 1 to 4 hours, and a working demo follows in 1 to 2 weeks. If you say no to it, you pay nothing.</p>
-  <div class="row"><a class="pill solid big" href="/#brief">Send a brief</a><a class="pill big" href="mailto:${LINKS.email}">Email ${LINKS.email}</a></div></div></div>
-</section>
+${id ? '' : ask(en)}
 </main>
-${footer(en, PAGES.filter((x) => x !== p), '/')}
-<script type="application/json" id="pictures">${JSON.stringify(pictures)}</script>
-</body>
-</html>
-`
+${footer(en, GUIDES.filter((x) => x !== p), '/tr/')}`
+  return file({ lang: 'en', cls: id ? `p-case p-${id}` : 'p-guide', dark: p.dark, paper: p.paper, head: head(p), body, end: headEnd(false) })
 }
 
 /** File name in the build, and its content. Vite adds the styles and the script. */

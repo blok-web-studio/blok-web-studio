@@ -4,6 +4,7 @@ import { LINKS, PRICES, SITE, UPDATED, WORK_URLS, money, type Tier, type WorkId 
 import { en } from './content/en'
 import { errorPage } from './errors'
 import { PAGES } from './pages'
+import { KEYS, ROUTES, type Where } from './routes'
 
 const PRIVATE = ['/admin', '/api/', '/trial/']
 /* A named group replaces the general one for that crawler, so every group has to repeat the private paths. */
@@ -23,18 +24,15 @@ ${rules}
 Sitemap: ${SITE}/sitemap.xml
 `
 
-const alternates = `
-    <xhtml:link rel="alternate" hreflang="en" href="${SITE}/"/>
-    <xhtml:link rel="alternate" hreflang="tr" href="${SITE}/tr/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="${SITE}/"/>`
+const alternates = (k: Where) => ([['en', ROUTES.en[k]], ['tr', ROUTES.tr[k]], ['x-default', ROUTES.en[k]]]).map(([l, path]) => `
+    <xhtml:link rel="alternate" hreflang="${l}" href="${SITE}${path}"/>`).join('')
 const entry = (path: string, more = '') => `  <url>
     <loc>${SITE}${path}</loc>
     <lastmod>${UPDATED}</lastmod>${more}
   </url>`
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-${entry('/', alternates)}
-${entry('/tr/', alternates)}
+${(['home', ...KEYS] as const).flatMap((k) => [entry(ROUTES.en[k], alternates(k)), entry(ROUTES.tr[k], alternates(k))]).join('\n')}
 ${PAGES.map((p) => entry(p.path)).join('\n')}
 ${entry('/privacy.html')}
 </urlset>
@@ -70,6 +68,7 @@ ${en.work.map((w) => `- [${w.name}](${WORK_URLS[w.id as WorkId]}) (${w.kind.toLo
 
 - [English](${SITE}/)
 - [Turkish](${SITE}/tr/)
+${KEYS.map((k) => `- [${en.nav[k]}](${SITE}${ROUTES.en[k]}): ${en.pages[k].description}`).join('\n')}
 ${PAGES.map((p) => `- [${p.name}](${SITE}${p.path}): ${p.description}`).join('\n')}
 - [Privacy](${SITE}/privacy.html)
 

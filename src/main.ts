@@ -1,100 +1,109 @@
+/* Every page of the site runs this. Each part looks for its own piece of the page and leaves the others alone. */
 import '@fontsource-variable/host-grotesk'
 import './styles.css'
 import type Lenis from 'lenis'
-import { CONTENT } from '../site/render'
+import type { Tier } from '../site/config'
+import { en } from '../site/content/en'
+import { tr } from '../site/content/tr'
 import { setupBrief } from './ui/brief'
 import { setupBuilder } from './ui/build'
 import { canDraw, flat, follow, reduced, showStills } from './ui/draw'
 import { setupFaq } from './ui/faq'
-import { setupMenu, setupPassage, setupRise } from './ui/frame'
+import { setupBar, setupMenu, setupPassage } from './ui/frame'
 import { setupLoader } from './ui/loader'
 import { setupOffers } from './ui/offers'
+import { setupType } from './ui/type'
 import type { Stage } from './stage'
 
-const root = document.documentElement
-const content = CONTENT[document.body.dataset.lang ?? 'en']
+const root = document.documentElement, content = document.body.dataset.lang === 'tr' ? tr : en
+const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)
 let stage: Stage | null = null, lenis: Lenis | null = null
-const loader = root.classList.contains('covered') ? setupLoader() : null
+const loader = $('#loader') && root.classList.contains('covered') ? setupLoader() : null
+if (!loader) $('#loader')?.remove()
 
-setupPassage()
+setupPassage(); setupBar()
 const menu = setupMenu((open) => { if (open) lenis?.stop(); else lenis?.start() })
 const goTo = (y: number, quick = false) => { if (lenis) lenis.scrollTo(y, { duration: quick ? 0.8 : 1.5 }); else scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' }) }
 const topOf = (el: Element) => Math.ceil(el.getBoundingClientRect().top + scrollY)
 
-const build = setupBuilder(content, (parts) => stage?.parts(parts))
-let sent = false
-const brief = setupBrief(content, () => {}, (done, scroll) => { sent = done; stage?.finish(done); if (scroll) goTo(topOf(document.getElementById('brief')!), true) })
-setupOffers(content, () => { build.price(); stage?.measure() })
-setupFaq(() => stage?.measure())
-document.querySelector('#use-layout')!.addEventListener('click', () => brief.prefill(build.tier(), build.names()))
+/* ---------- the layout, taken from its own page to the brief ---------- */
+const LAYOUT = 'blok-layout', skeleton = $('[data-own]')
+const build = $('#build') ? setupBuilder(content, (parts) => stage?.tell(skeleton, 'parts', parts)) : null
+$('#use-layout')?.addEventListener('click', () => { try { sessionStorage.setItem(LAYOUT, JSON.stringify([build!.tier(), build!.names()])) } catch { /* no storage: the brief starts empty */ } })
+const wordBox = $('.brief-word')
+const brief = $('#brief-form') ? setupBrief(content, () => {}, (done, scroll) => { stage?.tell(wordBox, 'finish', done); sent = done; if (scroll) goTo(0, true) }) : null
+let sent = !!brief && !$('.done')!.hidden
+if (brief) try { const kept = sessionStorage.getItem(LAYOUT); if (kept) { sessionStorage.removeItem(LAYOUT); const [tier, names] = JSON.parse(kept) as [Tier, string[]]; brief.prefill(tier, names) } } catch { /* same */ }
+if ($('.offer-bar')) setupOffers(content, () => { build?.price(); stage?.measure() })
+if ($('#faq')) setupFaq(() => stage?.measure())
 
 /* ---------- links inside the page ---------- */
 document.addEventListener('click', (e) => {
-  const a = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]'), el = a && document.getElementById(a.hash.slice(1))
+  const a = (e.target as Element).closest<HTMLAnchorElement>('a[href*="#"]'), el = a && a.pathname === location.pathname && document.getElementById(a.hash.slice(1))
   if (!a || !el) return
   e.preventDefault(); menu.close(); lenis?.start()
-  history.replaceState(null, '', a.hash)
-  goTo(el.id === 'hero' ? 0 : topOf(el) + (el.matches('[data-pin], .night') ? 2 : 0))
+  history.replaceState(null, '', a.hash); goTo(topOf(el))
   const h = el.querySelector<HTMLElement>('h1, h2, h3') ?? el
   h.tabIndex = -1; h.focus({ preventScroll: true }); h.style.outline = 'none'
 })
 
 /* ---------- sections with steps ---------- */
-const pins = [...document.querySelectorAll<HTMLElement>('[data-pin]')]
-const stepsOf = (pin: HTMLElement) => [...pin.querySelectorAll<HTMLElement>('[data-step]')]
-function showStep(pin: HTMLElement, at: number) { stepsOf(pin).forEach((s, k) => { s.classList.toggle('on', k === at); s.querySelector('button')?.setAttribute('aria-current', k === at ? 'step' : 'false') }) }
-function pinSteps() {
-  for (const pin of pins) {
-    const list = stepsOf(pin)
-    list.forEach((s, k) => { const h = s.querySelector('h3')!, b = document.createElement('button'); b.type = 'button'; b.append(...h.childNodes); b.addEventListener('click', () => { const len = pin.offsetHeight - innerHeight; goTo(topOf(pin) + (len * (k + 0.5)) / list.length, true) }); h.append(b) })
-    showStep(pin, 0)
+const pins = [...document.querySelectorAll<HTMLElement>('[data-pin]')].map((el) => ({ el, steps: [...el.querySelectorAll<HTMLElement>('[data-step]')], at: -1 }))
+type Pin = (typeof pins)[number]
+const stepTop = (p: Pin, k: number) => topOf(p.el) + ((p.el.offsetHeight - innerHeight) * (k + 0.5)) / p.steps.length
+function readPins() {
+  for (const p of pins) {
+    const r = p.el.getBoundingClientRect(), at = Math.min(p.steps.length - 1, Math.max(0, Math.floor((-r.top / Math.max(1, r.height - innerHeight)) * p.steps.length)))
+    if (at === p.at) continue
+    p.at = at; p.el.style.setProperty('--at', String(at))
+    p.steps.forEach((s, k) => { s.classList.toggle('on', k === at); s.classList.toggle('past', k < at); s.querySelector('button')?.setAttribute('aria-current', k === at ? 'step' : 'false') })
   }
 }
+function startPins() {
+  for (const p of pins) p.steps.forEach((s, k) => { const h = s.querySelector('h2, h3')!, b = document.createElement('button'); b.type = 'button'; b.append(...h.childNodes); b.addEventListener('click', () => goTo(stepTop(p, k), true)); h.append(b) })
+  addEventListener('scroll', readPins, { passive: true }); addEventListener('resize', readPins); readPins()
+}
+/** A link to one step lands on it. */
+function land() {
+  const el = location.hash && document.getElementById(location.hash.slice(1)), p = el && pins.find((q) => q.steps.includes(el))
+  if (el) scrollTo(0, p ? stepTop(p, p.steps.indexOf(el)) : topOf(el))
+}
 
-/* ---------- a project's blocks turn round under the pointer ---------- */
-for (const [i, id] of ['glyphix', 'dewen', 'wrenfield'].entries()) {
-  const pic = document.querySelector<HTMLElement>(`[data-project="${id}"] .work-open`)
-  pic?.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') stage?.flip(i, true) }); pic?.addEventListener('pointerleave', () => stage?.flip(i, false))
+/* ---------- the work strip and its list ---------- */
+const strip = $('[data-act="gallery"]')
+if (strip) {
+  const names = [...document.querySelectorAll<HTMLElement>('[data-front]')], front = (id: string) => names.forEach((n) => n.classList.toggle('on', n.dataset.front === id))
+  front('glyphix'); strip.addEventListener('front', (e) => front((e as CustomEvent<string>).detail))
 }
 
 /* ---------- start ---------- */
 /** For public/visits.js, which counts how loading went. */
 const report = (outcome: 'shown' | 'no_webgl' | 'load_error' | 'reduced_motion') => performance.mark('scene:' + outcome)
-function withoutStage(able: boolean) {
-  loader?.end(); root.classList.remove('loading')
+function without(able: boolean) {
+  root.classList.remove('has-world'); stage = null; loader?.end(); root.classList.remove('loading')
   // reduced motion is a choice, so only a browser that cannot draw gets an explanation
-  if (!able && !reduced && !flat) document.querySelector<HTMLElement>('.no-webgl')!.hidden = false
-  showStills()
+  const note = $('.no-webgl'); if (note && !able && !reduced && !flat) note.hidden = false
+  showStills(); setupType()
 }
 async function start() {
-  const load = loader ?? setupLoader()
+  root.classList.add('has-world'); startPins()
   await document.fonts.ready
+  if (!loader) { setupType(); land() }
   // let the page paint before the 3D code arrives
   await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 60)))
-  root.classList.add('has-world')
-  pinSteps()
-  const pictures = JSON.parse(document.getElementById('pictures')!.textContent!) as string[]
-  const [made, LenisClass] = await Promise.race([load.stalled(45000), (async () => {
-    await load.fetchFirst()
-    const [{ createStage }, l] = await Promise.all([import('./stage'), import('lenis')])
-    load.touch()
-    return [await createStage(document.getElementById('world')!, pictures), l.default] as const
-  })()])
-  await load.finish()
+  const load = async () => { const [{ createStage }, l] = await Promise.all([import('./stage'), import('lenis')]); loader?.touch(); return [await createStage($('.world')!), l.default] as const }
+  const [made, LenisClass] = await (loader ? Promise.race([loader.stalled(45000), loader.fetchFirst().then(load)]) : load())
+  await loader?.finish()
   stage = made
-  stage.parts(build.parts()); if (sent) stage.finish(true)
-  stage.onStep((el, s) => { const pin = el.closest<HTMLElement>('[data-pin]'); if (pin) showStep(pin, s) })
-  stage.onDark((d) => root.classList.toggle('dark', d))
+  if (build) stage.tell(skeleton, 'parts', build.parts())
+  if (sent) stage.tell(wordBox, 'finish', true)
   if (matchMedia('(hover: hover)').matches) lenis = new LenisClass({ lerp: 0.095, autoRaf: true })
-  if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView()
-  stage.measure()
-  load.end(); setupRise(); report('shown')
-  brief.stepped()
-  stage.start(scrollY < innerHeight * 0.5)
+  if (loader) { land(); setupType() }
+  loader?.end(); report('shown'); brief?.stepped()
   follow(() => stage)
 }
-if (canDraw()) start().catch((e) => { console.error(e); root.classList.remove('has-world', 'dark'); stage = null; report('load_error'); withoutStage(true); brief.stepped() })
-else { if (!flat) report(reduced ? 'reduced_motion' : 'no_webgl'); withoutStage(false) }
+if (canDraw()) start().catch((e) => { console.error(e); report('load_error'); without(true); brief?.stepped() })
+else { if (!flat) report(reduced ? 'reduced_motion' : 'no_webgl'); without(false) }
 ;(window as unknown as { __stage: () => Stage | null }).__stage = () => stage
 // shows the offline page when there is no connection
 if (import.meta.env.PROD && 'serviceWorker' in navigator) addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}) })
