@@ -5,19 +5,19 @@
 import { setupJourney } from './journey'
 
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches
-type Kind = 'up' | 'side' | 'zoom' | 'leave' | 'grow'
+type Kind = 'up' | 'side' | 'zoom' | 'leave'
 /** What moves how. The first match counts. */
 const WHAT: [Kind, string][] = [
-  ['grow', '[data-grow]'], ['leave', '.open h1, .guide h1, .build h1, .hero h1, .case h1'],
+  ['leave', '.open h1, .guide h1, .build h1, .hero h1, .case h1'],
   ['side', '.shifts li, .part h2, .care-words h2, .faq > h2, .peek-title'], ['zoom', '.part figure .sheet, .next .sheet, .peek-one'],
   ['up', '[data-in], .part-copy > :not(ul), .part-copy li, .cost-one, .foot-big li, .foot-cols > ul, .next-name, .parts'],
 ]
-interface Piece { el: HTMLElement; kind: Kind; top: number; h: number; late: number; p: number; set: string; /** How many pictures it has, and the buttons for them. */ n: number; shots?: HTMLElement[] }
+interface Piece { el: HTMLElement; kind: Kind; top: number; h: number; late: number; p: number; set: string; }
 
 export function setupMotion() {
   if (still) return
   const all: Piece[] = [], seen = new Set<Element>()
-  for (const [kind, what] of WHAT) for (const el of document.querySelectorAll<HTMLElement>(what)) { if (seen.has(el)) continue; seen.add(el); const i = [...el.parentElement!.children].indexOf(el); all.push({ el, kind, top: 0, h: 0, late: kind === 'up' || kind === 'zoom' ? (i % 4) * 0.13 : 0, p: kind === 'up' || kind === 'side' || kind === 'zoom' ? 0 : -1, set: '', n: Number(el.dataset.grow) || 1, shots: kind === 'grow' ? [...el.querySelectorAll<HTMLElement>('[data-shot]')] : undefined }) }
+  for (const [kind, what] of WHAT) for (const el of document.querySelectorAll<HTMLElement>(what)) { if (seen.has(el)) continue; seen.add(el); const i = [...el.parentElement!.children].indexOf(el); all.push({ el, kind, top: 0, h: 0, late: kind === 'up' || kind === 'zoom' ? (i % 4) * 0.13 : 0, p: kind === 'up' || kind === 'side' || kind === 'zoom' ? 0 : -1, set: '' }) }
   const lines = [...document.querySelectorAll<HTMLElement>('.run')].map((el) => ({ el, row: el.firstElementChild!.nextElementSibling as HTMLElement, x: 0, wide: 1, top: 0 })), mark = document.querySelector<HTMLElement>('.far')
   let vh = innerHeight, vw = innerWidth, end = 1, raf = 0, was = performance.now(), lastY = scrollY, push = 0
   /** Where it stands on the page, whatever it has been moved by. */
@@ -28,15 +28,12 @@ export function setupMotion() {
     let more = Math.abs(push) > 4
     for (const m of all) {
       let goal: number
-      // it comes in over most of a screen, then its pictures follow one another while it stands still
-      if (m.kind === 'grow') goal = Math.min(1, Math.max(0, (y - m.top + vh * 0.82) / (vh * 0.8))) + Math.min(m.n - 1, Math.max(0, ((y - m.top) / Math.max(1, m.h - vh)) * m.n - 0.5))
-      else if (m.kind === 'leave') goal = Math.min(1, Math.max(0, y / (vh * 0.9)))
+      if (m.kind === 'leave') goal = Math.min(1, Math.max(0, y / (vh * 0.9)))
       // the last things on a page have less way left to come up
       else { const way = Math.max(1, Math.min(vh * 0.5, (end + vh - m.top) * 0.9)); goal = Math.min(1, Math.max(0, (y + vh - m.top - way * m.late) / (way * (1 - m.late * 0.6)))) }
       if (m.p < 0) m.p = goal
       const d = goal - m.p; if (Math.abs(d) < 0.0006) m.p = goal; else { m.p += d * (1 - Math.exp(-dt * 6.2)); more = true }
       const p = m.p, e = 1 - (1 - p) ** 2; let t: string
-      if (m.kind === 'grow') { t = p.toFixed(4); if (t !== m.set) { const g = Math.min(1, p), s = Math.max(0, p - 1), k = Math.floor(s), f = Math.min(1, Math.max(0, (s - k - 0.22) / 0.56)), at = k + f * f * (3 - 2 * f), on = Math.round(at); m.el.style.setProperty('--g', (1 - (1 - g) ** 2.2).toFixed(4)); m.el.style.setProperty('--at', at.toFixed(4)); m.shots?.forEach((b, i) => b.setAttribute('aria-pressed', String(i === on))) } m.set = t; continue }
       if (m.kind === 'up') t = p >= 1 ? '' : `translate3d(0,${((1 - e) * vh * 0.17).toFixed(1)}px,0) rotate(${((1 - e) * 2.4).toFixed(2)}deg)`
       else if (m.kind === 'side') t = p >= 1 ? '' : `translate3d(${((e - 1) * vw * 0.16).toFixed(1)}px,${((1 - e) * vh * 0.08).toFixed(1)}px,0)`
       else if (m.kind === 'zoom') t = p >= 1 ? '' : `translate3d(0,${((1 - e) * vh * 0.12).toFixed(1)}px,0) scale(${(0.78 + 0.22 * e).toFixed(4)})`
@@ -50,7 +47,6 @@ export function setupMotion() {
   }
   const go = () => { if (!raf) { was = performance.now(); raf = requestAnimationFrame(draw) } }
   let t = 0; new ResizeObserver(() => { clearTimeout(t); t = window.setTimeout(measure, 120) }).observe(document.body)
-  for (const m of all) m.shots?.forEach((b, i) => b.addEventListener('click', () => scrollTo({ top: m.top + ((i + 0.5) / m.n) * (m.h - vh), behavior: 'smooth' })))
   document.documentElement.classList.add('moving'); setupJourney(); addEventListener('scroll', go, { passive: true }); addEventListener('resize', measure); document.addEventListener('visibilitychange', go); measure()
 
 }

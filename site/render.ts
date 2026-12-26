@@ -3,6 +3,7 @@ import { BUDGETS, LINKS, PARTS, PRICES, PROJECT_TYPES, SITE, START_PARTS, UPDATE
 import type { Content } from './content/en'
 import { CONTENT, act, esc, file, footer, header, headEnd, roll, sheet, social, wordmark } from './frame'
 import { GUIDES } from './pages'
+import { DIVE, LENGTH } from './dive'
 import { KEYS, ROUTES, moved, type Key, type Where } from './routes'
 export { CONTENT } from './frame'
 
@@ -11,8 +12,6 @@ const other = (c: Content, k: Where) => ROUTES[c.lang === 'en' ? 'tr' : 'en'][k]
 const local = (c: Content, n: number) => (c.local(n) ? ` <small class="local">${esc(c.local(n))}</small>` : '')
 /** A starting price without the word before it, for lists that say so once. */
 const bare = (c: Content, tier: Tier) => `<p class="price" data-price="${tier}" data-now="${PRICES.tiers[tier]}" data-bare><span class="cost" data-tick>${esc(c.dollars(PRICES.tiers[tier]))}</span>${local(c, PRICES.tiers[tier])}</p>`
-/** How many pictures there are of each project. */
-const SHOTS: Record<WorkId, number> = { glyphix: 3, wrenfield: 4, dewen: 5 }
 const project = (c: Content, id: WorkId) => c.work.find((x) => x.id === id)!
 /** The case studies are in English. In Turkish the projects open directly. */
 const caseLink = (c: Content, id: WorkId) => (c.lang === 'en' ? `href="/work/${id}/"` : `href="${WORK_URLS[id]}" target="_blank" rel="noopener"`)
@@ -57,7 +56,6 @@ function journey(c: Content) {
 /** What stands between the header and the footer of each page. The section ids are counted by public/visits.js. */
 function mains(c: Content): Record<Where, string> {
   const r = ROUTES[c.lang], b = c.brief, tier = tierFor(START_PARTS)
-  const shots: [WorkId, string][] = [['glyphix', '/shots/glyphix-0.webp'], ['dewen', '/shots/dewen-0.webp'], ['wrenfield', '/shots/wrenfield-0.webp'], ['glyphix', '/shots/glyphix-2.webp'], ['dewen', '/shots/dewen-2.webp'], ['wrenfield', '/shots/wrenfield-3.webp'], ['glyphix', '/shots/glyphix-1.webp'], ['dewen', '/shots/dewen-4.webp'], ['wrenfield', '/shots/wrenfield-2.webp']]
   const words = c.say.title.split(' '), cut = [Math.ceil(words.length / 3), Math.ceil((words.length * 2) / 3)]
   const say = [words.slice(0, cut[0]), words.slice(cut[0], cut[1]), words.slice(cut[1])].map((w) => esc(w.join(' ')))
   const pages: Record<Where, string> = {
@@ -73,14 +71,16 @@ ${ways(c, ['services', 'process', 'build', 'pricing'], '0.978 0.978')}
 </main>`,
 
     work: `<main id="main">
-<section class="open open-work" id="work"><h1 data-near>${esc(c.pages.work.h1)}</h1><p class="lead" data-in>${esc(c.pages.work.lead)}</p>
-  ${act(c, 'gallery', '/shots/glyphix-0.webp', 'gallery-act', `data-cursor="${esc(c.cursor.drag)}" data-pictures="${esc(JSON.stringify(shots))}"`, c.screenLabel('Glyphix'))}
-  <p class="front" aria-hidden="true">${(['glyphix', 'dewen', 'wrenfield'] as WorkId[]).map((id) => `<span data-front="${id}">${esc(project(c, id).name)}</span>`).join('')}</p></section>
-${(['glyphix', 'wrenfield', 'dewen'] as WorkId[]).map((id) => { const w = project(c, id), n = SHOTS[id]; return `<article class="project" data-show="${id}" data-grow="${n}"><div class="project-in">
-  <a class="shots" ${caseLink(c, id)} tabindex="-1" aria-hidden="true" data-cursor="${esc(c.cursor.open)}">${Array.from({ length: n }, (_, k) => `<img src="/shots/${id}-${k}.webp" alt="" width="1280" height="800" style="--k:${k}" loading="lazy" decoding="async">`).join('')}</a>
-  <div class="project-copy"><h2><a ${caseLink(c, id)} data-open="${id}">${roll(w.name)}</a></h2><p class="kind">${esc(w.kind)}</p><p>${esc(w.text)}</p>
+<section class="dive" id="work" data-pin style="--long:${(LENGTH + 1).toFixed(2)}"><div class="pin-in">
+  ${act(c, 'dive', '/shots/glyphix-0.webp', 'dive-act', '', '')}
+  <div class="dive-open"><h1 data-near>${esc(c.pages.work.h1)}</h1><p class="lead">${esc(c.pages.work.lead)}</p>
+  <ul class="dive-list">${DIVE.map(({ id }, k) => `<li><button type="button" data-fly="${k}">${esc(project(c, id).name)}</button></li>`).join('')}</ul></div>
+${DIVE.map(({ id, shots: n }, k) => { const w = project(c, id); return `<article class="stop stop-${id}" data-stop="${k}" data-name="${esc(w.name)}"><a class="window" ${caseLink(c, id)} tabindex="-1" aria-hidden="true" data-cursor="${esc(c.cursor.open)}"></a>
+  <div class="stop-copy"><h2><a ${caseLink(c, id)} data-open="${id}">${esc(w.name)}</a></h2><p class="kind">${esc(w.kind)}</p><p>${esc(w.text)}</p>
   <div class="row">${c.lang === 'en' ? `<a class="pill solid" href="/work/${id}/">${roll(c.caseStudy(w.name))}</a>` : ''}<a class="pill" href="${WORK_URLS[id]}" target="_blank" rel="noopener">${roll(w.open)}</a></div>
-  <div class="thumbs" role="group" aria-label="${esc(c.screenLabel(w.name))}">${Array.from({ length: n }, (_, k) => `<button type="button" data-shot="${k}" aria-label="${k + 1}"><img src="/shots/${id}-${k}.webp" alt="" width="1280" height="800" loading="lazy" decoding="async"></button>`).join('')}</div></div></div></article>` }).join('\n')}
+  <div class="thumbs" role="group" aria-label="${esc(c.screenLabel(w.name))}">${Array.from({ length: n }, (_, i) => `<button type="button" data-shot="${i}" aria-label="${i + 1}"></button>`).join('')}</div></div>
+  <div class="flat">${Array.from({ length: n }, (_, i) => `<img src="/shots/${id}-${i}.webp" alt="${i ? '' : esc(c.screenLabel(w.name))}" width="1280" height="800" loading="lazy" decoding="async">`).join('')}</div></article>` }).join('\n')}
+</div></section>
 </main>`,
 
     services: `<main id="main">

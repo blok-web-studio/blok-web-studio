@@ -2,29 +2,88 @@
 import { feel } from './feel'
 import { raw } from './era'
 import { flip } from './flip'
+import { loop, move, spring } from './glide'
+import { scramble } from './scramble'
 import { ahead, turn } from './turn'
 
 const root = document.documentElement
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 
+/**
+ * The menu grows out of its button. Its outline is one shape on springs: the left edge runs ahead, the bottom drops after it, first beside the buttons and
+ * then along to the far side, and both bend with their speed. Turning round halfway only gives the springs another goal.
+ */
 export function setupMenu() {
-  const button = document.querySelector<HTMLButtonElement>('.menu-btn')!, word = button.querySelector<HTMLElement>('.menu-word')!, menu = document.getElementById('menu')!
-  const names = [...menu.querySelectorAll<HTMLElement>('.menu-name')], texts = names.map((n) => n.textContent!); let openAt = 0
-  const set = (open: boolean) => {
-    if (root.classList.contains('menu-open') === open) return
-    root.classList.toggle('menu-open', open); button.setAttribute('aria-expanded', String(open)); word.textContent = open ? word.dataset.close! : word.dataset.open!
-    feel.play(open ? 'open' : 'close', open ? 1 : 0.6)
-    // the names tick into place each time it opens
-    if (open) { openAt = scrollY; names.forEach((n, i) => flip(n, texts[i], 380 + i * 70, { turns: 4 })) }
+  const button = document.querySelector<HTMLButtonElement>('.menu-btn')!, word = button.querySelector<HTMLElement>('.menu-word')!, menu = document.getElementById('menu')!, body = menu.querySelector<HTMLElement>('.menu-body')!
+  const links = [...menu.querySelectorAll<HTMLAnchorElement>('.menu-links a')].map((a) => { const name = a.querySelector<HTMLElement>('.menu-name')!; return { a, name, text: name.textContent!, x: 0, y: 0, on: false } })
+  const foot = [...menu.querySelectorAll<HTMLElement>('.menu-foot > *')]
+  let open = false, openAt = 0, full = 0
+  // everything in pixels from the menu's upper left: its width and height, the button, the free edge, and the column's near side
+  let W = 0, H = 0, B = 48, edge = 13, near = 0, column = true
+  const left = spring(0, 118, 17.5), right = spring(0, 128, 14.5), far = spring(0, 150, 17), clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
+
+  function measure() {
+    const m = menu.getBoundingClientRect(), b = button.getBoundingClientRect(), under = button.nextElementSibling!.getBoundingClientRect()
+    W = m.width; B = b.width; edge = Math.min(18, innerWidth - b.right); full = body.offsetHeight; H = full
+    column = under.top > b.bottom - 4; near = column ? W - B - (under.top - b.bottom) : W
+    for (const l of links) { const r = l.a.getBoundingClientRect(); l.x = r.left - m.left; l.y = r.top - m.top }
   }
-  button.addEventListener('click', () => set(button.getAttribute('aria-expanded') !== 'true'))
-  addEventListener('keydown', (e) => { if (e.key === 'Escape' && root.classList.contains('menu-open')) { set(false); button.focus() } })
-  document.addEventListener('pointerdown', (e) => { if (root.classList.contains('menu-open') && !(e.target as Element).closest('.menu, .side')) set(false) })
-  document.addEventListener('focusin', (e) => { if (root.classList.contains('menu-open') && !(e.target as Element).closest('.menu, .side')) set(false) })
+  /** One closed outline, drawn clockwise from the upper left. */
+  function outline() {
+    const x = clamp(left.x, 0, W - B), h = B / 2, wide = near - x, give = column ? 1.4 : 1, R = Math.min(B * 0.5, 26), f = (v: number) => v.toFixed(1)
+    // there is only as much of the lower part as there is room beside the buttons
+    const drop = clamp(right.x - B, 0, Math.max(0, wide * give)), yr = B + drop, yl = B + clamp(far.x - B, 0, Math.max(0, wide * give)), sag = clamp(right.v * 0.03 + (right.x - far.x) * 0.1, -34, 52)
+    // a short side is all corner and has nothing to bend
+    const rl = Math.min(R, yl / 2), rt = Math.min(h, yl / 2), bulge = clamp(left.v * 0.022, -2 * Math.max(0, x - 1), 34) * clamp((yl - rl - rt) / 110, 0, 1)
+    // the round corners are quarter circles, or what the room allows
+    const arc = (r: number, X: number, Y: number, inner = false) => `A${f(r)} ${f(r)} 0 0 ${inner ? 0 : 1} ${f(X)} ${f(Y)}`
+    const head = `M${f(x + rt)} 0L${f(W - h)} 0${arc(h, W, h)}`
+    const left_ = `${arc(rl, x, yl - rl)}Q${f(x + bulge)} ${f((yl - rl + rt) / 2)} ${f(x)} ${f(rt)}${arc(rt, x + rt, 0)}Z`
+    if (drop < 0.6) return `${head}${arc(h, W - h, B)}L${f(x + rl)} ${f(yl)}${left_}`
+    const low = (X: number, r: number) => `L${f(X)} ${f(yr - r)}${arc(r, X - r, yr)}C${f(X - r - (X - x) * 0.3)} ${f(yr + sag)} ${f(x + rl + (X - x) * 0.3)} ${f(yl + sag)} ${f(x + rl)} ${f(yl)}`
+    if (!column) return `${head}${low(W, Math.min(R, yr / 2))}${left_}`
+    // inside, the edge follows the round head of the next button and gives a little when the panel swings
+    const gap = W - B - near, want = h + gap + clamp(right.v * 0.012, -9, 14), ri = Math.min(want, drop * 0.62), ro = Math.min(R, drop - ri, Math.max(0, wide / 2))
+    return `${head}${arc(h, W - h, B)}L${f(near + ri)} ${f(B)}${arc(ri, near, B + ri, true)}${low(near, ro)}${left_}`
+  }
+  function show(l: (typeof links)[number], ms = 850) { l.a.classList.remove('set'); scramble(l.name, l.text, ms, () => l.a.classList.add('set')) }
+  const go = loop((dt) => {
+    const span = W - B - edge, run = clamp((W - B - left.x) / span, 0, 1), fall = clamp((right.x - B) / (H - B), 0, 1)
+    // the height sets off while the width is still on its way, and the width goes back once the panel is half up
+    if (open) { left.to = edge; right.to = run > 0.24 ? H : B } else { right.to = B; left.to = fall < 0.5 ? W - B : left.to }
+    far.to = right.x
+    const a = move(left, dt, 0.2), b = move(right, dt, 0.2), c = move(far, dt, 0.2)
+    menu.style.clipPath = `path('${outline()}')`
+    if (open) for (const [i, l] of links.entries()) if (!l.on && left.x < l.x + 30 && far.x + (right.x - far.x) * clamp((l.x - left.x) / Math.max(1, near - left.x), 0, 1) > l.y + l.a.offsetHeight * 0.7) { l.on = true; l.a.classList.add('on'); show(l, 780 + i * 25) }
+    for (const n of foot) n.classList.toggle('on', open && fall > 0.8)
+    if (a || b || c || left.to !== left.x || right.to !== right.x) return true
+    if (!open) rest()
+    return false
+  })
+  function rest() { menu.style.visibility = menu.style.clipPath = ''; for (const l of links) { l.on = false; l.a.classList.remove('on', 'set'); l.name.textContent = l.text } }
+
+  function set(to: boolean) {
+    if (open === to) return
+    open = to; root.classList.toggle('menu-open', open); button.setAttribute('aria-expanded', String(open)); word.textContent = open ? word.dataset.close! : word.dataset.open!
+    feel.play(open ? 'open' : 'close', open ? 1 : 0.6)
+    if (open) {
+      openAt = scrollY; const fresh = !menu.style.clipPath; measure(); menu.style.visibility = 'visible'
+      if (fresh) { left.x = W - B; right.x = far.x = B; left.v = right.v = far.v = 0 }
+      for (const l of links) { l.on = false; l.a.classList.remove('on', 'set') }
+    }
+    if (reduced) { left.x = left.to = open ? edge : W - B; right.x = right.to = far.x = far.to = open ? H : B; if (open) { menu.style.clipPath = `path('${outline()}')`; for (const l of links) l.a.classList.add('on', 'set'); for (const n of foot) n.classList.add('on') } else rest(); return }
+    go()
+  }
+  for (const l of links) l.a.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch' && open && l.a.classList.contains('set')) show(l, 520) })
+  button.addEventListener('click', () => set(!open))
+  addEventListener('resize', () => { if (open) { measure(); left.x = edge; right.x = far.x = H; go() } })
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && open) { set(false); button.focus() } })
+  const outside = (e: Event) => { if (open && !(e.target as Element).closest('.menu, .side')) set(false) }
+  document.addEventListener('pointerdown', outside); document.addEventListener('focusin', outside)
   menu.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) set(false) })
   // the wordmark makes room for the page on the way down
   let last = scrollY
-  addEventListener('scroll', () => { const y = scrollY; if (root.classList.contains('menu-open') && Math.abs(y - openAt) > 120) set(false); if (Math.abs(y - last) < 6) return; root.classList.toggle('down', y > last && y > 160); last = y }, { passive: true })
+  addEventListener('scroll', () => { const y = scrollY; if (open && Math.abs(y - openAt) > 120) set(false); if (Math.abs(y - last) < 6) return; root.classList.toggle('down', y > last && y > 160); last = y }, { passive: true })
   return { close: () => set(false) }
 }
 

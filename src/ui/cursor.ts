@@ -1,5 +1,5 @@
 /* The pointer: a red dot that stretches with its speed and becomes something else over the things it can do something with. */
-type Look = '' | 'link' | 'text' | 'block' | 'label'
+type Look = '' | 'small' | 'link' | 'text' | 'block' | 'label'
 
 export function setupCursor() {
   if (!matchMedia('(hover: hover) and (pointer: fine)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -10,6 +10,8 @@ export function setupCursor() {
     if (!t) return ['', '']
     if (t.closest('input:not([type=radio]), textarea')) return ['text', '']
     const l = t.closest<HTMLElement>('[data-cursor]'); if (l && !t.closest('button, .pill')) return ['label', l.dataset.cursor!]
+    // the header buttons answer by themselves, a ring round them would look like a highlight
+    if (t.closest('.side, .menu')) return ['small', '']
     if (t.closest('a, button, label, summary')) return ['link', '']
     return t.closest('.hero, .foot-word, .brief-dot') ? ['block', ''] : ['', '']
   }

@@ -7,7 +7,6 @@ import * as THREE from 'three'
 import { wake as makeWake } from './acts/wake'
 import { studio } from './blocks/look'
 import { feel } from './ui/feel'
-import { dark, mood } from './ui/mood'
 
 /** What an act hears before each frame. Positions are pixels from the middle of its box, y up. */
 export interface Seen {
@@ -43,7 +42,7 @@ export type MakeAct = (k: Kit) => Act | Promise<Act>
 
 const ACTS: Record<string, () => Promise<{ default: MakeAct }>> = {
   terrain: () => import('./acts/terrain'), skeleton: () => import('./acts/skeleton'), thread: () => import('./acts/thread'),
-  gallery: () => import('./acts/gallery'), picture: () => import('./acts/picture'), towers: () => import('./acts/towers'), column: () => import('./acts/column'), word: () => import('./acts/word'), rubik: () => import('./acts/rubik'),
+  dive: () => import('./acts/dive'), picture: () => import('./acts/picture'), towers: () => import('./acts/towers'), column: () => import('./acts/column'), word: () => import('./acts/word'), rubik: () => import('./acts/rubik'),
 }
 const FOV = 26
 
@@ -69,9 +68,7 @@ export async function createStage(host: HTMLElement): Promise<Stage> {
   engine = { renderer, env }
   const sun = new THREE.DirectionalLight('#fff3e6', 2.4), fill = new THREE.HemisphereLight('#ffffff', '#cfc4b8', 0.5)
   sun.castShadow = true; sun.shadow.mapSize.setScalar(1024); sun.shadow.radius = 5; sun.shadow.bias = -0.0012; sun.shadow.normalBias = 1.2
-  // two coloured lights that are only up in the dark look
-  const green = new THREE.DirectionalLight('#1ff0b0', 0), violet = new THREE.DirectionalLight('#7a3cff', 0); green.position.set(-900, -260, 420); violet.position.set(900, 300, 260)
-  scene.add(sun, sun.target, fill, green, violet)
+  scene.add(sun, sun.target, fill)
 
   const pictures = new Map<string, Promise<THREE.Texture>>()
   const load = (src: string) => {
@@ -97,7 +94,7 @@ export async function createStage(host: HTMLElement): Promise<Stage> {
   function measure() {
     vw = host.clientWidth; vh = host.clientHeight; dpr = Math.min(dpr, Math.max(1, Math.sqrt(2.7e6 / (vw * vh)))); paper.size(vw, vh)
     renderer.setPixelRatio(dpr); renderer.setSize(vw, vh)
-    camera.aspect = vw / vh; camera.position.z = vh / (2 * Math.tan((FOV * Math.PI) / 360)); camera.near = camera.position.z * 0.12; camera.far = camera.position.z * 4; camera.updateProjectionMatrix()
+    camera.aspect = vw / vh; camera.position.z = vh / (2 * Math.tan((FOV * Math.PI) / 360)); camera.near = camera.position.z * 0.12; camera.far = camera.position.z * 11; camera.updateProjectionMatrix()
     for (const k of held) fit(k)
     for (const k of held) k.act?.settle?.()
     wake()
@@ -125,8 +122,6 @@ export async function createStage(host: HTMLElement): Promise<Stage> {
     const gx = at ? (at.x / vw) * 2 - 1 : 0, gy = at ? 1 - (at.y / vh) * 2 : 0
     lx += (gx - lx) * (1 - Math.exp(-dt * 3.5)); ly += (gy - ly) * (1 - Math.exp(-dt * 3.5))
     let more = Math.abs(gx - lx) + Math.abs(gy - ly) > 0.004 || speed !== 0 || dy !== 0, shade: Held | null = null
-    const m = Number(dark()); if (mood.value !== m) { mood.value += (m - mood.value) * (1 - Math.exp(-Math.max(dt, 0.008) * 5)); if (Math.abs(m - mood.value) < 0.004) mood.value = m; more = true }
-    green.intensity = mood.value * 2.6; violet.intensity = mood.value * 3.4; sun.intensity = 2.4 - mood.value * 1.25; fill.intensity = 0.5 - mood.value * 0.3
     for (const k of held) {
       const r = k.el.getBoundingClientRect(), reach = vh * 0.3
       if (!k.asked && r.top < vh * 1.9 && r.bottom > -vh * 0.9) { open(k).catch((e) => { console.error(e) }); continue }

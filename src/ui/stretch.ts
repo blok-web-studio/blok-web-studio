@@ -20,8 +20,8 @@ export function setupStretch(draw: () => void) {
     if (going) { fill = 1; goal = -high } else {
       // a wheel comes in clicks, so it gets a moment between two of them
       if (goal > 0 && quiet > 70) goal *= Math.exp(-dt * 9)
-      if (quiet > 280) { fill = Math.max(0, fill - dt * 2.6); if (goal < 0) goal *= Math.exp(-dt * 7) }
-      if (fill > 0) goal = -high * Math.min(1, 0.35 + fill * 1.3) * Math.min(1, fill * 6)
+      if (quiet > 420) { fill = Math.max(0, fill - dt * (0.35 + Math.min(1.9, (quiet - 420) / 420))); if (goal < 0) goal *= Math.exp(-dt * 7) }
+      if (fill > 0) goal = -high * Math.min(1, 0.45 + fill * 0.75) * Math.min(1, fill * 14)
       fullFor = fill >= 1 && quiet < 320 ? fullFor + dt : 0
       if (fullFor > 0.22 && next) { going = true; next.click() }
     }
@@ -39,13 +39,13 @@ export function setupStretch(draw: () => void) {
     if (e.ctrlKey || going) return
     const now = performance.now(), quiet = now - last, d = e.deltaY * (e.deltaMode ? 16 : 1), end = root.scrollHeight - innerHeight, up = d < 0 && scrollY <= 0.5, down = d > 0 && scrollY >= end - 1.5
     last = now
-    if (d < 0 && fill > 0) fill = Math.max(0, fill + d / 500)
+    if (d < 0 && fill > 0) fill = Math.max(0, fill + d / 1300)
     if (!up && !down) { armed = false; if (!(fill > 0)) goal = 0; return }
     if (up) { const room = innerHeight * 0.11; goal = Math.min(room, goal - d * 0.24 * (1 - goal / room)) }
     else {
       // what is left of the swing that brought someone down here does not count. The next one does
       if (quiet > 180) armed = true
-      if (armed && next) { const before = fill; fill = Math.min(1, fill + Math.min(160, d) / 950); if (Math.floor(before * 8) !== Math.floor(fill * 8)) feel.play('block', 0.4 + fill * 0.6) }
+      if (armed && next) { const before = fill; fill = Math.min(1, fill + Math.min(160, d) / 2600); if (Math.floor(before * 16) !== Math.floor(fill * 16)) feel.play('block', 0.4 + fill * 0.6) }
       else goal = Math.max(-high * 0.3, goal - d * 0.05)
     }
     if (!told && (up || armed)) { told = true; feel.play('pull', 0.5) }

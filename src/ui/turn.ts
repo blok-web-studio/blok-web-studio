@@ -25,8 +25,8 @@ export async function turn(href: string, cover: HTMLElement | null, wait: Promis
     const from = location.href; if (!back) history.replaceState({ ...history.state, y: scrollY }, ''); dispatchEvent(new Event('pagehide'))
     ways.close(); next(); ready.clear()
     if (!back) history.pushState({}, '', to)
-    const root = document.documentElement, mood = root.classList.contains('aurora'), now = doc.documentElement
-    root.lang = now.lang; root.dataset.own = now.classList.contains('dark') ? '1' : ''; root.setAttribute('style', now.getAttribute('style') ?? ''); root.className = [...now.classList].filter((c) => !['no-js', 'no-world'].includes(c)).concat('visited', 'arriving', ...(mood ? ['aurora', 'dark'] : [])).join(' ')
+    const root = document.documentElement, now = doc.documentElement
+    root.lang = now.lang; root.setAttribute('style', now.getAttribute('style') ?? ''); root.className = [...now.classList].filter((c) => !['no-js', 'no-world'].includes(c)).concat('visited', 'arriving').join(' ')
     document.head.querySelectorAll(HEAD).forEach((n) => n.remove()); document.head.append(...[...doc.head.querySelectorAll(HEAD)].map((n) => document.importNode(n, true)))
     document.body.className = doc.body.className; document.body.dataset.lang = doc.body.dataset.lang; doc.body.querySelectorAll('script:not([type="application/json"]), #loader').forEach((n) => n.remove())
     document.body.replaceChildren(...[...doc.body.childNodes].map((n) => document.importNode(n, true)), ...(cover ? [cover] : []))

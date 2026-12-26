@@ -16,7 +16,6 @@ export const tr: Content = {
   close: 'Kapat',
   onward: 'Kaydırmaya devam edin',
   sound: 'Ses',
-  mood: 'Koyu görünüm',
   cursor: { open: 'Aç', drag: 'Sürükle' },
   nav: { services: 'Hizmetler', work: 'İşler', process: 'Süreç', build: 'Sitenizi kurun', pricing: 'Fiyatlar', brief: 'Bize yazın' },
   home: 'Ana sayfa',

@@ -12,16 +12,16 @@ import { tr } from '../site/content/tr'
 import { setupBrief } from './ui/brief'
 import { setupBuilder } from './ui/build'
 import { canDraw, flat, follow, reduced, showStills } from './ui/draw'
+import { setupDive } from './ui/dive'
 import { setupFaq } from './ui/faq'
 import { arrive, setupMenu, setupPassage } from './ui/frame'
-import { flip, setupTicks } from './ui/flip'
+import { setupTicks } from './ui/flip'
 import { setupLoader } from './ui/loader'
 import { setupMotion } from './ui/motion'
 import { setupCursor } from './ui/cursor'
 import { refresh, setupSound } from './ui/sound'
 import { setupStretch } from './ui/stretch'
 import { setupLean } from './ui/lean'
-import { hang, setupMood } from './ui/mood'
 import { began, setupTurns } from './ui/turn'
 import { feel } from './ui/feel'
 import { setupOffers } from './ui/offers'
@@ -91,20 +91,14 @@ function boot() {
     if (el) scrollTo(0, p ? stepTop(p, p.steps.indexOf(el)) : topOf(el))
   }
 
-  /* ---------- the work strip and its list ---------- */
-  const strip = $('[data-act="gallery"]')
-  if (strip) {
-    const names = [...document.querySelectorAll<HTMLElement>('[data-front]')], front = (id: string) => names.forEach((n) => { const on = n.dataset.front === id; if (on && !n.classList.contains('on')) flip(n, n.dataset.say); n.classList.toggle('on', on) })
-    for (const n of names) n.dataset.say = n.textContent!
-    front('glyphix'); strip.addEventListener('front', (e) => front((e as CustomEvent<string>).detail))
-  }
+  setupDive((y) => goTo(y))
 
   /* ---------- start ---------- */
   /** For public/visits.js, which counts how loading went. */
   const report = (outcome: 'shown' | 'no_webgl' | 'load_error' | 'reduced_motion') => performance.mark('scene:' + outcome, { startTime: performance.now() - began })
   /** Everything that moves in the page itself, once it can be seen. */
   function animate() { setupType(); setupTicks(); setupMotion() }
-  setupCursor(); setupLean(); hang(); refresh(); setupStretch(() => stage?.wake())
+  setupCursor(); setupLean(); refresh(); setupStretch(() => stage?.wake())
   function without(able: boolean) {
     root.classList.remove('has-world'); stage = null; loader?.end(); root.classList.remove('loading')
     // reduced motion is a choice, so only a browser that cannot draw gets an explanation
@@ -133,7 +127,7 @@ function boot() {
   else { if (!flat) report(reduced ? 'reduced_motion' : 'no_webgl'); without(false) }
 }
 
-setupSound(); setupMood(() => stage?.wake())
+setupSound()
 setupTurns({ close() { pages++; lenis?.destroy(); stage?.close(); lenis = null; stage = null }, start: boot })
 boot()
 ;(window as unknown as { __stage: () => Stage | null }).__stage = () => stage

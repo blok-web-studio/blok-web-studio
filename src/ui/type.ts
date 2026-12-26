@@ -4,7 +4,7 @@
  */
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 const REST = 400, BOLD = 800
-const TITLES = 'main h1, main h2, main h3:not(.sr), .way-name, .next-name, .front span[data-front], .run-row span'
+const TITLES = 'main h1, main h2, main h3:not(.sr), .way-name, .next-name, .run-row span'
 
 interface Title { el: HTMLElement; letters: HTMLElement[]; w: Float32Array; on: Float32Array; size: number; seen: boolean; up: boolean; live: boolean; fill: boolean }
 
@@ -33,7 +33,7 @@ export function setupType() {
     // steps have their title in a button, projects in a link
     const box = el.querySelector<HTMLElement>(':scope > button, :scope > a') ?? el
     if (box.querySelector('.show') || box.classList.contains('sr') || !box.textContent?.trim()) return
-    const step = !!el.closest('[data-step], .faq, .front, .run, .part-copy, .cost-one'), letters = split(box)
+    const step = !!el.closest('[data-step], .faq, .stop, .run, .part-copy, .cost-one'), letters = split(box)
     const t: Title = { el: box, letters, w: new Float32Array(letters.length), on: new Float32Array(letters.length), size: parseFloat(getComputedStyle(box).fontSize), seen: false, up: false, live: false, fill: 'fill' in box.dataset }
     titles.push(t); byEl.set(box, t); box.classList.add('near'); if (step || t.fill) { t.up = t.live = true } else box.classList.add('shut'); io.observe(box)
   }

@@ -13,7 +13,6 @@ export const en = {
   /** Under the footer, before the name of the next page. */
   onward: 'Keep scrolling',
   sound: 'Sound',
-  mood: 'Dark look',
   /** What the pointer says over the work. */
   cursor: { open: 'Open', drag: 'Drag' },
   nav: { services: 'Services', work: 'Work', process: 'Process', build: 'Lay out yours', pricing: 'Prices', brief: 'Send a brief' },

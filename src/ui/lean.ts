@@ -1,7 +1,7 @@
 /* Buttons follow the pointer on a spring: they set off gently, drift after it and swing back when it leaves. */
 import { frames, now } from './era'
 
-const WHAT = '.pill, .flood, .peek-all, .menu-btn, .top-brief, .sound-btn, .mood-btn'
+const WHAT = '.pill, .flood, .peek-all, .menu-btn, .top-brief, .sound-btn'
 interface Leaning { x: number; y: number; vx: number; vy: number; gx: number; gy: number; box: DOMRect; in: boolean }
 
 export function setupLean() {

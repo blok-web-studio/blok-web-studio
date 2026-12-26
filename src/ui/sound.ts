@@ -11,7 +11,7 @@ const CHORDS = [[0, 7, 14, 16, 21], [-3, 4, 12, 16, 19], [-7, 5, 9, 12, 19], [-5
 const hz = (step: number) => 146.83 * 2 ** (step / 12)
 
 export function setupSound() {
-  let on = true, ctx: AudioContext | null = null, out: GainNode, room: ConvolverNode, hiss: AudioBuffer, music: GainNode, timer = 0, booked = 0
+  let on = true, ctx: AudioContext | null = null, out: GainNode, fx: GainNode, room: ConvolverNode, hiss: AudioBuffer, music: GainNode, timer = 0, booked = 0
   try { on = localStorage.getItem(KEY) !== 'off' } catch { /* on, then */ }
   const show = () => { const b = document.querySelector('.sound-btn'); b?.setAttribute('aria-pressed', String(on)); b?.classList.toggle('playing', on && ctx?.state === 'running') }
 
@@ -19,14 +19,15 @@ export function setupSound() {
     ctx = new AudioContext({ latencyHint: 'interactive' }); const c = ctx
     const limit = c.createDynamicsCompressor(); limit.threshold.value = -14; limit.ratio.value = 6; limit.connect(c.destination)
     out = c.createGain(); out.gain.value = 0; out.connect(limit)
+    fx = c.createGain(); fx.gain.value = 1.9; fx.connect(out)
     hiss = c.createBuffer(1, c.sampleRate, c.sampleRate); const h = hiss.getChannelData(0); for (let i = 0; i < h.length; i++) h[i] = Math.random() * 2 - 1
     const tail = c.createBuffer(2, c.sampleRate * 2.6, c.sampleRate); for (let k = 0; k < 2; k++) { const d = tail.getChannelData(k); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3.2 }
     room = c.createConvolver(); room.buffer = tail; const wet = c.createGain(); wet.gain.value = 0.5; room.connect(wet).connect(out)
-    music = c.createGain(); music.gain.value = 0.34; music.connect(out); music.connect(room)
+    music = c.createGain(); music.gain.value = 0.24; music.connect(out); music.connect(room)
   }
   /* ---------- the parts sounds are made of ---------- */
   const env = (g: GainNode, t: number, up: number, peak: number, down: number) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + up); g.gain.exponentialRampToValueAtTime(0.0001, t + up + down) }
-  const place = (n: AudioNode, pan: number, wet: number) => { const p = ctx!.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); n.connect(p); p.connect(out); if (wet) { const w = ctx!.createGain(); w.gain.value = wet; p.connect(w); w.connect(room) } }
+  const place = (n: AudioNode, pan: number, wet: number) => { const p = ctx!.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); n.connect(p); p.connect(fx); if (wet) { const w = ctx!.createGain(); w.gain.value = wet * 1.6; p.connect(w); w.connect(room) } }
   function tone(type: OscillatorType, from: number, to: number, t: number, up: number, peak: number, down: number, pan = 0, wet = 0) {
     const o = ctx!.createOscillator(), g = ctx!.createGain(); o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + up + down); env(g, t, up, peak, down); o.connect(g); place(g, pan, wet); o.start(t); o.stop(t + up + down + 0.03)
   }
@@ -41,13 +42,14 @@ export function setupSound() {
   const last: Partial<Record<Noise, number>> = {}, REST: Partial<Record<Noise, number>> = { block: 0.042, tick: 0.03, hover: 0.05 }
   feel.play = (what, k = 1, pan = 0) => {
     if (!on || !ctx || ctx.state !== 'running' || document.hidden) return
-    const t = ctx.currentTime; if (t - (last[what] ?? -9) < (REST[what] ?? 0.08)) return
-    last[what] = t
+    const t = ctx.currentTime + 0.004, clock = performance.now() / 1000; if (clock - (last[what] ?? -9) < (REST[what] ?? 0.08)) return
+    // measured on the clock of the page: the audio one starts anew whenever the sound is switched on again
+    last[what] = clock
     if (what === 'block') thock(t, 0.16 + 0.3 * k, pan * 1.4)
     else if (what === 'drop') { thock(t, 0.75, pan, 0.72); for (let i = 1; i < 6; i++) thock(t + i * 0.052 + Math.random() * 0.02, 0.34 - i * 0.045, pan + (Math.random() - 0.5), 1.05 + i * 0.05) }
     else if (what === 'turn') { noise('bandpass', 700, 1500, 1.2, t, 0.05, 0.09 * k, 0.12, 0.35); thock(t + 0.17, 0.55 * k, 0.35, 0.92) }
     else if (what === 'tick') noise('bandpass', 2300 + Math.random() * 500, 1500, 5, t, 0.0008, 0.13 * k, 0.016, pan)
-    else if (what === 'hover') { tone('sine', 520, 610, t, 0.004, 0.028 * k, 0.05, pan); noise('bandpass', 3000, 2400, 3, t, 0.001, 0.03 * k, 0.014, pan) }
+    else if (what === 'hover') { thock(t, 0.13 * k, pan, 1.5); tone('sine', 520, 610, t, 0.004, 0.04 * k, 0.05, pan) }
     else if (what === 'press') thock(t, 0.6 * k, pan, 0.88)
     else if (what === 'open' || what === 'close') { const up = what === 'open'; noise('bandpass', up ? 380 : 1500, up ? 1700 : 340, 1.1, t, 0.12, 0.12 * k, 0.24, 0.2, 0.2); if (k > 0.6) thock(t + 0.42, 0.55, 0.4, 0.8) }
     else if (what === 'go') { noise('lowpass', 220, 2100, 0.8, t, 0.34 * k + 0.1, 0.2 * k, 0.4, 0, 0.4); tone('sine', 74, 147, t, 0.3, 0.2 * k, 0.45, 0, 0.3) }
