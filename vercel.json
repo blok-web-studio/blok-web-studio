@@ -4,6 +4,18 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/trial/yesilbahce/",
+      "destination": "https://yesil-bahce-concept.vercel.app/"
+    },
+    {
+      "source": "/trial/yesilbahce/:path*/",
+      "destination": "https://yesil-bahce-concept.vercel.app/:path*/"
+    },
+    {
+      "source": "/trial/yesilbahce/:path*",
+      "destination": "https://yesil-bahce-concept.vercel.app/:path*"
+    },
+    {
       "source": "/trial/kitchen_slice/",
       "destination": "https://kitchen-slice-concept.vercel.app/"
     },
@@ -33,6 +45,21 @@
     }
   ],
   "redirects": [
+    {
+      "source": "/yesil",
+      "destination": "/trial/yesilbahce/",
+      "permanent": false
+    },
+    {
+      "source": "/yesil/",
+      "destination": "/trial/yesilbahce/",
+      "permanent": false
+    },
+    {
+      "source": "/trial/yesilbahce",
+      "destination": "/trial/yesilbahce/",
+      "permanent": false
+    },
     {
       "source": "/slice",
       "destination": "/trial/kitchen_slice/",
