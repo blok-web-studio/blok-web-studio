@@ -20,14 +20,13 @@ export const en = {
     pricing: 'What each site starts at, and what it costs to keep.',
   },
   allWork: 'See all work',
-  ask: { title: 'See your own site first', text: 'Tell us what your business does. We reply within 1 to 4 hours, and a working demo follows in 1 to 2 weeks. If you say no to it, you pay nothing.', email: 'Write an email' },
   /** Titles and descriptions are for search results, h1 and lead for the page. */
   pages: {
-    services: { title: 'Web design services: one page to online shop | BLOK.', description: 'One-page sites, business sites, interactive 3D and online shops, designed and built by BLOK. Every one starts with a free working demo.', h1: 'Four kinds of site', lead: 'Whichever you take, we design and code it for you, and you see a working demo before you decide.' },
+    services: { title: 'Web design services: one page to online shop | BLOK.', description: 'One-page sites, business sites, interactive 3D and online shops, designed and built by BLOK. Every one starts with a free working demo.', h1: 'Four kinds of site', lead: 'We design, model and code all four ourselves.' },
     work: { title: 'Work: websites and 3D demos you can open | BLOK.', description: 'Client work and two demo stores built by BLOK. Every site is online, so open them and try everything.', h1: 'Work you can open', lead: 'Glyphix is a client. DEWEN and Wrenfield are companies we made up to show what we can do. All three sites are online.' },
     process: { title: 'How we build your website, step by step | BLOK.', description: 'From your brief to a live site: a reply within 1 to 4 hours, a free working demo in 1 to 2 weeks, then your decision. See how BLOK. builds each site.', h1: 'From brief to live site', lead: 'You decide after you have seen it working. Until then it costs you nothing.' },
     build: { title: 'Lay out your own website and see the price | BLOK.', description: 'Choose the sections your website needs, put them in order and see which kind of site it is and what it starts at. Then send it to BLOK. with your brief.', h1: 'Lay out your own', lead: 'Pick what your site needs and put it in order.' },
-    pricing: { title: 'Website prices: one-page, business, 3D and shops | BLOK.', description: 'What a custom website from BLOK. costs, what is included, what changes the price, and what hosting costs afterwards. You see a free working demo before you decide.', h1: 'Website prices', lead: 'These are starting prices, in US dollars. You get a working demo first, free, and decide after you have clicked through it.' },
+    pricing: { title: 'Website prices: one-page, business, 3D and shops | BLOK.', description: 'What a custom website from BLOK. costs, what is included, what changes the price, and what hosting costs afterwards. You see a free working demo before you decide.', h1: 'Website prices', lead: 'Where each kind of site starts, in US dollars.' },
     brief: { title: 'Send a brief and get a free website demo | BLOK.', description: 'Answer four questions about your business and your site. BLOK. replies within 1 to 4 hours, and a free working demo follows in 1 to 2 weeks.', h1: 'Tell us about your site', lead: 'We reply within 1 to 4 hours. The demo is free either way.' },
   },
   hero: {
@@ -38,7 +37,7 @@ export const en = {
   },
   say: {
     title: 'A website should answer when you touch it.',
-    text: 'We design, model and code every site ourselves, from a single page to an online shop with products you can turn around.',
+    text: 'So we build pages with things in them you can push, turn and open.',
   },
   loading: 'Loading',
   craft: {
@@ -46,7 +45,7 @@ export const en = {
     steps: [
       { name: 'Words', text: 'A page starts as plain text in the right order. Switch the 3D off here and every word is still in place.' },
       { name: 'Look', text: 'Then it gets its own type and colours. DEWEN is dark green and glass, Wrenfield is sand and wood.' },
-      { name: '3D', text: 'We model what should move and keep it light. The wire on this page is one tube that changes its shape.' },
+      { name: '3D', text: 'We model what should move and keep it light. The wire on this page is a single tube that changes its shape.' },
       { name: 'Every screen', text: 'A phone gets the page laid out again, not squeezed. Where 3D cannot run, pictures take its place.' },
     ],
   },
@@ -81,7 +80,7 @@ export const en = {
     'hero': 'A field of glossy black blocks with a red hill rising in it. At the edges the blocks break into smaller ones and disappear',
     'services': 'The skeleton of a one-page site: a red opening with a menu docked into its corner, three cards and a footer',
     's-interactive': 'The skeleton of a page with a striped ball in the middle and its controls round it',
-    'process': 'A red wire bent into an envelope',
+    'process': 'An ivory wire bent into an envelope',
     'craft': 'A red wire bent into a cube',
     'build': 'The skeleton of a site with one panel for each section',
     'prices': 'Four towers of blocks, one for each starting price',
@@ -90,7 +89,8 @@ export const en = {
     'w-dewen': 'A bottle from the DEWEN site seen through drops of water',
     'w-wrenfield': 'The Wrenfield site on tall wooden slats',
     'care': 'Three towers of blocks, each taller than the one before',
-    'brief': 'The word BLOK built from small ivory blocks',
+    'word': 'The word BLOK built from small ivory blocks',
+    'brief': 'A glossy red ball cut into four quarters that float apart',
   } as Record<string, string>,
   noWebgl: 'This browser cannot draw the 3D version, so you see pictures of it. Turning on hardware acceleration in the browser settings usually brings it back.',
   caseStudy: (name: string) => `How we made ${name}`,
@@ -144,7 +144,7 @@ export const en = {
   },
   brief: {
     title: 'Tell us about your site',
-    text: 'We reply within 1 to 4 hours. The demo is free either way.',
+    text: 'We reply within 1 to 4 hours.',
     name: 'My name is',
     email: 'Write to me at',
     company: 'My business is called',

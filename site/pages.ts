@@ -5,7 +5,7 @@
  */
 import { LINKS, PRICES, SITE, UPDATED, WORK_URLS, money, type WorkId } from './config'
 import { en, type Content } from './content/en'
-import { act, ask, esc, file, footer, header, headEnd, sheet, social } from './frame'
+import { act, esc, file, footer, header, headEnd, roll, sheet, social } from './frame'
 
 const T = PRICES.tiers
 const out = (href: string, label: string) => `<a href="${href}" target="_blank" rel="noopener">${label}</a>`
@@ -268,7 +268,6 @@ export const pricingMore = (c: Content) => (c.lang !== 'en' ? '' : compose(`<h2>
 <p>If people only need to find you, trust you and get in touch, take the one-page site. If you sell several services that people search for separately, take the business site, because each service needs its own page to be found. Take a shop when you want payment online, and 3D when a photo does not show what you sell.</p>
 <h2>Before you ask</h2>
 ${faq([
-  ['Is the demo really free?', 'Yes. It takes 1 to 2 weeks, it works in your browser, and you owe nothing if you say no.'],
   ['I am in the US, the UK, Canada or Australia. Does that change anything?', 'The price is the same in every country. We are in Istanbul and work in writing, in English, so you are not tied to our hours. If you would rather meet in person, a local studio is the better choice.'],
   ['Do you do cheaper sites?', `No. Below ${money(T.page)}, a site builder such as Squarespace or Wix will serve you better than we can.`],
 ])}`))
@@ -276,19 +275,18 @@ ${faq([
 function render(p: Page) {
   const [label, href] = p.action ?? [], away = href?.startsWith('http') ? ' target="_blank" rel="noopener"' : ''
   const id = CASE_IDS.find((k) => p.path === `/work/${k}/`), n = id && CASE_IDS[(CASE_IDS.indexOf(id) + 1) % CASE_IDS.length], w = en.work.find((x) => x.id === n)
-  const next = w ? `<section class="next"><a href="/work/${n}/">${sheet(en, `/shots/${n}-0.webp`, `The ${w.name} site`)}<span class="next-name">${w.name}</span><span class="tab">${esc(w.kind)}</span></a></section>` : ''
+  const next = w ? `<section class="next"><a href="/work/${n}/">${sheet(en, `/shots/${n}-0.webp`, `The ${w.name} site`)}<span class="next-name">${roll(w.name)}</span></a></section>` : ''
   const body = `<a class="skip" href="#main">${en.skip}</a>
 ${header(en, id ? 'work' : '', '/tr/')}
 <div class="world" id="blocks" aria-hidden="true"></div>
 <main id="main">
 <section class="${id ? 'case' : 'guide'}">
-  <h1 data-near>${p.h1}</h1><div class="case-side"><p>${p.lead}</p>
-  <div class="row">${label ? `<a class="pill solid big" href="${href}"${away}>${label}</a>` : ''}<a class="pill big" href="/brief/">Get a free demo</a></div></div>
+  <h1 data-near>${p.h1}</h1><div class="case-side" data-in><p>${p.lead}</p>
+  <div class="row">${label ? `<a class="pill solid big" href="${href}"${away}>${roll(label)}</a>` : ''}</div></div>
   ${act(en, p.scene.act, p.scene.still, 'case-act', p.scene.attrs)}
 </section>
 ${compose(p.body)}
 ${next}
-${id ? '' : ask(en)}
 </main>
 ${footer(en, GUIDES.filter((x) => x !== p), '/tr/')}`
   return file({ lang: 'en', cls: id ? `p-case p-${id}` : 'p-guide', dark: p.dark, paper: p.paper, head: head(p), body, end: headEnd(false) })

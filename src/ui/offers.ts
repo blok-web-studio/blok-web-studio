@@ -1,5 +1,6 @@
 /* What the server says is on offer today: the banner, the crossed-out prices and the notes under them. Without an answer the page keeps its normal prices. */
 import { PRICES, type Tier } from '../../site/config'
+import { flip } from './flip'
 import type { Content } from '../../site/content/en'
 
 interface Offers {
@@ -13,7 +14,9 @@ const bit = (tag: string, cls: string, text: string) => { const el = document.cr
 /** Fills an element with a tier's starting price, and the normal one crossed out while a banner offer runs. */
 export function showPrice(el: Element, c: Content, tier: Tier) {
   const full = PRICES.tiers[tier], now = Math.round(full * (1 - percent / 100))
-  const out: (Node | string)[] = [c.from(now)]
+  const box = el as HTMLElement; if (box.dataset.now === String(now)) return
+  const said = bit('span', 'cost', c.from(now)), out: (Node | string)[] = [said]
+  if (box.dataset.now) flip(said); box.dataset.now = String(now)
   if (now !== full) { const was = bit('del', '', c.dollars(full)); was.prepend(bit('span', 'sr', c.offers.was + ' ')); out.push(' ', was) }
   if (c.local(now)) out.push(' ', bit('small', 'local', c.local(now)))
   el.replaceChildren(...out)

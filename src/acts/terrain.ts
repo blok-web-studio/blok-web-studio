@@ -25,7 +25,7 @@ const LEAN = -1.02, VERT = /* glsl */ `
     // out at the rim they come loose, hang a little higher and turn lazily
     float loose = smoothstep(.35,1.,rim);
     // the slab thins out before it breaks up, so its front is no wall
-    float deep = mix(130.+max(up,0.), side, smoothstep(-.75,-.1,in0)), z = up - deep*.5 + loose*(24.+60.*seed + sin(uTime*.6+seed*40.)*9.) - (1.-in1)*140.;
+    float deep = mix(130.+max(up,0.), side, smoothstep(-1.5,-.4,in0)), z = up - deep*.5 + loose*(24.+60.*seed + sin(uTime*.6+seed*40.)*9.) - (1.-in1)*140.;
     vec3 size = vec3(side,side,deep)*mix(.985,.8,rim)*smoothstep(0.,.5,in1);
     float e = min(size.x,size.z)*.17, a = loose*(sin(uTime*.35+seed*30.)*.5+seed-.5), c = cos(a), s = sin(a);
     vec3 q = corner*(size*.5-e)+position*e; vec3 n = normal;
@@ -51,7 +51,7 @@ const terrain: MakeAct = ({ env, phone }) => {
     const put = (x: number, y: number, s: number, rim: number) => { at.push(x, y, s, r()); more.push(rim, r()) }
     for (let j = -ny; j <= ny; j++) for (let i = -nx; i <= nx; i++) {
       const x = i * cell, y = j * cell, d = depthAt(x, y) + (r() - 0.5) * 0.09
-      if (d > 0.3) { put(x, y, cell, Math.max(-1, (0.3 - d) / 0.42)); continue }
+      if (d > 0.3) { put(x, y, cell, Math.max(-2, (0.3 - d) / 0.42)); continue }
       if (d < -0.16) continue
       const split = d > 0.13 ? 2 : 4, s = cell / split
       for (let b = 0; b < split; b++) for (let a = 0; a < split; a++) {

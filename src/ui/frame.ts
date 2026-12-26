@@ -1,4 +1,6 @@
 /* The parts every page has: the menu, and the way from one page to the next. */
+import { flip } from './flip'
+
 const root = document.documentElement
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -11,8 +13,11 @@ export function setupMenu(toggled: (open: boolean) => void = () => {}) {
   }
   button.addEventListener('click', () => set(button.getAttribute('aria-expanded') !== 'true'))
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && root.classList.contains('menu-open')) { set(false); button.focus() } })
-  document.addEventListener('pointerdown', (e) => { if (root.classList.contains('menu-open') && !(e.target as Element).closest('.menu, .menu-btn')) set(false) })
-  document.addEventListener('focusin', (e) => { if (root.classList.contains('menu-open') && !(e.target as Element).closest('.menu, .menu-btn')) set(false) })
+  // each time it opens, the names turn into place
+  const names = [...menu.querySelectorAll<HTMLElement>('.menu-name')], texts = names.map((n) => n.textContent!)
+  button.addEventListener('click', () => { if (root.classList.contains('menu-open')) names.forEach((n, i) => flip(n, texts[i], 90 + i * 70)) })
+  document.addEventListener('pointerdown', (e) => { if (root.classList.contains('menu-open') && !(e.target as Element).closest('.menu, .side')) set(false) })
+  document.addEventListener('focusin', (e) => { if (root.classList.contains('menu-open') && !(e.target as Element).closest('.menu, .side')) set(false) })
   menu.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) set(false) })
   // the wordmark makes room for the page on the way down
   let last = scrollY
@@ -20,31 +25,34 @@ export function setupMenu(toggled: (open: boolean) => void = () => {}) {
   return { close: () => set(false) }
 }
 
-/** One sheet slides over the page before another page of the site opens, and slides on there. Links stay links. */
-export function setupPassage() {
-  const KEY = 'blok-passage', MS = 520
-  const sheet = (cls: string) => { const el = document.createElement('div'); el.className = 'passage ' + cls; el.setAttribute('aria-hidden', 'true'); document.body.append(el); return el }
-  let from = false
-  try { from = sessionStorage.getItem(KEY) === '1'; sessionStorage.removeItem(KEY) } catch { /* no storage: the page simply opens */ }
-  if (from && !reduced) { const el = sheet('opening'); setTimeout(() => el.remove(), MS + 160) }
-  root.classList.remove('arriving')
-  if (reduced) return
+const KEY = 'blok-passage', KEY_NAME = 'blok-passage-name'
+const cover = (cls: string) => { const el = document.createElement('div'), n = document.createElement('span'); el.className = 'passage ' + cls; el.setAttribute('aria-hidden', 'true'); el.append(n); document.body.append(el); return [el, n] as const }
+
+/** The full stop of the wordmark grows from the link over the whole page, and shrinks back into the wordmark on the next one. Links stay links. */
+export function setupPassage(nameOf: (path: string) => string) {
+  if (reduced) { root.classList.remove('arriving'); return }
+  let going = false
   document.addEventListener('click', (e) => {
     const a = (e.target as Element).closest?.('a')
-    if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target || a.hasAttribute('download') || a.origin !== location.origin || a.pathname === location.pathname || /^\/(admin|trial|api)/.test(a.pathname)) return
-    e.preventDefault()
-    try { sessionStorage.setItem(KEY, '1') } catch { /* same */ }
-    sheet('closing'); setTimeout(() => { location.href = a.href }, MS)
+    if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target || a.hasAttribute('download') || a.origin !== location.origin || a.pathname === location.pathname || /^\/(admin|trial|api)|\.html$/.test(a.pathname)) return
+    e.preventDefault(); if (going) return
+    going = true
+    const r = a.getBoundingClientRect(), name = nameOf(a.pathname), [el, sign] = cover('closing')
+    el.style.setProperty('--x', (e.clientX || r.left + r.width / 2) + 'px'); el.style.setProperty('--y', (e.clientY || r.top + r.height / 2) + 'px'); setTimeout(() => flip(sign, name), 120)
+    try { sessionStorage.setItem(KEY, '1'); sessionStorage.setItem(KEY_NAME, name) } catch { /* no storage: the next page simply opens */ }
+    setTimeout(() => { location.href = a.href }, 760)
   })
   // coming back with the browser's own button finds the page as it was left, without the cover
-  addEventListener('pageshow', (e) => { if (e.persisted) { document.querySelector('.passage')?.remove(); try { sessionStorage.removeItem(KEY) } catch { /* same */ } } })
+  addEventListener('pageshow', (e) => { if (e.persisted) { going = false; document.querySelector('.passage')?.remove(); clear() } })
 }
-
-/** The mark in the page list slides to the link under the pointer and back to the current page. */
-export function setupBar() {
-  const bar = document.querySelector<HTMLElement>('.bar'), mark = bar?.querySelector<HTMLElement>('.bar-mark'), here = bar?.querySelector<HTMLElement>('[aria-current]') ?? null
-  if (!bar || !mark) return
-  const go = (a: HTMLElement | null) => { bar.classList.toggle('marked', !!a); for (const l of bar.querySelectorAll('a')) l.classList.toggle('lit', l === a); if (a) { mark.style.width = a.offsetWidth + 'px'; mark.style.translate = a.offsetLeft + 'px 0' } }
-  for (const a of bar.querySelectorAll('a')) { a.addEventListener('pointerenter', () => go(a)); a.addEventListener('focus', () => go(a)) }
-  bar.addEventListener('pointerleave', () => go(here)); bar.addEventListener('focusout', () => go(here)); document.fonts.ready.then(() => go(here)); addEventListener('resize', () => go(here))
+const clear = () => { try { sessionStorage.removeItem(KEY); sessionStorage.removeItem(KEY_NAME) } catch { /* same */ } }
+/** Uncovers a page someone came to through a link. */
+export function arrive() {
+  let name = ''
+  try { name = sessionStorage.getItem(KEY_NAME) ?? '' } catch { /* no name */ }
+  clear()
+  if (!root.classList.contains('arriving')) return
+  const [el, sign] = cover('opening'), d = document.querySelector('.logo .dot')?.getBoundingClientRect(); sign.textContent = name
+  if (d) { el.style.setProperty('--x', d.left + d.width / 2 + 'px'); el.style.setProperty('--y', d.top + d.height / 2 + 'px') }
+  root.classList.remove('arriving'); setTimeout(() => el.remove(), 1100)
 }

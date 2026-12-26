@@ -1,6 +1,7 @@
 /* The builder's controls. The skeleton and these buttons always show the same list. */
 import { START_PARTS, tierFor, type PartId, type Tier } from '../../site/config'
 import type { Content } from '../../site/content/en'
+import { flip } from './flip'
 import { showPrice } from './offers'
 
 const ARROW = (up: boolean) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${up ? 'M5 15l7-7 7 7' : 'M5 9l7 7 7-7'}"/></svg>`
@@ -9,7 +10,7 @@ export function setupBuilder(c: Content, changed: (parts: PartId[]) => void) {
   let parts: PartId[] = [...START_PARTS]
   const $ = <T extends Element>(s: string) => document.querySelector<T>(s)!
   const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-part]')]
-  const list = $<HTMLOListElement>('.order'), mix = $<HTMLButtonElement>('#shuffle'), quote = $<HTMLElement>('.quote'), status = $<HTMLElement>('#build-status')
+  const list = $<HTMLOListElement>('.order'), mix = $<HTMLButtonElement>('#shuffle'), status = $<HTMLElement>('#build-status')
   const tier = (): Tier => tierFor(parts)
   let was = tier()
 
@@ -18,8 +19,7 @@ export function setupBuilder(c: Content, changed: (parts: PartId[]) => void) {
     mix.disabled = parts.length < 3
     const t = tier()
     // a new starting price rolls in
-    if (t !== was) { was = t; quote.classList.remove('turn'); void quote.offsetWidth; quote.classList.add('turn') }
-    $('.quote-name').textContent = c.build.tierNames[t]
+    if (t !== was) { was = t; flip($<HTMLElement>('.quote-name'), c.build.tierNames[t]) }
     showPrice($('.quote-price'), c, t)
     $('.quote-why').textContent = c.build.why[t]
     list.replaceChildren(...parts.map((p, i) => {

@@ -27,42 +27,39 @@ export function act(c: Content, name: string, still: string, cls = '', attrs = '
 /** A screenshot on a sheet that flexes and ripples. */
 export const sheet = (c: Content, src: string, alt: string, cls = '') => act(c, 'picture', src, 'sheet ' + cls, `data-look="bend" data-src="${src}"`, alt)
 
+/** A label that rolls over to a copy of itself under the pointer. */
+export const roll = (text: string) => `<span class="roll" data-t="${esc(text)}"><span>${esc(text)}</span></span>`
+
 export function header(c: Content, here: Where | '', other: string) {
   const r = ROUTES[c.lang], cur = (k: Where) => (k === here ? ' aria-current="page"' : '')
   const langs = [en, tr].map((l) => l.lang === c.lang ? `<span lang="${l.lang}" aria-current="true">${l.lang === 'en' ? 'English' : 'Türkçe'}</span>` : `<a href="${other}" hreflang="${l.lang}" lang="${l.lang}">${l.lang === 'en' ? 'English' : 'Türkçe'}</a>`).join('')
-  const links = (['services', 'work', 'process', 'build', 'pricing'] as const).map((k) => `<a href="${r[k]}"${cur(k)}>${esc(c.nav[k])}</a>`).join('')
+  const links = (['home', 'services', 'work', 'process', 'build', 'pricing'] as const).map((k) => `<a href="${r[k]}"${cur(k)}><span class="menu-name">${esc(k === 'home' ? c.home : c.nav[k])}</span></a>`).join('')
   return `<header class="top">
   <a class="logo" href="${r.home}" aria-label="BLOK."${cur('home')}>${wordmark('logo-svg')}</a>
-  <nav class="bar" aria-label="${esc(c.menu)}"><i class="bar-mark" aria-hidden="true"></i>${links}</nav>
-  <a class="pill red top-brief" href="${r.brief}"${cur('brief')}>${esc(c.nav.brief)}</a>
-  <button class="pill menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-word" data-open="${esc(c.menu)}" data-close="${esc(c.close)}">${esc(c.menu)}</span><i aria-hidden="true"></i></button>
+  <div class="side"><button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-word" data-open="${esc(c.menu)}" data-close="${esc(c.close)}">${esc(c.menu)}</span><i aria-hidden="true"></i></button>
+  ${here === 'brief' ? '' : `<a class="top-brief" href="${r.brief}"><span>${esc(c.nav.brief)}</span></a>`}</div>
   <div class="menu" id="menu">
-    <nav class="menu-card" aria-label="${esc(c.menu)}">${links}</nav>
-    <div class="menu-card menu-lang" role="group" aria-label="${esc(c.language)}">${langs}</div>
-    <a class="menu-card menu-brief" href="${r.brief}"><span>${esc(c.hero.primary)}</span></a>
+    <nav class="menu-links" aria-label="${esc(c.menu)}">${links}</nav>
+    <div class="menu-foot"><div class="menu-lang" role="group" aria-label="${esc(c.language)}">${langs}</div><a class="menu-brief" href="${r.brief}">${esc(c.nav.brief)}</a><a href="mailto:${LINKS.email}">${LINKS.email}</a></div>
   </div>
-</header>`
+</header><i class="far" aria-hidden="true"></i>`
 }
 
-/** The last thing on a page: the way to the brief. */
-export const ask = (c: Content) => `<section class="ask-end"><div class="slab red-slab"><h2 data-near>${esc(c.ask.title)}</h2><p>${esc(c.ask.text)}</p>
-  <div class="dock br"><a class="pill solid big" href="${ROUTES[c.lang].brief}">${esc(c.nav.brief)}</a><a class="pill big" href="mailto:${LINKS.email}">${esc(c.ask.email)}</a></div></div></section>`
-
-export function footer(c: Content, pages: { path: string; name: string }[], other: string) {
-  const r = ROUTES[c.lang]
-  return `<footer class="foot"><div class="foot-in">
-  <h2>${esc(c.footer.direct)}</h2>
-  <ul class="foot-big"><li><a href="mailto:${LINKS.email}">${LINKS.email}</a></li><li><a href="${LINKS.whatsapp}" target="_blank" rel="noopener">WhatsApp ${LINKS.whatsappLabel}</a></li></ul>
+export function footer(c: Content, pages: { path: string; name: string }[], other: string, here: Where | '' = '') {
+  const r = ROUTES[c.lang], line = Array.from({ length: 4 }, () => `<span>${esc(c.nav.brief)}</span><i></i>`).join('')
+  return `<footer class="foot">
+  ${here === 'brief' ? '' : `<a class="run" href="${r.brief}"><span class="sr">${esc(c.nav.brief)}</span><span class="run-row" aria-hidden="true">${line}${line}</span></a>`}
+  <div class="foot-in"><ul class="foot-big"><li><a href="mailto:${LINKS.email}">${LINKS.email}</a></li><li><a href="${LINKS.whatsapp}" target="_blank" rel="noopener">WhatsApp ${LINKS.whatsappLabel}</a></li></ul>
   <div class="foot-cols"><ul>${(['services', 'work', 'process', 'build', 'pricing', 'brief'] as const).map((k) => `<li><a href="${r[k]}">${esc(c.nav[k])}</a></li>`).join('')}</ul>
   <ul>${pages.map((p) => `<li><a href="${p.path}">${esc(p.name)}</a></li>`).join('')}<li><a href="${r.brief}#faq">${esc(c.footer.questions)}</a></li><li><a href="/privacy.html">${esc(c.footer.privacy)}</a></li></ul>
-  <ul><li><a href="${LINKS.instagram}" target="_blank" rel="noopener">Instagram</a></li><li><a href="${LINKS.fiverr}" target="_blank" rel="noopener">Fiverr</a></li><li><a href="${other}" hreflang="${c.lang === 'en' ? 'tr' : 'en'}" lang="${c.lang === 'en' ? 'tr' : 'en'}">${c.lang === 'en' ? 'Türkçe' : 'English'}</a></li><li>${esc(c.footer.place)}</li></ul></div>
-  ${wordmark('foot-mark')}
-</div></footer>`
+  <ul><li><a href="${LINKS.instagram}" target="_blank" rel="noopener">Instagram</a></li><li><a href="${LINKS.fiverr}" target="_blank" rel="noopener">Fiverr</a></li><li><a href="${other}" hreflang="${c.lang === 'en' ? 'tr' : 'en'}" lang="${c.lang === 'en' ? 'tr' : 'en'}">${c.lang === 'en' ? 'Türkçe' : 'English'}</a></li><li>${esc(c.footer.place)}</li></ul></div></div>
+  ${act(c, 'word', 'word', 'foot-word', 'data-full')}
+</footer>`
 }
 
 /** What every head has besides its title and its structured data. `loading` covers the page until its scene stands. */
 export const headEnd = (loading: boolean, forward?: Record<string, string>) => `<link rel="preload" href="/node_modules/@fontsource-variable/host-grotesk/files/host-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<script>${forward ? `(function (m) { var to = m[location.hash.slice(1)]; if (to) { to = to.split('#'); location.replace(to[0] + location.search + (to[1] ? '#' + to[1] : '')) } })(${JSON.stringify(forward)});` : ''}(function (r) { r.classList.remove('no-world', 'no-js'); try { if (sessionStorage.getItem('blok-passage') === '1') r.classList.add('arriving'${loading ? ", 'visited'" : ''}) } catch (e) {} ${loading ? "if (!r.classList.contains('visited') && !matchMedia('(prefers-reduced-motion: reduce)').matches) r.classList.add('loading', 'covered');" : ''} addEventListener('error', function (e) { if (e.target.type !== 'module') return; r.classList.remove('loading', 'covered', 'arriving'); r.classList.add('no-world', 'no-js'); document.querySelectorAll('.still[data-src]').forEach(function (i) { i.src = i.dataset.src }) }, true) })(document.documentElement)</script>
+<script>${forward ? `(function (m) { var to = m[location.hash.slice(1)]; if (to) { to = to.split('#'); location.replace(to[0] + location.search + (to[1] ? '#' + to[1] : '')) } })(${JSON.stringify(forward)});` : ''}(function (r) { r.classList.remove('no-world', 'no-js'); try { if (sessionStorage.getItem('blok-passage') === '1') { r.classList.add('arriving'${loading ? ", 'visited'" : ''}); r.style.setProperty('--going', JSON.stringify(sessionStorage.getItem('blok-passage-name') || '')) } } catch (e) {} ${loading ? "if (!r.classList.contains('visited') && !matchMedia('(prefers-reduced-motion: reduce)').matches) r.classList.add('loading', 'covered');" : ''} addEventListener('error', function (e) { if (e.target.type !== 'module') return; r.classList.remove('loading', 'covered', 'arriving'); r.classList.add('no-world', 'no-js'); document.querySelectorAll('.still[data-src]').forEach(function (i) { i.src = i.dataset.src }) }, true) })(document.documentElement)</script>
 <script defer src="/visits.js"></script>`
 
 export const social = (title: string, description: string, url: string, lang: string, type = 'website', alt = en.ogAlt) => `<meta property="og:title" content="${esc(title)}"><meta name="twitter:title" content="${esc(title)}">

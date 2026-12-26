@@ -65,7 +65,7 @@ const wire: MakeAct = ({ env, el }) => {
   for (let k = 1; k <= 5; k++) rows.push([1, Math.sin((k / 5) * Math.PI / 2)])
   rows.forEach(([t, z], i) => { for (let j = 0; j <= R; j++) { pos.push(t, (j / R) * T, z); if (i && j) { const a = (i - 1) * (R + 1) + j, b = i * (R + 1) + j; idx.push(a - 1, b - 1, a, a, b - 1, b) } } })
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx)
-  const mat = new THREE.MeshPhysicalMaterial({ color: '#d61f30', roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.08, envMap: env}), depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking})
+  const mat = new THREE.MeshPhysicalMaterial({ color: el.dataset.tone ?? '#d61f30', roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.08, envMap: env}), depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking})
   mat.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + LINE).replace('#include <beginnormal_vertex>', 'vec3 wP,wN; tube(wP,wN); vec3 objectNormal = wN;').replace('#include <begin_vertex>', 'vec3 transformed = wP;') }
   depth.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + LINE).replace('#include <begin_vertex>', 'vec3 wP,wN; tube(wP,wN); vec3 transformed = wP;') }
   const mesh = new THREE.Mesh(geo, mat); mesh.customDepthMaterial = depth; mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; turn.add(mesh)

@@ -1,9 +1,10 @@
 /*
  * One canvas behind the page. Every element with `data-act` gets a scene of its own that stays in its box:
- * the page scrolls, the scene goes with it, and nothing travels across the words.
+ * the page scrolls and the scene goes with it. On the home page one thin stream runs behind the words.
  * One unit is one CSS pixel at z = 0.
  */
 import * as THREE from 'three'
+import { stream, type Stream } from './acts/stream'
 import { studio } from './blocks/look'
 
 /** What an act hears before each frame. Positions are pixels from the middle of its box, y up. */
@@ -36,7 +37,7 @@ export type MakeAct = (k: Kit) => Act | Promise<Act>
 
 const ACTS: Record<string, () => Promise<{ default: MakeAct }>> = {
   terrain: () => import('./acts/terrain'), skeleton: () => import('./acts/skeleton'), wire: () => import('./acts/wire'),
-  gallery: () => import('./acts/gallery'), picture: () => import('./acts/picture'), towers: () => import('./acts/towers'), word: () => import('./acts/word'),
+  gallery: () => import('./acts/gallery'), picture: () => import('./acts/picture'), towers: () => import('./acts/towers'), word: () => import('./acts/word'), dot: () => import('./acts/dot'),
 }
 const FOV = 26
 
@@ -67,6 +68,8 @@ export async function createStage(host: HTMLElement): Promise<Stage> {
 
   interface Held { el: HTMLElement; pin: HTMLElement | null; act: Act | null; w: number; h: number; asked: boolean; late: [string, unknown][] }
   const held: Held[] = [...document.querySelectorAll<HTMLElement>('[data-act]')].map((el) => ({ el, pin: el.closest<HTMLElement>('[data-pin]'), act: null, w: 0, h: 0, asked: false, late: [] }))
+  const stops = [...document.querySelectorAll<HTMLElement>('[data-flow]')], river: Stream | null = stops.length > 1 ? stream(env, phone, stops) : null
+  if (river) scene.add(river.group)
   let vw = 1, vh = 1, dpr = Math.min(devicePixelRatio || 1, phone ? 1.75 : 1.5)
 
   async function open(k: Held) {
@@ -83,6 +86,7 @@ export async function createStage(host: HTMLElement): Promise<Stage> {
     renderer.setPixelRatio(dpr); renderer.setSize(vw, vh)
     camera.aspect = vw / vh; camera.position.z = vh / (2 * Math.tan((FOV * Math.PI) / 360)); camera.near = camera.position.z * 0.12; camera.far = camera.position.z * 4; camera.updateProjectionMatrix()
     for (const k of held) fit(k)
+    river?.lay(vw, vh)
     wake()
   }
 
@@ -124,6 +128,7 @@ export async function createStage(host: HTMLElement): Promise<Stage> {
       sun.position.set(g.x - 520, g.y + 760, 1150); sun.target.position.copy(g)
       if (shadeAt !== S) { shadeAt = S; c.left = c.bottom = -S; c.right = c.top = S; c.near = 10; c.far = 3600; c.updateProjectionMatrix() }
     }
+    if (river) more = river.step({ dt, time, scroll: y, speed, at: at && { x: at.x - vw / 2, y: vh / 2 - at.y } }) || more
     sun.castShadow = !!shade
     renderer.render(scene, camera); drawn++
     // a machine that cannot keep up gets fewer pixels
