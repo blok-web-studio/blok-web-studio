@@ -149,7 +149,7 @@ test('the names the tracker reports match the page', async () => {
   const read = (name) => readFile(new URL(`../${name}`, import.meta.url), 'utf8');
   const [page, tracker] = [await read('site/render.ts'), await read('public/visits.js')];
   const main = page.slice(page.indexOf('<main'));
-  const at = (id) => Math.max(main.indexOf(`id="${id}"`), main.indexOf(`stop('${id}'`), main.indexOf(`steps(c, '${id}'`));
+  const at = (id) => Math.max(main.indexOf(`id="${id}"`), main.indexOf(`pinned('${id}'`));
   const places = SECTIONS.map(at);
   assert.ok(places.every((p) => p >= 0), String(places));
   assert.deepEqual([...places].sort((a, b) => a - b), places);

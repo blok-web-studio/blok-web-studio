@@ -15,7 +15,7 @@ const MAX_HITS_PER_DAY = 300;
 const BOT_RE = /bot|crawl|spider|slurp|preview|headless|lighthouse|monitor|curl|wget|python|axios|node/i;
 const EVENT_RE = /^(saw_brief|started_brief|used_builder|contact:(whatsapp|instagram|email|fiverr)|work:[a-z0-9-]{1,24})$/;
 /** The parts of the home page below the first screen, in page order. The names are ids in site/render.ts. */
-export const SECTIONS = ['craft', 'services', 'work', 'process', 'build', 'care', 'faq', 'brief'];
+export const SECTIONS = ['work', 'services', 'craft', 'process', 'build', 'care', 'faq', 'brief'];
 /** The questions of the brief form, in order. The names are data-q in site/render.ts. */
 export const BRIEF_STEPS = ['projectType', 'budget', 'message', 'who'];
 export const SCENE = ['shown', 'left_early', 'load_error', 'no_webgl', 'reduced_motion'];

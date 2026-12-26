@@ -39,7 +39,7 @@
   });
 
   /* How far they got */
-  var SECTIONS = ['craft', 'services', 'work', 'process', 'build', 'care', 'faq', 'brief'];
+  var SECTIONS = ['work', 'services', 'craft', 'process', 'build', 'care', 'faq', 'brief'];
   var reached = [], timers = {}, question = -1, began = false, last = '';
   var looked = !document.hidden; // the page was in front at some point
   var hiddenAt = looked ? Infinity : 0; // when it first was not. A scene that came later has no fair time

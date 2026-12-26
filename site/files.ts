@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { LINKS, PRICES, SITE, UPDATED, WORK_URLS, money, type Tier, type WorkId } from './config'
 import { en } from './content/en'
 import { errorPage } from './errors'
-import { PAGES, PAGE_FILES } from './pages'
+import { PAGES } from './pages'
 
 const PRIVATE = ['/admin', '/api/', '/trial/']
 /* A named group replaces the general one for that crawler, so every group has to repeat the private paths. */
@@ -82,7 +82,7 @@ ${PAGES.map((p) => `- [${p.name}](${SITE}${p.path}): ${p.description}`).join('\n
 `
 
 /* The service worker does one thing: show the offline page when a page cannot be reached. Everything else goes to the network as usual. */
-const KEPT = ['/offline.html', '/page.css', '/fonts/gabarito.woff2', '/fonts/LOT.otf', '/errors/offline.webp']
+const KEPT = ['/offline.html', '/page.css', '/fonts/host-grotesk.woff2', '/fonts/host-grotesk-ext.woff2', '/errors/offline.webp']
 const worker = (version: string) => `const CACHE = 'offline-${version}', KEPT = ${JSON.stringify(KEPT)}
 // A request the page sends as it closes is lost if it has to pass through here, so the API goes straight to the network
 addEventListener('install', (e) => { skipWaiting(); if (e.addRoutes) e.waitUntil(e.addRoutes({ condition: { urlPattern: new URLPattern({ pathname: '/api/*', baseURL: location.origin }) }, source: 'network' })); e.waitUntil(caches.open(CACHE).then((c) => c.addAll(KEPT))) })
@@ -101,6 +101,6 @@ addEventListener('fetch', (e) => {
 
 const pages = { '404.html': errorPage('lost'), '500.html': errorPage('down'), 'offline.html': errorPage('offline') }
 export const FILES: Record<string, string> = {
-  'robots.txt': robots, 'sitemap.xml': sitemap, 'llms.txt': llms, ...pages, ...PAGE_FILES,
+  'robots.txt': robots, 'sitemap.xml': sitemap, 'llms.txt': llms, ...pages,
   'sw.js': worker(createHash('sha256').update(pages['offline.html'] + UPDATED).digest('hex').slice(0, 8)),
 }

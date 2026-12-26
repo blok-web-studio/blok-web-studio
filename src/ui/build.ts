@@ -53,6 +53,5 @@ export function setupBuilder(c: Content, changed: (parts: PartId[]) => void) {
     draw(); changed(parts)
   })
   draw()
-  return { parts: () => parts, tier, price: () => showPrice($('.quote-price'), c, tier()), names: () => parts.map((p) => c.build.parts[p]), /** The order after a block was moved, or taken off the page, in the scene. */
-    setOrder: (p: PartId[]) => { const gone = parts.find((q) => !p.includes(q)); if (gone) status.textContent = c.build.removed(c.build.parts[gone]); parts = p; draw() } }
+  return { parts: () => parts, tier, price: () => showPrice($('.quote-price'), c, tier()), names: () => parts.map((p) => c.build.parts[p]) }
 }

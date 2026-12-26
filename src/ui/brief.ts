@@ -23,7 +23,7 @@ function recall() {
 export function setupBrief(c: Content, answered: (n: number) => void, finished: (done: boolean, scroll: boolean) => void) {
   const form = document.querySelector<HTMLFormElement>('#brief-form')!, copy = form.parentElement!
   const $ = <T extends HTMLElement>(s: string) => form.querySelector<T>(s)!
-  const go = $<HTMLButtonElement>('.q-go'), back = $<HTMLButtonElement>('.q-back'), note = $('.form-note'), unsentNote = $('.unsent-note'), marks = $('.marks'), run = $('.run'), bead = $('.bead')
+  const go = $<HTMLButtonElement>('.q-go'), back = $<HTMLButtonElement>('.q-back'), note = $('.form-note'), unsentNote = $('.unsent-note'), marks = $('.marks')
   const steps = [...form.querySelectorAll<HTMLElement>('.q')], letters = [...marks.querySelectorAll('button')]
   const done = document.querySelector<HTMLElement>('.done')!, doneText = done.querySelector('p')!
   const undoText = done.querySelector<HTMLElement>('.undo-text')!, undo = done.querySelector<HTMLButtonElement>('.undo')!, again = done.querySelector<HTMLButtonElement>('.again')!, undoNote = done.querySelector<HTMLElement>('.form-note')!
@@ -62,35 +62,13 @@ export function setupBrief(c: Content, answered: (n: number) => void, finished: 
     if (one) {
       steps.forEach((s, k) => { s.hidden = k !== i; s.classList.toggle('back', i < was) })
       back.hidden = i === 0; go.textContent = i === 3 ? c.brief.send : c.brief.next
-      place()
       if (focus) { const f = STEPS[i][0], el = boxes(f).find((b) => b.checked) ?? boxes(f)[0]; el.focus({ preventScroll: true }) }
     }
     tally()
   }
 
-  /* the marble on the budget rail */
-  let beadX = -1
-  function place() {
-    const cups = [...run.querySelectorAll<HTMLElement>('.stopper:not(.unsure)')], i = cups.findIndex((s) => s.querySelector('input')!.checked)
-    bead.classList.toggle('on', i >= 0)
-    if (i < 0) return
-    const x = cups[i].offsetLeft + cups[i].offsetWidth / 2, r = bead.offsetWidth / 2 || 23
-    bead.style.setProperty('--x', x + 'px'); bead.style.setProperty('--r', (((x - Math.max(0, beadX)) / r) * 180) / Math.PI + 'deg'); beadX = x
-  }
-  addEventListener('resize', place)
-  let sliding = false, hand = 0
-  const slide = (ev: PointerEvent) => {
-    const cups = [...run.querySelectorAll<HTMLElement>('.stopper:not(.unsure)')], b = run.getBoundingClientRect()
-    hand = ev.clientX
-    const box = cups[Math.min(4, Math.max(0, Math.floor(((ev.clientX - b.left) / b.width) * 5)))].querySelector('input')!
-    if (!box.checked) { box.checked = true; box.dispatchEvent(new Event('change', { bubbles: true })) }
-  }
-  run.addEventListener('pointerdown', (ev) => { if (ev.isPrimary && ev.clientY - run.getBoundingClientRect().top < 90) { sliding = true; slide(ev) } })
-  addEventListener('pointermove', (ev) => { if (sliding) slide(ev) })
-  addEventListener('pointerup', () => { sliding = false }); addEventListener('pointercancel', () => { sliding = false })
-
   for (const f of FIELDS) for (const b of boxes(f)) {
-    const again = () => { if (b.getAttribute('aria-invalid') === 'true') mark(f, !ok(f)); if (f === 'budget') place(); tally() }
+    const again = () => { if (b.getAttribute('aria-invalid') === 'true') mark(f, !ok(f)); tally() }
     b.addEventListener('input', again); b.addEventListener('change', again)
   }
   // picking a tile with a pointer is an answer, so the next question follows. The keyboard moves through the tiles first
@@ -122,9 +100,8 @@ export function setupBrief(c: Content, answered: (n: number) => void, finished: 
     for (const f of FIELDS) for (const b of boxes(f)) { if (b.type === 'radio') b.checked = b.value === sent.answers[f]; else b.value = sent.answers[f] ?? ''; mark(f, false) }
     askCode(!!sent.answers.code); layoutLine = sent.layoutLine
     done.hidden = true; form.hidden = false; reached = 3
-    place()
   }
-  function startAgain() { closeUndo(); form.reset(); askCode(false); layoutLine = ''; reached = 0; done.hidden = true; form.hidden = false; place(); finished(false, false); show(0) }
+  function startAgain() { closeUndo(); form.reset(); askCode(false); layoutLine = ''; reached = 0; done.hidden = true; form.hidden = false; finished(false, false); show(0) }
   undo.addEventListener('click', async () => {
     const sent = kept
     if (!sent) { closeUndo(); undoNote.textContent = c.brief.unsendErrors.gone; return }
@@ -173,14 +150,6 @@ export function setupBrief(c: Content, answered: (n: number) => void, finished: 
   else if (earlier) { showDone(earlier.answers, earlier); finished(true, false) }
 
   return {
-    /** Where the scene's marble belongs in the budget question: in the cup of the answer, under the finger, or on the block at the end while nothing is picked. */
-    slot() {
-      if (!one || at !== 1 || form.hidden) return null
-      const b = run.getBoundingClientRect(), r = bead.offsetWidth / 2, cups = [...run.querySelectorAll<HTMLElement>('.stopper:not(.unsure)')], i = cups.findIndex((s) => s.querySelector('input')!.checked)
-      if (b.bottom < 0 || b.top > innerHeight) return null
-      const mid = (s: HTMLElement) => s.offsetLeft + s.offsetWidth / 2, x = sliding ? Math.min(mid(cups[4]), Math.max(mid(cups[0]), hand - b.left)) : i >= 0 ? mid(cups[i]) : bead.offsetLeft + r
-      return { x: b.left + x, y: b.top + bead.offsetTop + (sliding || i >= 0 ? r : -r * 0.12), r, held: sliding }
-    },
     /** One question at a time. Without the scene the whole form stays on the page. */
     stepped() { one = true; copy.classList.add('stepped'); marks.hidden = false; const said = unsentNote.textContent; show(at, false); unsentNote.textContent = said },
     /** Carries the builder's choices over, keeping anything already written. */

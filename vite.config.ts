@@ -5,6 +5,7 @@ import { gzipSync } from 'node:zlib'
 import { defineConfig, type Plugin } from 'vite'
 import { briefDev } from './scripts/brief-dev.mjs'
 import { FILES } from './site/files'
+import { PAGE_FILES } from './site/pages'
 import { CONTENT, renderBody, renderHead } from './site/render'
 
 /** robots.txt, sitemap.xml, llms.txt, the error pages and the service worker. `npm run preview` answers unknown addresses with the 404 page, as the host should. */
@@ -28,6 +29,24 @@ function files(): Plugin {
   }
 }
 
+/** The pages of site/pages.ts have no file of their own. Vite treats them as if they had, so they share styles and code with the home page. */
+const root = import.meta.dirname
+const made = Object.fromEntries(Object.keys(PAGE_FILES).map((name) => [resolve(root, name), name]))
+function morePages(): Plugin {
+  return {
+    name: 'blok-more-pages', enforce: 'pre',
+    resolveId: (id) => (id in made ? id : undefined),
+    load: (id) => (id in made ? PAGE_FILES[made[id]] : undefined),
+    configureServer(s) {
+      s.middlewares.use((req, res, next) => {
+        const url = (req.url ?? '').split('?')[0], html = PAGE_FILES[url.slice(1) + 'index.html']
+        if (!html || !url.endsWith('/')) return next()
+        s.transformIndexHtml(url, html).then((out) => { res.setHeader('content-type', 'text/html; charset=utf-8'); res.end(out) }, next)
+      })
+    },
+  }
+}
+
 function pages(): Plugin {
   return {
     name: 'blok-pages',
@@ -48,12 +67,10 @@ function firstLoad(): Plugin {
     transformIndexHtml: {
       order: 'post',
       handler(html, ctx) {
+        if (!html.includes('id="loader"')) return html
         const list: Record<string, [number, number]> = {}, out = Object.values(ctx.bundle ?? {})
         const add = (url: string, size: number, sent: number) => { list['/' + url] = [size, Math.round(sent)] }
-        for (const f of out) if (f.type === 'chunk' && /^(world|lenis)$/.test(f.name)) { const b = Buffer.from(f.code); add(f.fileName, b.length, gzipSync(b).length) }
-        // the decoder for the models
-        for (const f of out) if (f.type === 'asset' && /draco\/draco_(wasm_wrapper\.js|decoder\.wasm)$/.test(f.originalFileNames[0] ?? '')) add(f.fileName, f.source.length, gzipSync(f.source).length)
-        for (const n of ['letters.glb', 'letters.webp', 'platform.glb', 'platform.webp']) { const s = statSync(join(import.meta.dirname, 'public/models', n)).size; add('models/' + n, s, s) }
+        for (const f of out) if (f.type === 'chunk' && /^(stage|lenis)$/.test(f.name)) { const b = Buffer.from(f.code); add(f.fileName, b.length, gzipSync(b).length) }
         return html.replace('</body>', `<script type="application/json" id="load">${JSON.stringify(ctx.bundle ? list : {})}</script></body>`)
       },
     },
@@ -62,10 +79,10 @@ function firstLoad(): Plugin {
 
 export default defineConfig({
   appType: 'mpa',
-  plugins: [pages(), files(), firstLoad(), briefDev()],
+  plugins: [morePages(), pages(), files(), firstLoad(), briefDev()],
   build: {
     target: 'es2022',
     chunkSizeWarningLimit: 900,
-    rollupOptions: { input: { en: resolve(import.meta.dirname, 'index.html'), tr: resolve(import.meta.dirname, 'tr/index.html') } },
+    rollupOptions: { input: { en: resolve(root, 'index.html'), tr: resolve(root, 'tr/index.html'), ...Object.fromEntries(Object.entries(made).map(([file, name]) => [name.replace(/\/index\.html$/, '').replaceAll('/', '-'), file])) } },
   },
 })
