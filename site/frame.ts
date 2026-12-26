@@ -38,30 +38,33 @@ export function header(c: Content, here: Where | '', other: string) {
   <a class="logo" href="${r.home}" aria-label="BLOK."${cur('home')}>${wordmark('logo-svg')}</a>
   <div class="side"><button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-word" data-open="${esc(c.menu)}" data-close="${esc(c.close)}">${esc(c.menu)}</span><i aria-hidden="true"></i></button>
   ${here === 'brief' ? '' : `<a class="top-brief" href="${r.brief}"><span>${esc(c.nav.brief)}</span></a>`}
-  <button class="sound-btn" type="button" aria-pressed="true" aria-label="${esc(c.sound)}" title="${esc(c.sound)}"><i></i><i></i><i></i><i></i></button></div>
-  <div class="menu" id="menu">
+  <button class="sound-btn" type="button" aria-pressed="true" aria-label="${esc(c.sound)}" title="${esc(c.sound)}"><i></i><i></i><i></i><i></i></button>
+  <button class="mood-btn" type="button" aria-label="${esc(c.mood)}" title="${esc(c.mood)}"><i></i></button></div>
+  <div class="menu" id="menu"><div class="menu-body">
     <nav class="menu-links" aria-label="${esc(c.menu)}">${links}</nav>
     <div class="menu-foot"><div class="menu-lang" role="group" aria-label="${esc(c.language)}">${langs}</div><a class="menu-brief" href="${r.brief}">${esc(c.nav.brief)}</a><a href="mailto:${LINKS.email}">${LINKS.email}</a></div>
-  </div>
+  </div></div>
 </header><i class="far" aria-hidden="true"></i>`
 }
 
 export function footer(c: Content, pages: { path: string; name: string }[], other: string, here: Where | '' = '') {
+  // where scrolling on past the end leads
+  const round = ['home', 'services', 'work', 'process', 'build', 'pricing', 'brief'] as const, after = here ? round[(round.indexOf(here) + 1) % round.length] : 'brief'
   const r = ROUTES[c.lang], line = Array.from({ length: 4 }, () => `<span>${esc(c.nav.brief)}</span><i></i>`).join('')
   return `<footer class="foot">
   ${here === 'brief' ? '' : `<a class="run" href="${r.brief}"><span class="sr">${esc(c.nav.brief)}</span><span class="run-row" aria-hidden="true">${line}${line}</span></a>`}
   <div class="foot-in"><ul class="foot-big"><li><a href="mailto:${LINKS.email}">${LINKS.email}</a></li><li><a href="${LINKS.whatsapp}" target="_blank" rel="noopener">WhatsApp ${LINKS.whatsappLabel}</a></li></ul>
   <div class="foot-cols"><ul>${(['services', 'work', 'process', 'build', 'pricing', 'brief'] as const).map((k) => `<li><a href="${r[k]}">${esc(c.nav[k])}</a></li>`).join('')}</ul>
   <ul>${pages.map((p) => `<li><a href="${p.path}">${esc(p.name)}</a></li>`).join('')}<li><a href="${r.brief}#faq">${esc(c.footer.questions)}</a></li><li><a href="/privacy.html">${esc(c.footer.privacy)}</a></li></ul>
-  <ul><li><a href="${LINKS.instagram}" target="_blank" rel="noopener">Instagram</a></li><li><a href="${LINKS.fiverr}" target="_blank" rel="noopener">Fiverr</a></li><li><a href="${other}" hreflang="${c.lang === 'en' ? 'tr' : 'en'}" lang="${c.lang === 'en' ? 'tr' : 'en'}">${c.lang === 'en' ? 'Türkçe' : 'English'}</a></li></ul></div></div>
-  <p class="foot-clock"><span>${esc(c.footer.place)}</span> <time data-clock>--:--:--</time></p>
+  <ul><li><a href="${LINKS.instagram}" target="_blank" rel="noopener">Instagram</a></li><li><a href="${LINKS.fiverr}" target="_blank" rel="noopener">Fiverr</a></li><li><a href="${other}" hreflang="${c.lang === 'en' ? 'tr' : 'en'}" lang="${c.lang === 'en' ? 'tr' : 'en'}">${c.lang === 'en' ? 'Türkçe' : 'English'}</a></li><li>${esc(c.footer.place)}</li></ul></div></div>
   ${act(c, 'word', 'word', 'foot-word', 'data-full')}
-</footer>`
+</footer>
+<a class="onward" href="${r[after]}" tabindex="-1" aria-hidden="true" hidden><i></i><span>${esc(c.onward)}</span><b>${esc(after === 'home' ? c.home : c.nav[after])}</b></a>`
 }
 
 /** What every head has besides its title and its structured data. `loading` covers the page until its scene stands. */
 export const headEnd = (loading: boolean, forward?: Record<string, string>) => `<link rel="preload" href="/node_modules/@fontsource-variable/host-grotesk/files/host-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<script>${forward ? `(function (m) { var to = m[location.hash.slice(1)]; if (to) { to = to.split('#'); location.replace(to[0] + location.search + (to[1] ? '#' + to[1] : '')) } })(${JSON.stringify(forward)});` : ''}(function (r) { r.classList.remove('no-world', 'no-js'); try { if (sessionStorage.getItem('blok-passage') === '1') { r.classList.add('arriving'${loading ? ", 'visited'" : ''}); r.style.setProperty('--going', JSON.stringify(sessionStorage.getItem('blok-passage-name') || '')) } } catch (e) {} ${loading ? "if (!r.classList.contains('visited') && !matchMedia('(prefers-reduced-motion: reduce)').matches) r.classList.add('loading', 'covered');" : ''} addEventListener('error', function (e) { if (e.target.type !== 'module') return; r.classList.remove('loading', 'covered', 'arriving'); r.classList.add('no-world', 'no-js'); document.querySelectorAll('.still[data-src]').forEach(function (i) { i.src = i.dataset.src }) }, true) })(document.documentElement)</script>
+${loading ? '<link rel="preload" href="/fonts/lot.woff2" as="font" type="font/woff2" crossorigin>\n' : ''}<script>${forward ? `(function (m) { var to = m[location.hash.slice(1)]; if (to) { to = to.split('#'); location.replace(to[0] + location.search + (to[1] ? '#' + to[1] : '')) } })(${JSON.stringify(forward)});` : ''}(function (r) { r.classList.remove('no-world', 'no-js'); r.dataset.own = r.classList.contains('dark') ? '1' : ''; try { if (localStorage.getItem('blok-mood') === 'aurora') r.classList.add('aurora', 'dark') } catch (e) {} try { if (sessionStorage.getItem('blok-passage') === '1') { r.classList.add('arriving'${loading ? ", 'visited'" : ''}); r.style.setProperty('--going', JSON.stringify(sessionStorage.getItem('blok-passage-name') || '')) } } catch (e) {} ${loading ? "if (!r.classList.contains('visited') && !matchMedia('(prefers-reduced-motion: reduce)').matches) r.classList.add('loading', 'covered');" : ''} addEventListener('error', function (e) { if (e.target.type !== 'module') return; r.classList.remove('loading', 'covered', 'arriving'); r.classList.add('no-world', 'no-js'); document.querySelectorAll('.still[data-src]').forEach(function (i) { i.src = i.dataset.src }) }, true); window.__first = []; [window, document].forEach(function (t) { var add = t.addEventListener; t.addEventListener = function (n, f, o) { window.__first.push([t, n, f, o]); add.call(t, n, f, o) } }) })(document.documentElement)</script>
 <script defer src="/visits.js"></script>`
 
 export const social = (title: string, description: string, url: string, lang: string, type = 'website', alt = en.ogAlt) => `<meta property="og:title" content="${esc(title)}"><meta name="twitter:title" content="${esc(title)}">

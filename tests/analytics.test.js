@@ -149,8 +149,8 @@ test('the names the tracker reports match the page', async () => {
   const read = (name) => readFile(new URL(`../${name}`, import.meta.url), 'utf8');
   const [page, tracker] = [await read('site/render.ts'), await read('public/visits.js')];
   const main = page.slice(page.indexOf('<main'));
-  // the sections are spread over the pages of the site, and two are made by walk()
-  for (const id of SECTIONS) assert.ok(main.includes(`id="${id}"`) || page.includes(`walk(c, '${id}'`), id);
+  // the sections are spread over the pages of the site, and two are made by journey(), above the pages
+  for (const id of SECTIONS) assert.ok(page.includes(`id="${id}"`), id);
   assert.deepEqual([...main.matchAll(/data-q="(\w+)"/g)].map((m) => m[1]), BRIEF_STEPS);
   assert.ok(tracker.includes(`var SECTIONS = [${SECTIONS.map((x) => `'${x}'`).join(', ')}];`));
 });

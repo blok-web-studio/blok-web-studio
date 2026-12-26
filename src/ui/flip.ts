@@ -12,8 +12,8 @@ function way(ch: string, n: number) {
 }
 const running = new WeakMap<HTMLElement, number>()
 
-/** Turns the text of an element into `text`. Afterwards it is plain text again. With `was`, only the characters that differ from it turn, counted from the end. With `digits`, only numbers do. */
-export function flip(el: HTMLElement, text = el.textContent ?? '', wait = 0, { was = '', digits = false } = {}) {
+/** Turns the text of an element into `text`. Afterwards it is plain text again. With `was`, only the characters that differ from it turn, counted from the end. With `digits`, only numbers do. `turns` is how many letters pass before the right one. */
+export function flip(el: HTMLElement, text = el.textContent ?? '', wait = 0, { was = '', digits = false, turns = 2 } = {}) {
   const turn = (running.get(el) ?? 0) + 1; running.set(el, turn)
   if (still || !text.trim()) { el.textContent = text; return }
   const read = document.createElement('span'), show = document.createElement('span'); read.className = 'sr'; read.textContent = text; show.className = 'flip'; show.setAttribute('aria-hidden', 'true')
@@ -23,7 +23,7 @@ export function flip(el: HTMLElement, text = el.textContent ?? '', wait = 0, { w
     const box = document.createElement('span'); box.className = 'flip-w'
     for (const ch of word) {
       const cell = document.createElement('span'); cell.className = 'flip-c'; cell.textContent = ch
-      const num = /\d/.test(ch), n = num ? Math.min(8, 4 + (at % 9 >> 1)) : 2, old = was[was.length - text.length + seen++], faces = (was && old === ch) || (digits && !num) ? null : way(ch, n)
+      const num = /\d/.test(ch), n = num ? Math.min(8, 4 + (at % 9 >> 1)) : turns, old = was[was.length - text.length + seen++], faces = (was && old === ch) || (digits && !num) ? null : way(ch, n)
       if (faces) {
         cell.classList.add('turning'); const drum = document.createElement('span'); drum.className = 'drum'
         faces.forEach((f, i) => { const s = document.createElement('span'); s.textContent = f; s.style.transform = `rotateX(${-i * FACE}deg) translateZ(1.32em)`; drum.append(s) })
@@ -33,14 +33,14 @@ export function flip(el: HTMLElement, text = el.textContent ?? '', wait = 0, { w
     }
     show.append(box)
   }
-  el.replaceChildren(read, show)
+  el.dispatchEvent(new Event('flipping', { bubbles: true })); el.replaceChildren(read, show)
   let last: Animation | null = null, longest = 0
   for (const [drum, n, i] of drums) {
     const steps = Array.from({ length: n + 1 }, (_, k) => ({ transform: `translateZ(-1.32em) rotateX(${k * FACE}deg)`, offset: 1 - (1 - k / n) ** 0.62, easing: 'cubic-bezier(.45,0,.25,1.35)' })), ms = 420 + n * 95, delay = wait + Math.min(i * 34, 700)
     const a = drum.animate(steps, { duration: ms, delay, fill: 'both' }); if (ms + delay > longest) { longest = ms + delay; last = a }
   }
-  const end = () => { if (running.get(el) === turn) el.textContent = text }
-  if (!el.matches('[data-clock]')) for (let i = 0; i < Math.min(9, drums.length + 3); i++) setTimeout(() => feel.play('tick', 0.55), wait + 90 + i * (longest - wait) / 11)
+  const end = () => { if (running.get(el) === turn) { el.textContent = text; el.dispatchEvent(new Event('flipped', { bubbles: true })) } }
+  for (let i = 0; i < Math.min(9, drums.length + 3); i++) setTimeout(() => feel.play('tick', 0.55), wait + 90 + i * (longest - wait) / 11)
   if (last) last.onfinish = end; else end()
 }
 

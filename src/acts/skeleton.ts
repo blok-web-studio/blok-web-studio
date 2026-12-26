@@ -13,7 +13,7 @@ const FRAG = /* glsl */ `
   #define D ${D}
   #define B ${B}
   uniform vec4 uFrame; uniform vec4 uP[P], uD[D], uB[B]; uniform vec4 uPc[P], uDc[D], uBc[B]; uniform vec3 uFrameC;
-  uniform vec4 uBall; uniform vec2 uLook, uAt; uniform float uGap, uTime, uPx, uOpen, uNight;
+  uniform vec4 uBall; uniform vec2 uLook, uAt, uHalf; uniform float uGap, uTime, uPx, uOpen, uNight;
   varying vec2 vP;
   float box(vec2 p, vec4 b, float r){ r = min(r, min(b.z,b.w)); vec2 q = abs(p-b.xy)-b.zw+r; return length(max(q,0.))+min(max(q.x,q.y),0.)-r; }
   float smax(float a, float b, float k){ float h = max(k-abs(a-b),0.)/k; return max(a,b)+h*h*k*.25; }
@@ -30,7 +30,7 @@ const FRAG = /* glsl */ `
     vec2 p = vP; vec4 f = uFrame; float R = f.w*.075;
     vec2 far = uLook*vec2(9.,9.);
     float d0 = box(p, f, R), sh = box(p-vec2(26.,-40.), f, R*1.4);
-    float shade = exp(-max(sh,0.)*max(sh,0.)/2600.)*mix(.24,.5,uNight)*uOpen;
+    float shade = exp(-max(sh,0.)*max(sh,0.)/2600.)*mix(.24,.5,uNight)*uOpen*smoothstep(0.,90.,uHalf.x-abs(p.x))*smoothstep(0.,90.,uHalf.y-abs(p.y));
     vec3 col = vec3(0.); float a = shade;
     // a slow band of light from a window lies over everything
     float band = smoothstep(.0,.5,sin((p.x*.8+p.y)*.0036 + uLook.x*.9 + .5)); band = band*band;
@@ -77,7 +77,7 @@ const slot = (i: number): Slot => ({ v: new Float32Array(8), goal: new Float32Ar
 
 const skeleton: MakeAct = ({ el }) => {
   const group = new THREE.Group(), v4 = (n: number) => Array.from({ length: n }, () => new THREE.Vector4())
-  const u = { uFrame: { value: new THREE.Vector4() }, uFrameC: { value: new THREE.Color() }, uP: { value: v4(P) }, uD: { value: v4(D) }, uB: { value: v4(B) }, uPc: { value: v4(P) }, uDc: { value: v4(D) }, uBc: { value: v4(B) }, uBall: { value: new THREE.Vector4() }, uLook: { value: new THREE.Vector2() }, uAt: { value: new THREE.Vector2(9999, 9999) }, uGap: { value: 10 }, uTime: { value: 0 }, uPx: { value: 1 }, uOpen: { value: 0 }, uNight: { value: Number('night' in el.dataset) } }
+  const u = { uFrame: { value: new THREE.Vector4() }, uFrameC: { value: new THREE.Color() }, uP: { value: v4(P) }, uD: { value: v4(D) }, uB: { value: v4(B) }, uPc: { value: v4(P) }, uDc: { value: v4(D) }, uBc: { value: v4(B) }, uBall: { value: new THREE.Vector4() }, uLook: { value: new THREE.Vector2() }, uHalf: { value: new THREE.Vector2(1, 1) }, uAt: { value: new THREE.Vector2(9999, 9999) }, uGap: { value: 10 }, uTime: { value: 0 }, uPx: { value: 1 }, uOpen: { value: 0 }, uNight: { value: Number('night' in el.dataset) } }
   const mat = new THREE.ShaderMaterial({ uniforms: u, transparent: true, premultipliedAlpha: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: FRAG })
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); mesh.frustumCulled = false; group.add(mesh)
   const slots = { frame: slot(2), ball: slot(3), p: Array.from({ length: P }, (_, i) => slot(i)), d: Array.from({ length: D }, (_, i) => slot(i + 2)), b: Array.from({ length: B }, (_, i) => slot(i + 1)) }
@@ -116,7 +116,7 @@ const skeleton: MakeAct = ({ el }) => {
   }
   return {
     group,
-    size(w, h) { W = w; H = h; mesh.geometry.dispose(); mesh.geometry = new THREE.PlaneGeometry(w + 160, h + 160); aim(); for (const s of all) if (open > 0.5) s.wait = 0 },
+    size(w, h) { W = w; H = h; mesh.geometry.dispose(); mesh.geometry = new THREE.PlaneGeometry(w + 260, h + 260); u.uHalf.value.set(w / 2 + 130, h / 2 + 130); aim(); for (const s of all) if (open > 0.5) s.wait = 0 },
     tell(what, value) { if (what === 'layout') show(LAYOUTS[value as string]); else if (what === 'parts') { now = own(value as never, places); aim() } },
     step({ dt, time, look, at, pin }) {
       if (steps.length > 1) show(LAYOUTS[steps[Math.min(steps.length - 1, Math.floor(pin * steps.length * 0.9999))]])

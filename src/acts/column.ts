@@ -1,0 +1,58 @@
+/*
+ * The prices as one column of glass blocks. It stands as high as the price someone looks at, on a true scale,
+ * with a colour for each kind of site. Blocks drop in from above to reach a higher price and lift off again for a lower one.
+ */
+import * as THREE from 'three'
+import { dice } from '../blocks/cube'
+import { instanced } from '../blocks/instanced'
+import type { MakeAct } from '../stage'
+import { feel } from '../ui/feel'
+
+const PLACE = /* glsl */ `
+  attribute vec4 aAt; attribute vec3 aMore; attribute vec3 aTone; uniform float uLevel, uTime, uRow, uHigh; uniform vec3 uHand;
+  void place(out vec3 P, out vec3 N){
+    float row = aAt.w, seed = aMore.x, loose = aMore.y, side = aMore.z, k = clamp((uLevel-row)*1.34-seed*.34,0.,1.); k = k*k*(3.-2.*k);
+    // crumbs ride on top of whatever height the column has
+    vec3 p = aAt.xyz; float show = k; if (loose>.5) { p.y = uLevel*uRow + aAt.y + sin(uTime*.8+seed*30.)*side*.5; show = 1.; }
+    else { p.y += (1.-k)*(uHigh*.28+seed*90.); p.xz *= 1.+(1.-k)*(.5+seed); }
+    vec2 d = p.xy-uHand.xy; float near = exp(-dot(d,d)/(uHand.z*uHand.z+1.))*step(1.,uHand.z); p.xz += normalize(aAt.xz+.01)*near*side*(.5+seed*1.3);
+    float a = loose*(uTime*.4+seed*6.) + (1.-show)*(seed-.5)*5. + near*(seed-.5)*1.6, c = cos(a), s = sin(a); vec3 z = vec3(side)*(loose>.5?1.:.975)*smoothstep(0.,.45,show); float e = z.x*.15;
+    vec3 q = corner*(z*.5-e)+position*e, n = normal; q.xz = mat2(c,-s,s,c)*q.xz; n.xz = mat2(c,-s,s,c)*n.xz; q.yz = mat2(c,-s,s,c)*q.yz*loose + q.yz*(1.-loose); P = p+q; N = n;
+    vTint = aTone*(.85+.4*seed); vLow = clamp(corner.y*.5+.5,0.,1.);
+  }`
+const TONES: [number, number, number][] = [[0.67, 0.0135, 0.03], [0.012, 0.012, 0.015], [0.72, 0.65, 0.57], [0.67, 0.0135, 0.03]], WIDE = 5, ROWS = 27
+
+const column: MakeAct = ({ el, env }) => {
+  const group = new THREE.Group(), turn = new THREE.Group(), values = (el.dataset.values ?? '400,1000,1800,3000').split(',').map(Number), most = Math.max(...values)
+  const u = { uLevel: { value: 0 }, uTime: { value: 0 }, uRow: { value: 20 }, uHigh: { value: 500 }, uHand: { value: new THREE.Vector3() } }, set = instanced(env, u, PLACE, 0.1, { glass: true }); turn.add(set.mesh); group.add(turn)
+  const rows = [...document.querySelectorAll<HTMLElement>('[data-level]')], touch = matchMedia('(hover: none)').matches
+  let W = 1, H = 1, on = -1, goal = 0, speed = 0, wait = 0.5, steps = 0, last = 0
+  const pick = (i: number) => { if (i === on) return; on = i; goal = ((values[i] ?? most) / most) * ROWS; rows.forEach((r, k) => r.classList.toggle('on', k === i)) }
+  rows.forEach((r, i) => { r.addEventListener('pointerenter', () => { steps = 99; pick(i) }); r.addEventListener('focusin', () => { steps = 99; pick(i) }) })
+  return {
+    group,
+    size(w, h) {
+      W = w; H = h; const s = Math.min((h * 0.8) / ROWS, w / (WIDE * 2.1)), foot = -h * 0.46, r = dice(4), at: number[] = [], more: number[] = [], tone: number[] = []
+      const band = (row: number) => { const v = ((row + 0.5) / ROWS) * most; return TONES[Math.max(0, values.findIndex((x) => v < x)) % TONES.length] }
+      // from the back to the front, because one sees through them
+      for (let z = 0; z < WIDE; z++) for (let y = 0; y < ROWS; y++) for (let x = 0; x < WIDE; x++) {
+        if (x && z && x < WIDE - 1 && z < WIDE - 1 && y % 3) continue
+        at.push((x - (WIDE - 1) / 2) * s, (y + 0.5) * s, (z - (WIDE - 1) / 2) * s, y); more.push(r(), 0, s); tone.push(...(r() < 0.025 ? [0.86, 0.81, 0.75] : band(y)))
+      }
+      for (let i = 0; i < 46; i++) { const e = r(); at.push((r() - 0.5) * WIDE * s * (1.15 + e * 0.5), (0.5 + e * e * 4.2) * s, (r() - 0.5) * WIDE * s, -1); more.push(r(), 1, s * (0.42 - e * 0.26)); tone.push(...TONES[i % 4]) }
+      set.fill({ aAt: [at, 4], aMore: [more, 3], aTone: [tone, 3] }); u.uRow.value = s; u.uHigh.value = h; turn.position.y = foot
+    },
+    shadow: () => Math.max(W, H) * 0.6,
+    step({ dt, time, at, look }) {
+      // it shows the prices one after another once, and then waits for a pointer. On a phone it follows the row in the middle of the screen
+      if (steps < values.length) { wait -= dt; if (wait <= 0) { pick(steps++); wait = 0.62 } }
+      else if (touch) { let best = 0, d = 1e9; rows.forEach((r, i) => { const b = r.getBoundingClientRect(), q = Math.abs(b.top + b.height / 2 - innerHeight * 0.62); if (q < d) { d = q; best = i } }); pick(best) }
+      const h = Math.min(dt, 0.034) / 2; for (let i = 0; i < 2; i++) { speed += ((goal - u.uLevel.value) * 24 - speed * 8.6) * h; u.uLevel.value += speed * h }
+      const now = Math.floor(u.uLevel.value / 2); if (now !== last) { last = now; feel.play('block', 0.45, 0.4) }
+      u.uTime.value = time; const inside = at && Math.abs(at.x) < W / 2 && Math.abs(at.y) < H / 2; if (at) { u.uHand.value.x = at.x; u.uHand.value.y = at.y - turn.position.y } u.uHand.value.z += ((inside ? H * 0.1 : 0) - u.uHand.value.z) * (1 - Math.exp(-dt * 5))
+      turn.rotation.set(0.16 - look.y * 0.05, 0.62 + look.x * 0.22 + Math.sin(time * 0.25) * 0.08, 0)
+      return true
+    },
+  }
+}
+export default column

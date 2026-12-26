@@ -4,7 +4,7 @@
  * Only facts that can be checked go in here. A demo is always called a demo.
  */
 import { LINKS, PRICES, SITE, UPDATED, WORK_URLS, money, type WorkId } from './config'
-import { en, type Content } from './content/en'
+import { en } from './content/en'
 import { act, esc, file, footer, header, headEnd, roll, sheet, social } from './frame'
 
 const T = PRICES.tiers
@@ -253,24 +253,6 @@ function compose(html: string) {
     return `<section class="part"><h2 data-rise>${title}</h2><div class="part-copy">${rest.trim()}</div>${figures.join('')}</section>`
   }).join('\n')
 }
-
-/** The rest of the English price page, below the starting prices. */
-export const pricingMore = (c: Content) => (c.lang !== 'en' ? '' : compose(`<h2>Not on the list</h2>
-<p>We also redesign sites. Send the address of yours in the brief and we will quote it. Interactive 3D has <a href="/interactive-3d-websites/">its own page</a>.</p>
-<h2>What changes the price</h2>
-<ul>
-<li>More pages, or more kinds of page</li>
-<li>Payments, bookings, accounts, or a link to a system you already use</li>
-<li>3D models, and what visitors can do with them</li>
-<li>A second language</li>
-</ul>
-<h2>Which one do you need?</h2>
-<p>If people only need to find you, trust you and get in touch, take the one-page site. If you sell several services that people search for separately, take the business site, because each service needs its own page to be found. Take a shop when you want payment online, and 3D when a photo does not show what you sell.</p>
-<h2>Before you ask</h2>
-${faq([
-  ['I am in the US, the UK, Canada or Australia. Does that change anything?', 'The price is the same in every country. We are in Istanbul and work in writing, in English, so you are not tied to our hours. If you would rather meet in person, a local studio is the better choice.'],
-  ['Do you do cheaper sites?', `No. Below ${money(T.page)}, a site builder such as Squarespace or Wix will serve you better than we can.`],
-])}`))
 
 function render(p: Page) {
   const [label, href] = p.action ?? [], away = href?.startsWith('http') ? ' target="_blank" rel="noopener"' : ''

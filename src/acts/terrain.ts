@@ -1,6 +1,6 @@
 /*
  * The opening: a field of blocks with something large and slow moving about under it. It comes to the pointer.
- * As the page scrolls, all of it runs together and pours into the stream below.
+ * As the page scrolls, the blocks leave it one after another, run together and swim on as the stream. They are the same blocks all the way down.
  * The field has no border. Towards its rim the blocks split into four, then into sixteen, and fewer of them are left, until there are none.
  */
 import * as THREE from 'three'
@@ -8,10 +8,21 @@ import { dice } from '../blocks/cube'
 import { instanced } from '../blocks/instanced'
 import type { MakeAct } from '../stage'
 import { feel } from '../ui/feel'
+import { K, course } from './stream'
 
 const LEAN = -1.02, VERT = /* glsl */ `
   attribute vec4 aAt; attribute vec2 aMore;
-  uniform float uTime, uIn, uHigh, uFar; uniform vec3 uBall, uTail; uniform vec4 uRing; uniform float uPour; uniform vec3 uMouth;
+  uniform float uTime, uIn, uHigh, uFar; uniform vec3 uBall, uTail; uniform vec4 uRing; uniform float uPour, uPull, uTiny;
+  uniform sampler2D tPath; uniform float uLen, uFrom, uSpan, uFlow, uFat, uRush, uLift; uniform vec2 uOff; uniform mat3 uTilt; uniform vec4 uHand;
+  vec2 on(float s){ float x = clamp(s/uLen,0.,1.)*${K - 1}.; int i = int(floor(x)); return mix(texelFetch(tPath, ivec2(i,0),0).xy, texelFetch(tPath, ivec2(min(i+1,${K - 1}),0),0).xy, fract(x)); }
+  mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c,-s,s,c); }
+  /** A block's place in the stream, s pixels from where it begins. */
+  vec3 swim(float s, float a0, float wide, float seed){
+    vec2 c = on(s), t = normalize(on(s+12.)-on(s-12.)+vec2(1e-4,0.)); float end = smoothstep(uLen,uLen-640.,s), a = a0 + s*.0026, r = wide*uFat*(1.+.28*sin(s*.0031+1.))*mix(2.1,1.,end);
+    vec3 p = vec3(c + vec2(-t.y,t.x)*cos(a)*r, sin(a)*r-90.);
+    // scrolling drags at it: the blocks trail behind, each by its own weight, and the whole stream swings
+    p.y -= uRush*(10.+58.*seed); p.xy += vec2(-t.y,t.x)*sin(s*.0052-uTime*2.2)*uRush*34.; p.xy += uOff;
+    vec2 d = p.xy-uHand.xy; float push = exp(-dot(d,d)/(uHand.z*uHand.z))*uHand.w; p.xy += normalize(d+.01)*push*uHand.z*(.3+.45*seed); p.z += push*60.*seed; return p; }
   float hill(vec2 p, vec3 b){ float d = length(p-b.xy)/b.z; return exp(-d*d*1.35); }
   float rise(vec2 p){
     float swell = sin(p.x*.0052+uTime*.5)*cos(p.y*.0071-uTime*.38) + .5*sin((p.x-p.y)*.0093+uTime*.6);
@@ -22,7 +33,7 @@ const LEAN = -1.02, VERT = /* glsl */ `
     vec2 at = aAt.xy; float side = aAt.z, seed = aAt.w, in0 = aMore.x, rim = max(in0,0.);
     float up = rise(at), k = up/uHigh;
     // each block follows a little sooner or later than its neighbour, which is what makes them read as blocks
-    up += (seed-.5)*(16.+26.*smoothstep(.1,.6,k)) ;
+    up += (seed-.5)*(16.+26.*smoothstep(.1,.6,k)) + uPull*(.25+1.1*seed);
     float in1 = clamp(uIn*1.7 - length(at)*.00085 - seed*.25, 0., 1.); in1 = 1.-pow(1.-in1,3.);
     // out at the rim they come loose, hang a little higher and turn lazily
     float loose = smoothstep(.35,1.,rim);
@@ -32,29 +43,33 @@ const LEAN = -1.02, VERT = /* glsl */ `
     float e = min(size.x,size.z)*.17, a = loose*(sin(uTime*.35+seed*30.)*.5+seed-.5), c = cos(a), s = sin(a);
     vec3 q = corner*(size*.5-e)+position*e; vec3 n = normal;
     q.xz = mat2(c,-s,s,c)*q.xz; n.xz = mat2(c,-s,s,c)*n.xz;
-    // the way to the stream: the nearest leave first, each along its own bend, down to the size of what swims there
-    float run = clamp(uPour*2.05 - length(at-uMouth.xy)*uFar - seed*.22, 0., 1.), go = run*run*(3.-2.*run); vec3 home = vec3(at,z);
-    if (run > 0.) {
-      float small = 6. + seed*seed*seed*22.; vec3 sq = vec3(small); float se = small*.17, turn_ = go*(5.+7.*seed); vec3 q2 = corner*(sq*.5-se)+position*se;
-      q = mix(q, q2, smoothstep(0.,.55,go)); float tc = cos(turn_), ts = sin(turn_); mat2 T = mat2(tc,-ts,ts,tc); q.yz = T*q.yz; n.yz = T*n.yz; q.xy = T*q.xy; n.xy = T*n.xy; q *= 1.-smoothstep(.93,1.,run);
-      vec3 bend = mix(home,uMouth,.5) + vec3((seed-.5)*260., 60.*(seed-.5), 150.+160.*seed), a1 = mix(home,bend,go); home = mix(a1, mix(bend, uMouth+vec3((seed-.5)*44.,0.,(fract(seed*7.)-.5)*44.), go), go);
+    q = uTilt*q; n = uTilt*n; vec3 home = uTilt*vec3(at,z); home.y += uLift; float run = 0.;
+    float go = uPour*1.62 - length(at*vec2(.55,1.)-vec2(0.,-uFar))/(uFar*2.4)*.5 - seed*.14;
+    if (go > 0.) {
+      // its place among the others down there, and how long the way to it is: over the edge of the field, then along the stream
+      float slot = uFrom + mod(fract(seed*61.7)*uSpan + uFlow*(.82+.36*seed) - uFrom, uSpan), a0 = fract(seed*17.3)*6.283, wide = sqrt(fract(seed*37.1))*mix(1.,1.9,uTiny); go = min(1., go/.62); go = go*go*(3.-2.*go);
+      vec3 in_ = swim(0.,a0,wide,seed); float fall = distance(home,in_)*1.08, way = go*(fall+slot-0.); run = smoothstep(0.,1.,way/(fall+90.)); vec3 to;
+      if (way < fall) { float f = way/fall; vec3 bend = vec3(mix(in_.x,home.x,.3), mix(in_.y,home.y,.42), 40.+120.*seed); to = mix(mix(home,bend,f), mix(bend,in_,f), f); } else to = swim(way-fall,a0,wide,seed);
+      float s = max(0.,way-fall), small = mix(5.+seed*seed*seed*21., 2.4+seed*3.6, uTiny)*mix(.42,1.,smoothstep(uLen,uLen-640.,s))*smoothstep(uLen,uLen-70.,s)*mix(1.,smoothstep(0.,520.,s+seed*160.),smoothstep(.82,1.,uPour)); vec3 sq = vec3(small)*vec3(1.,.75+.5*fract(seed*3.),.75+.5*fract(seed*5.)); float se = small*.15, w = run*(seed*6.283*2. + s*.002 + sin(uTime*.35+seed*30.)*.7);
+      q = mix(q, corner*(sq*.5-se)+position*se, run); q.yz = rot(w)*q.yz; n.yz = rot(w)*n.yz; q.xy = rot(w*.6)*q.xy; n.xy = rot(w*.6)*n.xy; home = to;
     }
     P = q + home; N = n;
     vec3 ink = vec3(.0085,.0085,.0105), red = vec3(.67,.0135,.03), ivory = vec3(.88,.83,.77);
     float heat = smoothstep(.2,.62, k + (seed-.5)*.22);
     vTint = mix(ink*(1.+seed*1.6), red, heat);
     vTint = mix(vTint, ivory, step(.955,aMore.y)*smoothstep(.1,.5,k) + step(.985,aMore.y)*(1.-smoothstep(.1,.5,k)));
-    vTint = mix(vTint, seed>.14 ? red : ink, smoothstep(.1,.7,run));
+    vTint = mix(vTint, aMore.y>.95 ? ivory : seed>.12 ? red*(.8+.4*seed) : ink, smoothstep(.15,.95,run));
     vLow = clamp((position.z*e + corner.z*(size.z*.5-e))/max(size.z,1.)+.5,0.,1.);
   }`
 
-const terrain: MakeAct = ({ env, phone }) => {
+const terrain: MakeAct = ({ env, phone, el }) => {
   const group = new THREE.Group(), tilt = new THREE.Group(); group.add(tilt)
-  const u = { uTime: { value: 0 }, uIn: { value: 0 }, uHigh: { value: 150 }, uBall: { value: new THREE.Vector3(0, 0, 200) }, uTail: { value: new THREE.Vector3(0, 0, 150) }, uRing: { value: new THREE.Vector4(0, 0, 0, 0) }, uPour: { value: 0 }, uFar: { value: 0.001 }, uMouth: { value: new THREE.Vector3() } }
-  const field = instanced(env, u, VERT, 0.1, { glass: true }), crumbs = instanced(env, u, VERT, 0.12, { glass: true, plain: true }); crumbs.mesh.castShadow = false
+  const way = course(phone), u = { uTime: { value: 0 }, uIn: { value: 0 }, uHigh: { value: 150 }, uBall: { value: new THREE.Vector3(0, 0, 200) }, uTail: { value: new THREE.Vector3(0, 0, 150) }, uRing: { value: new THREE.Vector4(0, 0, 0, 0) }, uPour: { value: 0 }, uFar: { value: 500 }, uPull: { value: 0 }, uFlow: { value: 0 }, uFat: { value: 24 }, uRush: { value: 0 }, uLift: { value: 0 }, uOff: { value: new THREE.Vector2() }, uTilt: { value: new THREE.Matrix3() }, uHand: { value: new THREE.Vector4(0, 0, 1, 0) }, ...way.u }
+  const field = instanced(env, { ...u, uTiny: { value: 0 } }, VERT, 0.1, { glass: true }), crumbs = instanced(env, { ...u, uTiny: { value: 1 } }, VERT, 0.12, { glass: true, plain: true }); crumbs.mesh.castShadow = false
   // the shadow comes from plain blocks standing in the same places, which nobody sees
-  const shade = instanced(env, u, VERT, 0.5, { plain: true }); field.mesh.castShadow = false; (shade.mesh.material as THREE.Material).colorWrite = false; (shade.mesh.material as THREE.Material).depthWrite = false; shade.mesh.receiveShadow = false; tilt.add(field.mesh, crumbs.mesh, shade.mesh)
-  const mouth = new THREE.Vector3(0, -600, -90)
+  const shade = instanced(env, { ...u, uTiny: { value: 0 } }, VERT, 0.5, { plain: true }); field.mesh.castShadow = false; (shade.mesh.material as THREE.Material).colorWrite = false; (shade.mesh.material as THREE.Material).depthWrite = false; shade.mesh.receiveShadow = false; group.add(field.mesh, crumbs.mesh, shade.mesh)
+  /** Everything that depends on where things stand on the page. */
+  const settle = () => { if (!way.there) return; way.lay(innerWidth, innerHeight); const b = el.getBoundingClientRect(); u.uOff.value.set(innerWidth / 2 - b.left - b.width / 2, b.top + scrollY - feel.pull + b.height / 2); u.uFat.value = Math.max(12, innerWidth * 0.021) }
 
   let W = 1, H = 1, bx = 0, by = 0, qx = 0, qy = 0, ringOn = 0, inn = 0, over = -1
   function deal(w: number, h: number) {
@@ -72,23 +87,27 @@ const terrain: MakeAct = ({ env, phone }) => {
         if (r() < stay) put(X, Y, s * (split === 4 ? 0.7 + r() * 0.5 : 1), Math.min(1, Math.max(0, (0.3 - e) / 0.42)))
       }
     }
-    field.fill({ aAt: [at, 4], aMore: [more, 2] }); shade.fill({ aAt: [at, 4], aMore: [more, 2] }); crumbs.fill({ aAt: [at2, 4], aMore: [more2, 2] }); u.uFar.value = 1 / Math.hypot(w * 0.6, h)
+    field.fill({ aAt: [at, 4], aMore: [more, 2] }); shade.fill({ aAt: [at, 4], aMore: [more, 2] }); crumbs.fill({ aAt: [at2, 4], aMore: [more2, 2] }); u.uFar.value = h / 2
   }
   const plane = new THREE.Plane(), ray = new THREE.Ray(), hit = new THREE.Vector3(), inv = new THREE.Matrix4()
   /** Where on the field a point of the screen is. */
   const onField = (x: number, y: number) => { plane.setFromNormalAndCoplanarPoint(hit.set(0, 0, 1).applyEuler(tilt.rotation), tilt.position); ray.origin.set(x, y, 900); ray.direction.set(0, 0, -1); const p = ray.intersectPlane(plane, hit); return p ? p.applyMatrix4(inv.copy(tilt.matrix).invert()) : null }
   return {
     group,
-    size(w, h) { W = w; H = h / Math.cos(LEAN) * 0.93; deal(W, H); u.uHigh.value = Math.min(190, Math.max(96, h * 0.34)); u.uBall.value.z = Math.max(130, w * 0.15); u.uTail.value.z = u.uBall.value.z * 0.8; tilt.position.y = -h * 0.06 },
-    shadow: () => Math.max(W, 700) * 0.62,
-    tell(what, v) { if (what === 'mouth') mouth.copy(v as THREE.Vector3) },
+    size(w, h) { W = w; H = h / Math.cos(LEAN) * 0.93; deal(W, H); u.uHigh.value = Math.min(190, Math.max(96, h * 0.34)); u.uBall.value.z = Math.max(130, w * 0.15); u.uTail.value.z = u.uBall.value.z * 0.8; tilt.position.y = -h * 0.06; u.uLift.value = tilt.position.y; settle() },
+    settle, always: way.there,
+    shadow: () => (u.uPour.value < 0.75 ? Math.max(W, 700) * 0.62 : 0),
     press(x, y) { const p = onField(x, y); if (p) { u.uRing.value.set(p.x, p.y, 0, 1); ringOn = 1; feel.play('drop', 1, x / W) } },
-    step({ dt, time, at, look }) {
-      const goal = Math.min(1, Math.max(0, (scrollY / innerHeight - 0.05) / 0.85)), was = u.uPour.value; u.uPour.value += (goal - was) * (1 - Math.exp(-dt * 6)); if (Math.abs(goal - u.uPour.value) < 0.0005) u.uPour.value = goal
-      group.visible = u.uPour.value < 0.999
+    step({ dt, time, at, look, speed }) {
+      const goal = Math.min(1, Math.max(0, (scrollY / innerHeight - 0.05) / 0.85)), was = u.uPour.value; u.uPour.value += (goal - was) * (1 - Math.exp(-dt * 5)); if (Math.abs(goal - u.uPour.value) < 0.0005) u.uPour.value = goal
+      if (!way.there) u.uPour.value = 0
+      const q0 = way.seen(scrollY); group.visible = u.uPour.value < 0.999 || !!q0; if (q0) u.uFrom.value = q0[0]
+      // the page carries the stream along: it runs faster with the scroll and is held back against it
+      u.uFlow.value += dt * 38 + speed * 0.55; u.uRush.value += (Math.max(-1.6, Math.min(1.6, speed / 26)) - u.uRush.value) * (1 - Math.exp(-dt * 5)); u.uPull.value = Math.max(0, feel.pull)
+      const hv = u.uHand.value; if (at) { hv.x += (at.x - hv.x) * (1 - Math.exp(-dt * 10)); hv.y += (at.y - hv.y) * (1 - Math.exp(-dt * 14)) } hv.z = Math.min(150, W * 0.16); hv.w += ((at ? 1 : 0) - hv.w) * (1 - Math.exp(-dt * 4))
       u.uTime.value = time; inn = Math.min(1, inn + dt / 2.2); u.uIn.value = inn
       tilt.rotation.set(LEAN - look.y * 0.05, 0, look.x * 0.045)
-      tilt.updateMatrix(); u.uMouth.value.copy(mouth).applyMatrix4(inv.copy(tilt.matrix).invert())
+      tilt.updateMatrix(); u.uTilt.value.setFromMatrix4(tilt.matrix)
       const p = at && Math.abs(at.x) < W * 0.5 && Math.abs(at.y) < H * 0.32 ? onField(at.x, at.y) : null
       if (p && u.uPour.value < 0.4) { const c = Math.floor(p.x / 40) + Math.floor(p.y / 40) * 1000; if (c !== over) { if (over !== -1) feel.play('block', Math.min(1, 0.25 + 0.75 * Math.max(0, u.uHigh.value ? Math.exp(-((p.x - bx) ** 2 + (p.y - by) ** 2) / 40000) : 0)), at!.x / W); over = c } } else over = -1
       const gx = p ? p.x : Math.sin(time * 0.23) * W * 0.27, gy = p ? p.y : Math.sin(time * 0.31 + 1) * H * 0.17, k = 1 - Math.exp(-dt * (p ? 2.6 : 0.9)), q = 1 - Math.exp(-dt * 1.5)

@@ -10,7 +10,10 @@ export const en = {
   menu: 'Menu',
   language: 'Language',
   close: 'Close',
+  /** Under the footer, before the name of the next page. */
+  onward: 'Keep scrolling',
   sound: 'Sound',
+  mood: 'Dark look',
   /** What the pointer says over the work. */
   cursor: { open: 'Open', drag: 'Drag' },
   nav: { services: 'Services', work: 'Work', process: 'Process', build: 'Lay out yours', pricing: 'Prices', brief: 'Send a brief' },
@@ -45,11 +48,10 @@ export const en = {
   },
   loading: 'Loading',
   craft: {
-    title: 'How we build a site',
     steps: [
       { name: 'Words', text: 'A page starts as plain text in the right order. Switch the 3D off here and every word is still in place.' },
-      { name: 'Look', text: 'Then it gets its own type and colours. DEWEN is dark green and glass, Wrenfield is sand and wood.' },
-      { name: '3D', text: 'We model what should move and keep it light. The wire on this page is a single tube that changes its shape.' },
+      { name: 'Look', text: 'Then it gets its own type and colours. Wrenfield is sand and wood, DEWEN is dark green and glass.' },
+      { name: '3D', text: 'We model what should move and keep it light. This room rebuilds itself as you scroll, and visitors can furnish their own.' },
       { name: 'Every screen', text: 'A phone gets the page laid out again, not squeezed. Where 3D cannot run, pictures take its place.' },
     ],
   },
@@ -85,14 +87,12 @@ export const en = {
     'services': 'The skeleton of a one-page site: a red opening with a menu docked into its corner, three cards and a footer',
     's-interactive': 'The skeleton of a page with a striped ball in the middle and its controls round it',
     'process': 'An ivory wire bent into an envelope',
-    'craft': 'A red wire bent into a cube',
     'build': 'The skeleton of a site with one panel for each section',
-    'prices': 'Four towers of blocks, one for each starting price',
+    'prices': 'One column of glass blocks with a colour for each starting price',
     'costs': 'Five towers of blocks, one for each published price',
     'w-glyphix': 'The Glyphix site drawn with small lights on a grid, with bars of sound running through it',
     'w-dewen': 'A bottle from the DEWEN site seen through drops of water',
     'w-wrenfield': 'The Wrenfield site on tall wooden slats',
-    'care': 'Three towers of blocks, each taller than the one before',
     'word': 'The word BLOK built from small ivory blocks',
     'brief': 'A puzzle cube with its colours mixed up',
   } as Record<string, string>,
@@ -100,13 +100,17 @@ export const en = {
   caseStudy: (name: string) => `How we made ${name}`,
   screenLabel: (name: string) => `Screens from ${name}`,
   process: {
-    title: 'From brief to live site',
+    /** Each stage: what it is called, how long or how much, what the visitor does and what we do. HTML in the last two. */
     steps: [
-      { name: 'Send a brief', text: 'Tell us what your business does. We reply within 1 to 4 hours.' },
-      { name: 'Get a free demo', text: 'A working version of your site, 1 to 2 weeks later.' },
-      { name: 'Decide', text: 'Keep it, change it or walk away. Saying no costs nothing.' },
-      { name: 'Go live', text: 'We finish it and put it online. The first year of hosting is free.' },
+      { name: 'Send a brief', big: '1 to 4 hours', small: 'until we write back', you: '<b>You</b> answer four questions about your business and your site. Changed your mind? You can unsend it for an hour.', we: '<b>We</b> read it and write to your email address.' },
+      { name: 'Get a free demo', big: '1 to 2 weeks', small: 'until you can click through it', you: '<b>You</b> have nothing to do and nothing to pay.', we: '<b>We</b> build a working version of your site. It comes together in this order.' },
+      { name: 'Decide', big: '$0', small: 'if you say no', you: '<b>You</b> try the demo in your browser. Keep it, change it or walk away.', we: '<b>We</b> make the changes. A business site comes with two rounds of them.' },
+      { name: 'Go live', big: '1 year', small: 'of hosting, free', you: '<b>You</b> have a site that people can open.', we: '<b>We</b> finish it and put it online. After the first year, you <a href="/pricing/#care">pick a plan</a> or move the site elsewhere.' },
     ],
+    /** The message in the example, and what it is an example of. */
+    ask: 'We make furniture. People should be able to see a piece in a room before they buy it.',
+    example: 'The example is Wrenfield, a furniture company we made up. The site is real.',
+    scene: 'The Wrenfield site being made: first the message, then plain words, type and colours, a 3D room, the phone version, and the finished site',
   },
   build: {
     title: 'Lay out your own',
@@ -134,6 +138,23 @@ export const en = {
     order: 'Order on the page',
     added: (n: string) => `${n} added`,
     removed: (n: string) => `${n} removed`,
+  },
+  /** The price page, below its title. */
+  prices: {
+    when: {
+      page: 'When people only need to find you, trust you and get in touch.',
+      business: 'When you sell several services that people search for separately.',
+      interactive: 'When a photo does not show what you sell.',
+      custom: 'When you want payment online.',
+    } as Record<string, string>,
+    changes: 'What changes the price',
+    list: ['More pages, or more kinds of page', 'Payments, bookings, accounts, or a link to a system you already use', '3D models, and what visitors can do with them', 'A second language'],
+    /** HTML. */
+    notes: [
+      ['Already have a site?', 'We redesign those too. Send us its address in the brief and we will quote it.'],
+      ['Outside Turkey?', 'The price is the same in every country. We are in Istanbul and work in writing, in English, so you are not tied to our hours. If you would rather meet in person, a local studio is the better choice.'],
+      ['Looking for less?', `Below ${money(PRICES.tiers.page)}, a site builder such as Squarespace or Wix will serve you better than we can.`],
+    ],
   },
   care: {
     title: 'After the first year',

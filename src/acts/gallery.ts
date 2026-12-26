@@ -1,4 +1,4 @@
-/* The work as one long strip of pictures, curved round whoever looks at it. Drag it, or let it drift. */
+/* The work as one long strip of pictures, all the same size. Drag it, or let it drift. */
 import * as THREE from 'three'
 import type { MakeAct } from '../stage'
 
@@ -27,7 +27,7 @@ const gallery: MakeAct = async ({ el, load, wake, phone }) => {
   const places: number[] = []
   const tellPage = (id: string) => { if (id !== now) { now = id; el.dispatchEvent(new CustomEvent('front', { detail: id, bubbles: true })) } }
   const wrap = (s: number) => { const m = ((s + span / 2) % span + span) % span; return m - span / 2 }
-  const under = (px: number) => { const R = W * 0.95; let best: Tile | null = null, d = 1e9; for (const t of tiles) { const a = t.u.at.value as number, X = Math.sin(a / R) * R, k = 1 + (R * (1 - Math.cos(a / R))) / (H * 2.4), q = Math.abs(X * k - px); if (q < d) { d = q; best = t } } return d < wTile * 0.62 ? best : null }
+  const under = (px: number) => { const R = W * 6; let best: Tile | null = null, d = 1e9; for (const t of tiles) { const a = t.u.at.value as number, X = Math.sin(a / R) * R, k = 1 + (R * (1 - Math.cos(a / R))) / (H * 2.4), q = Math.abs(X * k - px); if (q < d) { d = q; best = t } } return d < wTile * 0.62 ? best : null }
   el.addEventListener('pointerdown', (e) => { if (e.button) return; hold = { x: e.clientX, moved: 0, from: e.clientX }; aim = null; idle = 0; el.classList.add('held'); wake() })
   addEventListener('pointermove', (e) => { if (!hold) return; const d = e.clientX - hold.x; hold.x = e.clientX; hold.moved += Math.abs(d); x += d * 1.15; v = v * 0.6 + d * 60 * 0.4; wake() })
   const drop = (e: PointerEvent) => {
@@ -43,7 +43,7 @@ const gallery: MakeAct = async ({ el, load, wake, phone }) => {
     group,
     size(w, h) {
       const was = span; W = w; H = h; const hT = Math.min(h * 0.84, w * (phone ? 0.52 : 0.4)), gap = Math.max(14, w * 0.014); wTile = hT * 1.6; span = tiles.length * (wTile + gap); x *= span / was
-      tiles.forEach((t, i) => { const small = i % 3 === 1 ? 0.78 : i % 3 === 2 ? 0.9 : 1; places[i] = i * (wTile + gap); (t.u.size.value as THREE.Vector2).set(wTile, hT * small); t.u.R.value = w * 0.95; t.mesh.position.y = (i % 3 === 1 ? 1 : i % 3 === 2 ? -1 : 0) * hT * 0.06 })
+      tiles.forEach((t, i) => { places[i] = i * (wTile + gap); (t.u.size.value as THREE.Vector2).set(wTile, hT); t.u.R.value = w * 6 })
     },
     tell(what, id) { if (what !== 'show') return; let best = 1e9; tiles.forEach((t, i) => { if (t.id !== id) return; const d = wrap(places[i] + x); if (Math.abs(d) < Math.abs(best)) best = d }); if (best < 1e8) { aim = x - best; idle = 0 } },
     step({ dt, at }) {

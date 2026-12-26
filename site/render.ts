@@ -2,14 +2,17 @@
 import { BUDGETS, LINKS, PARTS, PRICES, PROJECT_TYPES, SITE, START_PARTS, UPDATED, WORK_URLS, money, tierFor, type Tier, type WorkId } from './config'
 import type { Content } from './content/en'
 import { CONTENT, act, esc, file, footer, header, headEnd, roll, sheet, social, wordmark } from './frame'
-import { GUIDES, pricingMore } from './pages'
+import { GUIDES } from './pages'
 import { KEYS, ROUTES, moved, type Key, type Where } from './routes'
 export { CONTENT } from './frame'
 
 const PHONE = '+905067814686'
 const other = (c: Content, k: Where) => ROUTES[c.lang === 'en' ? 'tr' : 'en'][k]
 const local = (c: Content, n: number) => (c.local(n) ? ` <small class="local">${esc(c.local(n))}</small>` : '')
-const price = (c: Content, tier: Tier) => `<p class="price" data-price="${tier}" data-now="${PRICES.tiers[tier]}"><span class="cost" data-tick>${esc(c.from(PRICES.tiers[tier]))}</span>${local(c, PRICES.tiers[tier])}</p>`
+/** A starting price without the word before it, for lists that say so once. */
+const bare = (c: Content, tier: Tier) => `<p class="price" data-price="${tier}" data-now="${PRICES.tiers[tier]}" data-bare><span class="cost" data-tick>${esc(c.dollars(PRICES.tiers[tier]))}</span>${local(c, PRICES.tiers[tier])}</p>`
+/** How many pictures there are of each project. */
+const SHOTS: Record<WorkId, number> = { glyphix: 3, wrenfield: 4, dewen: 5 }
 const project = (c: Content, id: WorkId) => c.work.find((x) => x.id === id)!
 /** The case studies are in English. In Turkish the projects open directly. */
 const caseLink = (c: Content, id: WorkId) => (c.lang === 'en' ? `href="/work/${id}/"` : `href="${WORK_URLS[id]}" target="_blank" rel="noopener"`)
@@ -32,12 +35,23 @@ const opening = (c: Content, k: Key) => `<section class="open open-${k}"><h1 dat
 /** Big links to other pages, each with a small drawing that shows under the pointer. */
 const ways = (c: Content, keys: ('services' | 'process' | 'build' | 'pricing')[], flow = '') => `<nav class="ways" aria-label="${esc(c.menu)}"${flow && ` data-flow="${flow}"`}>${keys.map((k) => `<a class="way" href="${ROUTES[c.lang][k]}" data-in><span class="way-name">${roll(c.nav[k])}</span><span class="way-text">${esc(c.rooms[k])}</span>${SIGNS[k]}</a>`).join('')}</nav>`
 
-function walk(c: Content, id: string, title: string, steps: { name: string; text: string }[], forms: string, still: string, night = false) {
-  const h = title ? 'h3' : 'h2'
-  return `<section class="walk${night ? ' night' : ''}" id="${id}" data-pin><div class="pin-in">
-  ${title ? `<h2 data-rise>${esc(title)}</h2>` : ''}
-  ${act(c, 'wire', still, 'walk-act', `data-steps="${forms}"${night ? ' data-night' : ' data-tone="#f6f1ea"'}`)}
-  <ol class="steps walk-steps">${steps.map((s, i) => `<li data-step="${i}"><span class="num" aria-hidden="true">${i + 1}</span><${h}>${esc(s.name)}</${h}><div><div><p>${esc(s.text)}</p></div></div></li>`).join('')}</ol></div></section>`
+/** A site being made while one reads: the stages on one side, and what the site looks like by then on the other. */
+function journey(c: Content) {
+  const [brief, demo, decide, live] = c.process.steps, pic = (n: string, cls = '', w = 1280, h = 800) => `<img class="${cls}" src="/shots/making-${n}.webp" alt="" width="${w}" height="${h}" decoding="async">`
+  const words = (s: typeof brief) => `<h2>${esc(s.name)}</h2><p class="big"><span data-tick>${esc(s.big)}</span> <span class="big-of">${esc(s.small)}</span></p><p data-in>${s.you}</p><p data-in>${s.we}</p>`
+  const at = ['words', 'look', 'full', 'phone']
+  return `<section class="journey" id="process">
+  <div class="made-hold"><figure class="made" role="img" aria-label="${esc(c.process.scene)}"><div class="made-in" aria-hidden="true">
+    <div class="screen"><div class="note"><p class="note-ask">${esc(c.brief.message)}</p><p class="note-text">${esc(c.process.ask)}</p></div>${pic('words', 'l1')}${pic('look', 'l2')}${pic('full', 'l3')}<i class="scan"></i><img class="l5" src="/shots/wrenfield-2.webp" alt="" width="1280" height="800" decoding="async"></div>
+    ${pic('phone', 'phone', 780, 1600)}</div></figure><p class="small made-note">${esc(c.process.example)}</p></div>
+  <ol class="legs">
+    <li class="leg" data-at="0" data-thread>${words(brief)}</li>
+    <li class="leg" id="craft"><div data-thread>${words(demo)}</div>
+      <ol class="turns">${c.craft.steps.map((s, i) => `<li data-at="${i + 1}" data-thread><h3>${esc(s.name)}</h3><p data-in>${esc(s.text)}</p>${pic(at[i], 'turn-pic', i === 3 ? 780 : 1280, i === 3 ? 1600 : 800)}</li>`).join('')}</ol></li>
+    <li class="leg" data-at="5" data-thread>${words(decide)}</li>
+    <li class="leg" data-at="6" data-thread>${words(live)}</li>
+  </ol></section>
+<section class="arrived"><div class="globe" data-globe></div><a class="flood main" href="${ROUTES[c.lang].brief}"><i></i>${roll(c.hero.primary)}</a></section>`
 }
 
 /** What stands between the header and the footer of each page. The section ids are counted by public/visits.js. */
@@ -62,7 +76,11 @@ ${ways(c, ['services', 'process', 'build', 'pricing'], '0.978 0.978')}
 <section class="open open-work" id="work"><h1 data-near>${esc(c.pages.work.h1)}</h1><p class="lead" data-in>${esc(c.pages.work.lead)}</p>
   ${act(c, 'gallery', '/shots/glyphix-0.webp', 'gallery-act', `data-cursor="${esc(c.cursor.drag)}" data-pictures="${esc(JSON.stringify(shots))}"`, c.screenLabel('Glyphix'))}
   <p class="front" aria-hidden="true">${(['glyphix', 'dewen', 'wrenfield'] as WorkId[]).map((id) => `<span data-front="${id}">${esc(project(c, id).name)}</span>`).join('')}</p></section>
-<section class="projects">${(['glyphix', 'wrenfield', 'dewen'] as WorkId[]).map((id) => { const w = project(c, id), src = `/shots/${id}-${id === 'dewen' ? 2 : 1}.webp`; return `<article class="project" data-show="${id}" data-grow><div class="project-in">${act(c, 'picture', src, 'project-pic', `data-look="${{ glyphix: 'dots', wrenfield: 'slats', dewen: 'glass' }[id]}" data-src="${src}"`, c.screenLabel(w.name))}<div class="project-copy"><h2><a ${caseLink(c, id)} data-open="${id}">${roll(w.name)}</a></h2><p class="kind" data-tick>${esc(w.kind)}</p><p>${esc(w.text)}</p><div class="row">${c.lang === 'en' ? `<a class="pill solid" href="/work/${id}/">${roll(c.caseStudy(w.name))}</a>` : ''}<a class="pill" href="${WORK_URLS[id]}" target="_blank" rel="noopener">${roll(w.open)}</a></div></div></div></article>` }).join('')}</section>
+${(['glyphix', 'wrenfield', 'dewen'] as WorkId[]).map((id) => { const w = project(c, id), n = SHOTS[id]; return `<article class="project" data-show="${id}" data-grow="${n}"><div class="project-in">
+  <a class="shots" ${caseLink(c, id)} tabindex="-1" aria-hidden="true" data-cursor="${esc(c.cursor.open)}">${Array.from({ length: n }, (_, k) => `<img src="/shots/${id}-${k}.webp" alt="" width="1280" height="800" style="--k:${k}" loading="lazy" decoding="async">`).join('')}</a>
+  <div class="project-copy"><h2><a ${caseLink(c, id)} data-open="${id}">${roll(w.name)}</a></h2><p class="kind">${esc(w.kind)}</p><p>${esc(w.text)}</p>
+  <div class="row">${c.lang === 'en' ? `<a class="pill solid" href="/work/${id}/">${roll(c.caseStudy(w.name))}</a>` : ''}<a class="pill" href="${WORK_URLS[id]}" target="_blank" rel="noopener">${roll(w.open)}</a></div>
+  <div class="thumbs" role="group" aria-label="${esc(c.screenLabel(w.name))}">${Array.from({ length: n }, (_, k) => `<button type="button" data-shot="${k}" aria-label="${k + 1}"><img src="/shots/${id}-${k}.webp" alt="" width="1280" height="800" loading="lazy" decoding="async"></button>`).join('')}</div></div></div></article>` }).join('\n')}
 </main>`,
 
     services: `<main id="main">
@@ -74,9 +92,9 @@ ${ways(c, ['build', 'pricing'])}
 </main>`,
 
     process: `<main id="main">
+${act(c, 'thread', 'process', 'thread')}
 ${opening(c, 'process')}
-${walk(c, 'process', '', c.process.steps, 'letter demo yes live', 'process')}
-${walk(c, 'craft', c.craft.title, c.craft.steps, 'words type cube screens', 'craft', true)}
+${journey(c)}
 </main>`,
 
     build: `<main id="main">
@@ -90,14 +108,16 @@ ${walk(c, 'craft', c.craft.title, c.craft.steps, 'words type cube screens', 'cra
 </main>`,
 
     pricing: `<main id="main">
-${opening(c, 'pricing')}
-<section class="tiers">${act(c, 'towers', 'prices', 'tiers-act', `data-values="${c.services.map((s) => PRICES.tiers[s.tier as Tier]).join()}"`)}
-  <div class="costs">${c.services.map((s) => `<article class="cost-one"><h2>${esc(s.name)}</h2>${price(c, s.tier as Tier)}</article>`).join('')}</div><p class="small" data-note="small" hidden></p></section>
-${pricingMore(c)}
+<section class="money"><div class="money-top"><h1 data-near>${esc(c.pages.pricing.h1)}</h1><p class="lead" data-in>${esc(c.pages.pricing.lead)}</p></div>
+  ${act(c, 'column', 'prices', 'money-act', `data-values="${c.services.map((s) => PRICES.tiers[s.tier as Tier]).join()}"`)}
+  <ol class="ledger">${c.services.map((s, i) => `<li data-level="${i}"><h2>${esc(s.name)}</h2><p>${esc(c.prices.when[s.tier])}</p>${bare(c, s.tier as Tier)}</li>`).join('')}</ol>
+  <div class="money-go"><a class="flood main" href="${r.brief}"><i></i>${roll(c.hero.primary)}</a><p class="small" data-note="small" hidden></p></div></section>
+<section class="shifts"><h2 data-rise>${esc(c.prices.changes)}</h2><ul>${c.prices.list.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>
 <section class="care" id="care"><div class="care-words"><h2 data-rise>${esc(c.care.title)}</h2><p data-in>${esc(c.care.text)}</p></div>
-  ${act(c, 'towers', 'care', 'care-act', `data-values="${c.care.plans.map((p) => PRICES.care[p.id as keyof typeof PRICES.care]).join()}"`)}
-  <dl class="costs three">${c.care.plans.map((p) => `<div class="cost-one"><dt>${esc(p.name)}</dt><dd class="price"><span data-tick>${money(PRICES.care[p.id as keyof typeof PRICES.care])}</span> <small>${esc(c.care.month)}</small>${local(c, PRICES.care[p.id as keyof typeof PRICES.care])}</dd><dd>${esc(p.text)}</dd></div>`).join('')}</dl>
+  <p class="year" aria-hidden="true">${Array.from({ length: 12 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</p>
+  <dl class="ledger">${c.care.plans.map((p) => { const n = PRICES.care[p.id as keyof typeof PRICES.care]; return `<div><dt>${esc(p.name)}</dt><dd>${esc(p.text)}</dd><dd class="price"><span class="cost" data-tick>${esc(c.dollars(n))}</span> <small>${esc(c.care.month)}</small>${local(c, n)}</dd></div>` }).join('')}</dl>
   <div class="care-notes"><p class="small" data-note="referral" hidden></p><p class="small">${esc(c.care.hourly)}</p></div></section>
+<section class="asides">${c.prices.notes.map(([q, a]) => `<div data-in><h3>${esc(q)}</h3><p>${a}</p></div>`).join('')}</section>
 </main>`,
 
     brief: `<main id="main">
@@ -106,6 +126,7 @@ ${pricingMore(c)}
   <div class="copy"><div class="brief-top"><h1>${esc(b.title)}</h1><p class="brief-lead">${esc(b.text)}</p></div>
   <form id="brief-form" novalidate method="post" action="/api/brief">
     <p class="unsent-note" role="status"></p>
+    <div class="qs">
     <fieldset class="q" data-q="projectType" aria-describedby="e-projectType"><legend>${esc(b.type)}</legend>
       <div class="tiles picks">${PROJECT_TYPES.map((v) => `<label class="pick"><input type="radio" name="projectType" value="${v}" required><span>${esc(b.types[v])}</span></label>`).join('')}</div>
       <p class="err" id="e-projectType"></p></fieldset>
@@ -120,17 +141,17 @@ ${pricingMore(c)}
       ${line('email', b.email, 'type="email" inputmode="email" autocomplete="email" maxlength="254" required')}
       ${line('social', b.social, 'autocapitalize="none" autocomplete="url" spellcheck="false" maxlength="200"', b.optional)}
       <button class="have-code" type="button">${esc(b.haveCode)}</button>
-      ${line('code', b.code, 'autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="24"').replace('class="line"', 'class="line code-line" hidden')}</fieldset>
+      ${line('code', b.code, 'autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="24"').replace('class="line"', 'class="line code-line" hidden')}</fieldset></div>
     <div class="trap" aria-hidden="true"><label for="f-website">Website</label><input id="f-website" name="website" tabindex="-1" autocomplete="off"></div>
-    <div class="send"><button class="pill big q-back" type="button" hidden>${esc(b.back)}</button><button class="pill red big q-go" type="submit">${esc(b.send)}</button>
-      <div class="marks" hidden>${[b.type, b.budget, b.message, b.who].map((q, i) => `<button type="button" data-go="${i}" aria-label="${esc(b.question(i + 1, q))}">${i + 1}</button>`).join('')}</div></div>
+    <div class="send"><button class="pill big q-back" type="button" hidden>${esc(b.back)}</button><button class="pill red big q-go" type="submit"><span>${esc(b.send)}</span></button>
+      <div class="marks" hidden>${[b.type, b.budget, b.message, b.who].map((q, i) => `<button type="button" data-go="${i}" aria-label="${esc(b.question(i + 1, q))}">${wordmark('mark', 'BLOK'[i])}${wordmark('mark full', 'BLOK'[i])}</button>`).join('')}</div></div>
     <p class="form-note" role="alert"></p>
   </form>
   <div class="done" hidden tabindex="-1"><h2>${esc(b.doneTitle)}</h2><p></p><p class="undo-text" hidden></p>
     <div class="row"><button type="button" class="pill red big undo" hidden>${esc(b.unsend)}</button><button type="button" class="pill big again">${esc(b.again)}</button></div><p class="form-note" role="alert"></p></div>
 </div></section>
 <section class="faq" id="faq" aria-labelledby="faq-title"><h2 id="faq-title" data-rise>${esc(c.faq.title)}</h2>
-  <div class="faq-list">${c.faq.items.map((f) => `<details data-in><summary><h3>${esc(f.q)}</h3></summary><div class="answer"><p>${esc(f.a)}</p></div></details>`).join('')}</div></section>
+  <div class="faq-list">${c.faq.items.map((f) => `<details data-in><summary><h3>${esc(f.q)}</h3><i aria-hidden="true"></i></summary><div class="answer"><p>${esc(f.a)}</p></div></details>`).join('')}</div></section>
 </main>`,
   }
   return pages

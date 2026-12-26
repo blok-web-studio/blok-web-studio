@@ -2,6 +2,7 @@
  * Everything the site can be heard doing. All of it is made here from oscillators and noise, so there is nothing to download.
  * It starts with the first click or key, as browsers ask, and the button under the menu turns it off for good.
  */
+import { raw } from './era'
 import { feel, type Noise } from './feel'
 
 const KEY = 'blok-sound'
@@ -10,10 +11,9 @@ const CHORDS = [[0, 7, 14, 16, 21], [-3, 4, 12, 16, 19], [-7, 5, 9, 12, 19], [-5
 const hz = (step: number) => 146.83 * 2 ** (step / 12)
 
 export function setupSound() {
-  const button = document.querySelector<HTMLButtonElement>('.sound-btn'); if (!button) return
   let on = true, ctx: AudioContext | null = null, out: GainNode, room: ConvolverNode, hiss: AudioBuffer, music: GainNode, timer = 0, booked = 0
   try { on = localStorage.getItem(KEY) !== 'off' } catch { /* on, then */ }
-  const show = () => { button.setAttribute('aria-pressed', String(on)); button.classList.toggle('playing', on && ctx?.state === 'running') }
+  const show = () => { const b = document.querySelector('.sound-btn'); b?.setAttribute('aria-pressed', String(on)); b?.classList.toggle('playing', on && ctx?.state === 'running') }
 
   function build() {
     ctx = new AudioContext({ latencyHint: 'interactive' }); const c = ctx
@@ -76,23 +76,25 @@ export function setupSound() {
   async function start() {
     if (!on) return
     if (!ctx) build()
-    if (ctx!.state !== 'running') await Promise.race([ctx!.resume().catch(() => {}), new Promise((r) => setTimeout(r, 400))])
+    if (ctx!.state !== 'running') await Promise.race([ctx!.resume().catch(() => {}), new Promise((r) => raw.timeout(r as () => void, 400))])
     if (ctx!.state !== 'running' || !on) return
-    out.gain.cancelScheduledValues(ctx!.currentTime); out.gain.setTargetAtTime(0.8, ctx!.currentTime, 0.35); if (!timer) { booked = 0; book(); timer = window.setInterval(book, 3000) } show()
+    out.gain.cancelScheduledValues(ctx!.currentTime); out.gain.setTargetAtTime(0.8, ctx!.currentTime, 0.35); if (!timer) { booked = 0; book(); timer = raw.every(book, 3000) as unknown as number } show()
   }
-  const stop = () => { if (!ctx) return; out.gain.cancelScheduledValues(ctx.currentTime); out.gain.setTargetAtTime(0, ctx.currentTime, 0.12); clearInterval(timer); timer = 0; const c = ctx; setTimeout(() => { if (!timer) { c.close(); if (ctx === c) ctx = null } }, 700); show() }
-  button.addEventListener('click', (e) => { e.stopPropagation(); on = !on; try { localStorage.setItem(KEY, on ? 'on' : 'off') } catch { /* for this page only */ } if (on) void start().then(() => feel.play('press')); else stop(); show() })
-  for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { if (on && ctx?.state !== 'running') void start() })
-  document.addEventListener('visibilitychange', () => { if (!ctx || !on) return; if (document.hidden) void ctx.suspend(); else void ctx.resume() })
+  const stop = () => { if (!ctx) return; out.gain.cancelScheduledValues(ctx.currentTime); out.gain.setTargetAtTime(0, ctx.currentTime, 0.12); clearInterval(timer); timer = 0; const c = ctx; raw.timeout(() => { if (!timer) { c.close(); if (ctx === c) ctx = null } }, 700); show() }
+  raw.on(document, 'click', (e: MouseEvent) => { if (!(e.target as Element).closest?.('.sound-btn')) return; on = !on; try { localStorage.setItem(KEY, on ? 'on' : 'off') } catch { /* for this page only */ } if (on) void start().then(() => feel.play('press')); else stop(); show() })
+  for (const n of ['pointerdown', 'keydown']) raw.on(window, n, () => { if (on && ctx?.state !== 'running') void start() })
+  raw.on(document, 'visibilitychange', () => { if (!ctx || !on) return; if (document.hidden) void ctx.suspend(); else void ctx.resume() })
   // someone who came from another page of the site has already said yes with a click
   try { if (sessionStorage.getItem('blok-heard')) void start() } catch { /* waits for a click */ }
-  addEventListener('pagehide', () => { try { if (ctx && on) sessionStorage.setItem('blok-heard', '1') } catch { /* same */ } })
+  raw.on(window, 'pagehide', () => { try { if (ctx && on) sessionStorage.setItem('blok-heard', '1') } catch { /* same */ } })
 
   /* ---------- what the page does ---------- */
   const pan = (e: PointerEvent) => (e.clientX / innerWidth) * 1.4 - 0.7
   let over: Element | null = null
-  document.addEventListener('pointerover', (e) => { const t = (e.target as Element).closest?.('a, button, label, summary, .chip'); if (t !== over) { over = t ?? null; if (t) feel.play('hover', 1, pan(e)) } }, { passive: true })
-  document.addEventListener('pointerdown', (e) => { if ((e.target as Element).closest?.('a, button, label, summary')) feel.play('press', 1, pan(e)) }, { passive: true })
-  document.addEventListener('input', (e) => { if (e.target instanceof HTMLTextAreaElement || (e.target instanceof HTMLInputElement && e.target.type !== 'radio')) feel.play('block', 0.6) })
-  show()
+  raw.on(document, 'pointerover', (e: PointerEvent) => { const t = (e.target as Element).closest?.('a, button, label, summary, .chip'); if (t !== over) { over = t ?? null; if (t) feel.play('hover', 1, pan(e)) } }, { passive: true })
+  raw.on(document, 'pointerdown', (e: PointerEvent) => { if ((e.target as Element).closest?.('a, button, label, summary')) feel.play('press', 1, pan(e)) }, { passive: true })
+  raw.on(document, 'input', (e: Event) => { if (e.target instanceof HTMLTextAreaElement || (e.target instanceof HTMLInputElement && e.target.type !== 'radio')) feel.play('block', 0.6) })
+  show(); refresh = show
 }
+/** Shows the state on the button of a page that has just come. */
+export let refresh = () => {}
