@@ -74,7 +74,7 @@ export function setupBrief(c: Content, answered: (n: number) => void, finished: 
     const now = el.offsetHeight; if (Math.abs(now - was) < 1 && !old) return
     const s = old ?? spring(was, 170, 25); s.x = was; s.to = now; tall.set(el, s); el.style.height = was + 'px'; go_()
   }
-  const pieces = (q: HTMLElement) => [...q.querySelectorAll<HTMLElement>(':scope > legend, :scope > .ask, :scope > textarea, .pick, .bead, .line:not([hidden]), .have-code:not([hidden])')]
+  const pieces = (q: HTMLElement) => [...q.querySelectorAll<HTMLElement>(':scope > legend, :scope > .ask, :scope > textarea, .pick, .line:not([hidden]), .have-code:not([hidden])')]
   /** A new word on the button rolls in, and the button takes its width. */
   function say(text: string) {
     const old = go.firstElementChild as HTMLElement | null
@@ -86,21 +86,6 @@ export function setupBrief(c: Content, answered: (n: number) => void, finished: 
     go.animate([{ width: was + 'px' }, { width: now + 'px' }], how); span.animate([{ transform: 'translateY(130%)' }, { transform: 'none' }], how)
     old.animate([{ transform: 'none' }, { transform: 'translateY(-130%)' }], { ...how, fill: 'forwards' }).onfinish = () => old.remove()
   }
-  /** One red bead for all the answers of a question. It runs to whatever is under the pointer and goes back to the one that was chosen. */
-  function bead(picks: HTMLElement) {
-    const wrap = document.createElement('i'), dot = document.createElement('i'); wrap.className = 'bead'; wrap.setAttribute('aria-hidden', 'true'); wrap.append(dot); picks.append(wrap); picks.classList.add('beaded')
-    const x = spring(0, 260, 24), y = spring(0, 260, 24), size = spring(0, 240, 17); let over: HTMLElement | null = null
-    const run = loop((dt) => { const a = move(x, dt, 0.05), b = move(y, dt, 0.05), c = move(size, dt, 0.004), fast = Math.min(0.9, Math.hypot(x.v, y.v) / 1500); dot.style.transform = `translate3d(${x.x.toFixed(1)}px,${y.x.toFixed(1)}px,0) rotate(${Math.atan2(y.v, x.v || 0.001).toFixed(2)}rad) scale(${(size.x * (1 + fast)).toFixed(3)},${(size.x * (1 - fast * 0.45)).toFixed(3)})`; return a || b || c })
-    const aim = () => {
-      const chosen = picks.querySelector<HTMLElement>('input:checked')?.parentElement ?? null, t = over ?? chosen; size.to = !t ? 0 : t === chosen ? 1 : 0.55
-      if (t) { const X = t.offsetLeft, Y = t.offsetTop + t.offsetHeight / 2; if (size.x < 0.05) { x.x = X; y.x = Y; x.v = y.v = 0 } x.to = X; y.to = Y }
-      if (reduced) { x.x = x.to; y.x = y.to; size.x = size.to } run()
-    }
-    picks.addEventListener('pointerover', (ev) => { if (ev.pointerType === 'touch') return; const t = (ev.target as Element).closest<HTMLElement>('.pick'); if (t !== over) { over = t; aim() } })
-    picks.addEventListener('pointerleave', () => { over = null; aim() }); picks.addEventListener('change', () => { over = null; aim() }); addEventListener('resize', aim)
-    beads.push(aim)
-  }
-  const beads: (() => void)[] = [], settle = () => beads.forEach((f) => f())
   const mark = (f: Field, bad: boolean) => {
     if (bad && one && !reduced) { const t = boxes(f)[0], el = t.type === 'radio' ? t.closest<HTMLElement>('.picks')! : t.closest<HTMLElement>('.line') ?? t; el.animate([0, -9, 7, -4, 2, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 420, easing: 'ease-out' }) }
  for (const b of boxes(f)) b.setAttribute('aria-invalid', String(bad)); document.getElementById('e-' + f)!.textContent = bad ? e[f] : '' }
@@ -130,7 +115,7 @@ export function setupBrief(c: Content, answered: (n: number) => void, finished: 
         else if (!s.hidden) { if (still || reduced) s.hidden = true; else leave(pieces(s), side, () => { if (at !== k) s.hidden = true }) }
       }))
       if (!still) feel.play('go', 0.25)
-      back.hidden = i === 0; say(i === 3 ? c.brief.send : c.brief.next); settle()
+      back.hidden = i === 0; say(i === 3 ? c.brief.send : c.brief.next)
       if (focus) { const f = STEPS[i][0], el = boxes(f).find((b) => b.checked) ?? boxes(f)[0]; el.focus({ preventScroll: true }) }
     }
     tally()
@@ -178,9 +163,9 @@ export function setupBrief(c: Content, answered: (n: number) => void, finished: 
     form.reset()
     for (const f of FIELDS) for (const b of boxes(f)) { if (b.type === 'radio') b.checked = b.value === sent.answers[f]; else b.value = sent.answers[f] ?? ''; mark(f, false) }
     askCode(!!sent.answers.code); layoutLine = sent.layoutLine
-    swap(done, form); reached = 3; settle()
+    swap(done, form); reached = 3
   }
-  function startAgain() { closeUndo(); form.reset(); askCode(false); layoutLine = ''; reached = 0; swap(done, form); settle(); finished(false, false); show(0) }
+  function startAgain() { closeUndo(); form.reset(); askCode(false); layoutLine = ''; reached = 0; swap(done, form); finished(false, false); show(0) }
   undo.addEventListener('click', async () => {
     const sent = kept
     if (!sent) { closeUndo(); undoNote.textContent = c.brief.unsendErrors.gone; return }
@@ -230,7 +215,7 @@ export function setupBrief(c: Content, answered: (n: number) => void, finished: 
 
   return {
     /** One question at a time. Without the scene the whole form stays on the page. */
-    stepped() { one = true; copy.classList.add('stepped'); marks.hidden = false; form.querySelectorAll<HTMLElement>('.picks').forEach(bead); const said = unsentNote.textContent; show(at, false); unsentNote.textContent = said },
+    stepped() { one = true; copy.classList.add('stepped'); marks.hidden = false; const said = unsentNote.textContent; show(at, false); unsentNote.textContent = said },
     /** Carries the builder's choices over, keeping anything already written. */
     prefill(tier: Tier, names: string[]) {
       if (!done.hidden) startAgain()

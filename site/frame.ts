@@ -38,7 +38,7 @@ export function header(c: Content, here: Where | '', other: string) {
   <a class="logo" href="${r.home}" aria-label="BLOK."${cur('home')}>${wordmark('logo-svg')}</a>
   <div class="side"><button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-word" data-open="${esc(c.menu)}" data-close="${esc(c.close)}">${esc(c.menu)}</span><i aria-hidden="true"></i></button>
   ${here === 'brief' ? '' : `<a class="top-brief" href="${r.brief}"><span>${esc(c.nav.brief)}</span></a>`}
-  <button class="sound-btn" type="button" aria-pressed="true" aria-label="${esc(c.sound)}" title="${esc(c.sound)}"><i></i><i></i><i></i><i></i></button></div>
+  <button class="sound-btn" type="button" aria-pressed="true" aria-label="${esc(c.sound)}" title="${esc(c.sound)}"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="thump" d="M16 14.86 25 20 16 25.14 7 20z"/><path class="thump" d="M16 14.86 25 20 16 25.14 7 20z"/><g transform="matrix(1 .5714 0 1 7 20)"><rect class="wall" y="-9" width="9" height="9"/></g><g transform="matrix(1 -.5714 0 1 16 25.14)"><rect class="wall far-side" y="-9" width="9" height="9"/></g><path class="up" d="M16 14.86 25 20 16 25.14 7 20z"/></svg></button></div>
   <div class="menu" id="menu"><div class="menu-body">
     <nav class="menu-links" aria-label="${esc(c.menu)}">${links}</nav>
     <div class="menu-foot"><div class="menu-lang" role="group" aria-label="${esc(c.language)}">${langs}</div><a class="menu-brief" href="${r.brief}">${esc(c.nav.brief)}</a><a href="mailto:${LINKS.email}">${LINKS.email}</a></div>

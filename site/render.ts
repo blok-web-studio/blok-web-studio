@@ -17,8 +17,8 @@ const project = (c: Content, id: WorkId) => c.work.find((x) => x.id === id)!
 const caseLink = (c: Content, id: WorkId) => (c.lang === 'en' ? `href="/work/${id}/"` : `href="${WORK_URLS[id]}" target="_blank" rel="noopener"`)
 /** A sentence whose weight-bearing words stand out. */
 const hot = (text: string, words: string[]) => words.reduce((t, w) => t.replace(w, `<mark data-tick>${w}</mark>`), esc(text))
-/** A picture set between the words of a headline. */
-const inlay = (src: string) => `<span class="inlay" aria-hidden="true"><img src="${src}" alt="" width="320" height="200" loading="lazy" decoding="async"></span>`
+/** Two things to touch between the words of the large sentence: a row of keys and a switch. */
+const keys = (c: Content) => `<span class="inlay" aria-hidden="true">${act(c, 'keys', 'hero', '', '', '').replaceAll('div', 'span')}</span>`, flick = '<br><span class="inlay inlay-switch" aria-hidden="true"><i></i></span>'
 /** One line of the last question, read as a sentence: words, then the gap to fill. */
 const line = (name: string, label: string, attrs: string, hint = '') => `<div class="line"><label for="f-${name}">${esc(label)}</label><input id="f-${name}" name="${name}" ${attrs} aria-describedby="e-${name}"${hint ? ` placeholder="${esc(hint)}"` : ''}><p class="err" id="e-${name}"></p></div>`
 
@@ -64,8 +64,8 @@ function mains(c: Content): Record<Where, string> {
   <h1 data-near>${esc(c.hero.title)}</h1>
   <div class="hero-side"><p class="hero-text">${hot(c.hero.text, c.hero.hot)}</p><div class="hero-go"><a class="flood main" href="${r.brief}"><i></i>${roll(c.hero.primary)}</a><a class="flood" href="${r.work}"><i></i>${roll(c.hero.secondary)}</a></div></div>
   <p class="no-webgl" hidden>${esc(c.noWebgl)}</p></section>
-<section class="say" data-flow="0.5 0.95 0.5 0.06"><h2 data-fill>${say[0]} ${inlay('/shots/dewen-1.webp')} ${say[1]} ${inlay('/shots/wrenfield-0.webp')} ${say[2]}</h2><p data-in>${esc(c.say.text)}</p></section>
-<section class="peek" data-flow="0.14 0.9 0.978 0.978 0.978"><h2 class="peek-title" data-near>${esc(c.nav.work)}</h2>${(['glyphix', 'dewen', 'wrenfield'] as WorkId[]).map((id) => { const w = project(c, id); return `<article class="peek-one peek-${id}"><a ${caseLink(c, id)} data-cursor="${esc(c.cursor.open)}">${sheet(c, `/shots/${id}-0.webp`, c.screenLabel(w.name))}<span class="tag"><strong>${roll(w.name)}</strong><span>${esc(w.kind)}</span></span></a></article>` }).join('')}
+<section class="say" data-flow="0.52 0.74 0.95 1.03 1.045 1.045 1.03 0.8"><h2 data-fill>${say[0]} ${keys(c)} ${say[1]} ${flick} ${say[2]}</h2><p data-in>${esc(c.say.text)}</p></section>
+<section class="peek" data-flow="0.12 0.02 0.3 0.86 0.978 0.978 0.978 0.978"><h2 class="peek-title" data-near>${esc(c.nav.work)}</h2>${(['glyphix', 'dewen', 'wrenfield'] as WorkId[]).map((id) => { const w = project(c, id); return `<article class="peek-one peek-${id}"><a ${caseLink(c, id)} data-cursor="${esc(c.cursor.open)}">${sheet(c, `/shots/${id}-0.webp`, c.screenLabel(w.name))}<span class="tag"><strong>${roll(w.name)}</strong><span>${esc(w.kind)}</span></span></a></article>` }).join('')}
   <a class="peek-all" href="${r.work}">${roll(c.allWork)}</a></section>
 ${ways(c, ['services', 'process', 'build', 'pricing'], '0.978 0.978')}
 </main>`,

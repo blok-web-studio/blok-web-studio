@@ -1,6 +1,6 @@
 /* What the server says is on offer today: the banner, the crossed-out prices and the notes under them. Without an answer the page keeps its normal prices. */
 import { PRICES, type Tier } from '../../site/config'
-import { flip } from './flip'
+import { feel } from './feel'
 import type { Content } from '../../site/content/en'
 
 interface Offers {
@@ -11,14 +11,30 @@ interface Offers {
 let percent = 0
 const bit = (tag: string, cls: string, text: string) => { const el = document.createElement(tag); if (cls) el.className = cls; el.textContent = text; return el }
 
+/** Runs a price from the one that is showing to the new one. If it changes again on the way, it carries on from there. */
+const runs = new WeakMap<HTMLElement, number>()
+function count(box: HTMLElement, from: number, to: number, show: (n: number) => void) {
+  const mine = (runs.get(box) ?? 0) + 1; runs.set(box, mine)
+  if (from === to || matchMedia('(prefers-reduced-motion: reduce)').matches) { show(to); return }
+  const ms = 700 + Math.min(700, Math.abs(to - from) * 0.4), step = Math.abs(to - from) > 300 ? 10 : 1, began = performance.now(); let last = from, tick = 0
+  const frame = (t: number) => {
+    if (runs.get(box) !== mine) return
+    const p = Math.min(1, Math.max(0, (t - began) / ms)), e = 1 - (1 - p) ** 3.2, n = p < 1 ? Math.round((from + (to - from) * e) / step) * step : to
+    if (n !== last) { last = n; show(n); box.dataset.shown = String(n); if (t - tick > 45) { tick = t; feel.play('tick', 0.7) } }
+    if (p < 1) requestAnimationFrame(frame); else delete box.dataset.shown
+  }
+  show(from); requestAnimationFrame(frame)
+}
+
 /** Fills an element with a tier's starting price, and the normal one crossed out while a banner offer runs. */
 export function showPrice(el: Element, c: Content, tier: Tier) {
   const full = PRICES.tiers[tier], now = Math.round(full * (1 - percent / 100))
   const box = el as HTMLElement; if (box.dataset.now === String(now)) return
-  const before = el.querySelector('.cost')?.textContent ?? '', say = 'bare' in box.dataset ? c.dollars(now) : c.from(now), said = bit('span', 'cost', say), out: (Node | string)[] = [said]
-  if (box.dataset.now) flip(said, say, 0, { digits: true, was: before.length < 30 ? before : '' }); box.dataset.now = String(now)
+  const from = Number(box.dataset.shown ?? box.dataset.now ?? 0), say = (n: number) => ('bare' in box.dataset ? c.dollars(n) : c.from(n)), said = bit('span', 'cost', say(now)), near = c.local(now) ? bit('small', 'local', c.local(now)) : null, out: (Node | string)[] = [said]
+  if (from) count(box, from, now, (n) => { said.textContent = say(n); if (near) near.textContent = c.local(n) })
+  box.dataset.now = String(now)
   if (now !== full) { const was = bit('del', '', c.dollars(full)); was.prepend(bit('span', 'sr', c.offers.was + ' ')); out.push(' ', was) }
-  if (c.local(now)) out.push(' ', bit('small', 'local', c.local(now)))
+  if (near) out.push(' ', near)
   el.replaceChildren(...out)
 }
 
