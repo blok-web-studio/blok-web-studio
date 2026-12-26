@@ -13,6 +13,8 @@ const price = (c: Content, tier: Tier) => `<p class="price" data-price="${tier}"
 const project = (c: Content, id: WorkId) => c.work.find((x) => x.id === id)!
 /** The case studies are in English. In Turkish the projects open directly. */
 const caseLink = (c: Content, id: WorkId) => (c.lang === 'en' ? `href="/work/${id}/"` : `href="${WORK_URLS[id]}" target="_blank" rel="noopener"`)
+/** A sentence whose weight-bearing words stand out. */
+const hot = (text: string, words: string[]) => words.reduce((t, w) => t.replace(w, `<mark data-tick>${w}</mark>`), esc(text))
 /** A picture set between the words of a headline. */
 const inlay = (src: string) => `<span class="inlay" aria-hidden="true"><img src="${src}" alt="" width="320" height="200" loading="lazy" decoding="async"></span>`
 /** One line of the last question, read as a sentence: words, then the gap to fill. */
@@ -48,19 +50,19 @@ function mains(c: Content): Record<Where, string> {
     home: `<main id="main">
 <section class="hero" id="hero">${act(c, 'terrain', 'hero', 'hero-act')}
   <h1 data-near>${esc(c.hero.title)}</h1>
-  <div class="hero-side" data-in><p>${esc(c.hero.text)}</p><div class="row"><a class="pill red big" href="${r.brief}">${roll(c.hero.primary)}</a><a class="pill big" href="${r.work}">${roll(c.hero.secondary)}</a></div></div>
+  <div class="hero-side"><p class="hero-text">${hot(c.hero.text, c.hero.hot)}</p><div class="hero-go"><a class="flood main" href="${r.brief}"><i></i>${roll(c.hero.primary)}</a><a class="flood" href="${r.work}"><i></i>${roll(c.hero.secondary)}</a></div></div>
   <p class="no-webgl" hidden>${esc(c.noWebgl)}</p></section>
 <section class="say" data-flow="0.5 0.95 0.5 0.06"><h2 data-fill>${say[0]} ${inlay('/shots/dewen-1.webp')} ${say[1]} ${inlay('/shots/wrenfield-0.webp')} ${say[2]}</h2><p data-in>${esc(c.say.text)}</p></section>
-<section class="peek" data-flow="0.14 0.9 0.978 0.978 0.978"><h2 class="peek-title" data-near>${esc(c.nav.work)}</h2>${(['glyphix', 'dewen', 'wrenfield'] as WorkId[]).map((id) => { const w = project(c, id); return `<article class="peek-one peek-${id}"><a ${caseLink(c, id)}>${sheet(c, `/shots/${id}-0.webp`, c.screenLabel(w.name))}<span class="cap"><strong>${roll(w.name)}</strong><span>${esc(w.kind)}</span></span></a></article>` }).join('')}
+<section class="peek" data-flow="0.14 0.9 0.978 0.978 0.978"><h2 class="peek-title" data-near>${esc(c.nav.work)}</h2>${(['glyphix', 'dewen', 'wrenfield'] as WorkId[]).map((id) => { const w = project(c, id); return `<article class="peek-one peek-${id}"><a ${caseLink(c, id)} data-cursor="${esc(c.cursor.open)}">${sheet(c, `/shots/${id}-0.webp`, c.screenLabel(w.name))}<span class="tag"><strong>${roll(w.name)}</strong><span>${esc(w.kind)}</span></span></a></article>` }).join('')}
   <a class="peek-all" href="${r.work}">${roll(c.allWork)}</a></section>
 ${ways(c, ['services', 'process', 'build', 'pricing'], '0.978 0.978')}
 </main>`,
 
     work: `<main id="main">
 <section class="open open-work" id="work"><h1 data-near>${esc(c.pages.work.h1)}</h1><p class="lead" data-in>${esc(c.pages.work.lead)}</p>
-  ${act(c, 'gallery', '/shots/glyphix-0.webp', 'gallery-act', `data-pictures="${esc(JSON.stringify(shots))}"`, c.screenLabel('Glyphix'))}
+  ${act(c, 'gallery', '/shots/glyphix-0.webp', 'gallery-act', `data-cursor="${esc(c.cursor.drag)}" data-pictures="${esc(JSON.stringify(shots))}"`, c.screenLabel('Glyphix'))}
   <p class="front" aria-hidden="true">${(['glyphix', 'dewen', 'wrenfield'] as WorkId[]).map((id) => `<span data-front="${id}">${esc(project(c, id).name)}</span>`).join('')}</p></section>
-<section class="projects">${(['glyphix', 'wrenfield', 'dewen'] as WorkId[]).map((id) => { const w = project(c, id); return `<article class="project" data-show="${id}">${sheet(c, `/shots/${id}-${id === 'dewen' ? 2 : 1}.webp`, c.screenLabel(w.name), 'project-pic')}<div class="project-copy" data-drift="60"><h2><a ${caseLink(c, id)} data-open="${id}">${roll(w.name)}</a></h2><p class="kind" data-tick>${esc(w.kind)}</p><p>${esc(w.text)}</p><div class="row">${c.lang === 'en' ? `<a class="pill solid" href="/work/${id}/">${roll(c.caseStudy(w.name))}</a>` : ''}<a class="pill" href="${WORK_URLS[id]}" target="_blank" rel="noopener">${roll(w.open)}</a></div></div></article>` }).join('')}</section>
+<section class="projects">${(['glyphix', 'wrenfield', 'dewen'] as WorkId[]).map((id) => { const w = project(c, id), src = `/shots/${id}-${id === 'dewen' ? 2 : 1}.webp`; return `<article class="project" data-show="${id}" data-grow><div class="project-in">${act(c, 'picture', src, 'project-pic', `data-look="${{ glyphix: 'dots', wrenfield: 'slats', dewen: 'glass' }[id]}" data-src="${src}"`, c.screenLabel(w.name))}<div class="project-copy"><h2><a ${caseLink(c, id)} data-open="${id}">${roll(w.name)}</a></h2><p class="kind" data-tick>${esc(w.kind)}</p><p>${esc(w.text)}</p><div class="row">${c.lang === 'en' ? `<a class="pill solid" href="/work/${id}/">${roll(c.caseStudy(w.name))}</a>` : ''}<a class="pill" href="${WORK_URLS[id]}" target="_blank" rel="noopener">${roll(w.open)}</a></div></div></div></article>` }).join('')}</section>
 </main>`,
 
     services: `<main id="main">
@@ -100,7 +102,7 @@ ${pricingMore(c)}
 
     brief: `<main id="main">
 <section class="brief" id="brief">
-  ${act(c, 'dot', 'brief', 'brief-dot')}
+  ${act(c, 'rubik', 'brief', 'brief-dot')}
   <div class="copy"><div class="brief-top"><h1>${esc(b.title)}</h1><p class="brief-lead">${esc(b.text)}</p></div>
   <form id="brief-form" novalidate method="post" action="/api/brief">
     <p class="unsent-note" role="status"></p>
@@ -140,7 +142,7 @@ export function renderBody(c: Content, k: Where = 'home') {
 <p class="offer-bar" hidden></p>
 ${header(c, k, other(c, k))}
 <div class="world" id="world" aria-hidden="true"></div>
-${k === 'home' ? `<div class="loader" id="loader" role="progressbar" aria-label="${esc(c.loading)}" aria-valuemin="0" aria-valuemax="100"><div class="loader-mark">${wordmark('loader-back')}${wordmark('loader-front')}</div><p class="loader-count" aria-hidden="true">0</p></div>` : ''}
+${k === 'home' ? `<div class="loader" id="loader" role="progressbar" aria-label="${esc(c.loading)}" aria-valuemin="0" aria-valuemax="100"><div class="loader-mark">${wordmark('loader-back')}<div class="loader-mask"><div>${wordmark('loader-front')}</div></div></div><p class="loader-count" aria-hidden="true"><span class="loader-reel">${Array.from({ length: 101 }, (_, i) => `<span>${i}</span>`).join('')}</span></p></div>` : ''}
 ${mains(c)[k]}
 ${footer(c, c.lang === 'en' ? GUIDES : [], other(c, k), k)}`
 }

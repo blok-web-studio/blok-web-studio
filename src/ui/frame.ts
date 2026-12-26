@@ -1,4 +1,5 @@
 /* The parts every page has: the menu, and the way from one page to the next. */
+import { feel } from './feel'
 import { flip } from './flip'
 
 const root = document.documentElement
@@ -9,13 +10,10 @@ export function setupMenu(toggled: (open: boolean) => void = () => {}) {
   const set = (open: boolean) => {
     if (root.classList.contains('menu-open') === open) return
     root.classList.toggle('menu-open', open); button.setAttribute('aria-expanded', String(open)); word.textContent = open ? word.dataset.close! : word.dataset.open!
-    toggled(open)
+    feel.play(open ? 'open' : 'close', open ? 1 : 0.6); toggled(open)
   }
   button.addEventListener('click', () => set(button.getAttribute('aria-expanded') !== 'true'))
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && root.classList.contains('menu-open')) { set(false); button.focus() } })
-  // each time it opens, the names turn into place
-  const names = [...menu.querySelectorAll<HTMLElement>('.menu-name')], texts = names.map((n) => n.textContent!)
-  button.addEventListener('click', () => { if (root.classList.contains('menu-open')) names.forEach((n, i) => flip(n, texts[i], 90 + i * 70)) })
   document.addEventListener('pointerdown', (e) => { if (root.classList.contains('menu-open') && !(e.target as Element).closest('.menu, .side')) set(false) })
   document.addEventListener('focusin', (e) => { if (root.classList.contains('menu-open') && !(e.target as Element).closest('.menu, .side')) set(false) })
   menu.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) set(false) })
@@ -36,7 +34,7 @@ export function setupPassage(nameOf: (path: string) => string) {
     const a = (e.target as Element).closest?.('a')
     if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target || a.hasAttribute('download') || a.origin !== location.origin || a.pathname === location.pathname || /^\/(admin|trial|api)|\.html$/.test(a.pathname)) return
     e.preventDefault(); if (going) return
-    going = true
+    going = true; feel.play('go', 1)
     const r = a.getBoundingClientRect(), name = nameOf(a.pathname), [el, sign] = cover('closing')
     el.style.setProperty('--x', (e.clientX || r.left + r.width / 2) + 'px'); el.style.setProperty('--y', (e.clientY || r.top + r.height / 2) + 'px'); setTimeout(() => flip(sign, name), 120)
     try { sessionStorage.setItem(KEY, '1'); sessionStorage.setItem(KEY_NAME, name) } catch { /* no storage: the next page simply opens */ }

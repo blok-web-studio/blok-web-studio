@@ -14,6 +14,8 @@ export const tr: Content = {
   menu: 'Menü',
   language: 'Dil',
   close: 'Kapat',
+  sound: 'Ses',
+  cursor: { open: 'Aç', drag: 'Sürükle' },
   nav: { services: 'Hizmetler', work: 'İşler', process: 'Süreç', build: 'Sitenizi kurun', pricing: 'Fiyatlar', brief: 'Bize yazın' },
   home: 'Ana sayfa',
   rooms: {
@@ -36,6 +38,7 @@ export const tr: Content = {
     text: 'İşletmenizi anlatın. 1-2 hafta içinde sitenizin çalışan demosunu açıp gezin. Demo ücretsiz, kararı ondan sonra verirsiniz.',
     primary: 'Ücretsiz demo isteyin',
     secondary: 'İşlere bakın',
+    hot: ['1-2 hafta', 'ücretsiz'],
   },
   say: {
     title: 'Bir site, dokununca karşılık vermeli.',
@@ -85,7 +88,7 @@ export const tr: Content = {
     'prices': 'Her başlangıç fiyatı için bir tane olmak üzere bloklardan dört kule',
     'care': 'Her biri bir öncekinden uzun, bloklardan üç kule',
     'word': 'Küçük fildişi bloklardan kurulmuş BLOK yazısı',
-    'brief': 'Birbirinden ayrı duran dört çeyreğe bölünmüş parlak kırmızı bir top',
+    'brief': 'Renkleri karışmış bir zeka küpü',
   },
   noWebgl: 'Bu tarayıcı 3D sürümü çizemiyor, bu yüzden resimlerini görüyorsunuz. Tarayıcı ayarlarından donanım hızlandırmayı açmak genellikle sorunu çözer.',
   caseStudy: (name) => `${name} nasıl yapıldı`,

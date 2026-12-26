@@ -5,7 +5,9 @@
  */
 import * as THREE from 'three'
 import { stream, type Stream } from './acts/stream'
+import { wake as makeWake } from './acts/wake'
 import { studio } from './blocks/look'
+import { feel } from './ui/feel'
 
 /** What an act hears before each frame. Positions are pixels from the middle of its box, y up. */
 export interface Seen {
@@ -37,12 +39,14 @@ export type MakeAct = (k: Kit) => Act | Promise<Act>
 
 const ACTS: Record<string, () => Promise<{ default: MakeAct }>> = {
   terrain: () => import('./acts/terrain'), skeleton: () => import('./acts/skeleton'), wire: () => import('./acts/wire'),
-  gallery: () => import('./acts/gallery'), picture: () => import('./acts/picture'), towers: () => import('./acts/towers'), word: () => import('./acts/word'), dot: () => import('./acts/dot'),
+  gallery: () => import('./acts/gallery'), picture: () => import('./acts/picture'), towers: () => import('./acts/towers'), word: () => import('./acts/word'), rubik: () => import('./acts/rubik'),
 }
 const FOV = 26
 
 export interface Stage {
   measure: () => void
+  /** Asks for a frame. */
+  wake: () => void
   /** Passes something on to the act in an element. It waits if the act is still loading. */
   tell: (el: Element | null, what: string, value: unknown) => void
   stats: () => { ms: number; dpr: number; drawn: number; acts: number }
@@ -52,17 +56,17 @@ export async function createStage(host: HTMLElement): Promise<Stage> {
   const phone = matchMedia('(pointer: coarse)').matches && innerWidth < 900 || innerWidth < 560
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' })
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.setClearAlpha(0)
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap
+  renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.type = THREE.PCFShadowMap
   host.append(renderer.domElement)
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, 60, 9000), env = studio(renderer)
   const sun = new THREE.DirectionalLight('#fff3e6', 2.4), fill = new THREE.HemisphereLight('#ffffff', '#cfc4b8', 0.5)
-  sun.castShadow = true; sun.shadow.mapSize.setScalar(phone ? 1024 : 2048); sun.shadow.radius = 5; sun.shadow.bias = -0.0012; sun.shadow.normalBias = 1.2
+  sun.castShadow = true; sun.shadow.mapSize.setScalar(1024); sun.shadow.radius = 5; sun.shadow.bias = -0.0012; sun.shadow.normalBias = 1.2
   scene.add(sun, sun.target, fill)
 
   const pictures = new Map<string, Promise<THREE.Texture>>()
   const load = (src: string) => {
     let p = pictures.get(src)
-    if (!p) pictures.set(src, p = (async () => { const img = new Image(); img.src = src; await img.decode(); const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; t.needsUpdate = true; renderer.initTexture(t); return t })())
+    if (!p) pictures.set(src, p = (async () => { const img = await createImageBitmap(await (await fetch(src)).blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none' }), t = new THREE.Texture(img); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; t.needsUpdate = true; renderer.initTexture(t); return t })())
     return p
   }
 
@@ -70,26 +74,29 @@ export async function createStage(host: HTMLElement): Promise<Stage> {
   const held: Held[] = [...document.querySelectorAll<HTMLElement>('[data-act]')].map((el) => ({ el, pin: el.closest<HTMLElement>('[data-pin]'), act: null, w: 0, h: 0, asked: false, late: [] }))
   const stops = [...document.querySelectorAll<HTMLElement>('[data-flow]')], river: Stream | null = stops.length > 1 ? stream(env, phone, stops) : null
   if (river) scene.add(river.group)
+  const paper = makeWake(phone); scene.add(paper.mesh)
   let vw = 1, vh = 1, dpr = Math.min(devicePixelRatio || 1, phone ? 1.75 : 1.5)
 
   async function open(k: Held) {
     k.asked = true
     const act = await (await ACTS[k.el.dataset.act!]()).default({ renderer, env, phone, el: k.el, load, wake })
     act.group.visible = false; scene.add(act.group); k.act = act
-    k.w = k.h = 0; fit(k); for (const [a, b] of k.late) act.tell?.(a, b)
+    k.w = k.h = 0; fit(k); mouth(); for (const [a, b] of k.late) act.tell?.(a, b)
     await renderer.compileAsync(act.group, camera, scene)
     k.el.classList.add('acting'); wake()
   }
   const fit = (k: Held) => { const r = k.el.getBoundingClientRect(); if (k.act && (Math.abs(r.width - k.w) > 1 || Math.abs(r.height - k.h) > 1)) { k.w = r.width; k.h = r.height; k.act.size(k.w, k.h, { w: vw, h: vh }) } }
   function measure() {
-    vw = host.clientWidth; vh = host.clientHeight
+    vw = host.clientWidth; vh = host.clientHeight; dpr = Math.min(dpr, Math.max(1, Math.sqrt(2.7e6 / (vw * vh)))); paper.size(vw, vh)
     renderer.setPixelRatio(dpr); renderer.setSize(vw, vh)
     camera.aspect = vw / vh; camera.position.z = vh / (2 * Math.tan((FOV * Math.PI) / 360)); camera.near = camera.position.z * 0.12; camera.far = camera.position.z * 4; camera.updateProjectionMatrix()
     for (const k of held) fit(k)
-    river?.lay(vw, vh)
+    river?.lay(vw, vh); mouth()
     wake()
   }
 
+  /** Tells the opening where the stream below it begins. */
+  function mouth() { const k = river && held.find((q) => q.el.dataset.act === 'terrain'); if (!k?.act) return; const r = k.el.getBoundingClientRect(), [x, y] = river!.mouth(); k.act.tell?.('mouth', new THREE.Vector3(x - r.left - r.width / 2, r.top + scrollY + r.height / 2 - y, -90)) }
   let at: { x: number; y: number } | null = null, lx = 0, ly = 0, speed = 0, lastY = scrollY, running = false, prev = 0, time = 0, ms = 16, slow = 0, drawn = 0, shadeAt = 0
   addEventListener('pointermove', (e) => { at = { x: e.clientX, y: e.clientY }; wake() }, { passive: true })
   document.documentElement.addEventListener('pointerleave', () => { at = null; wake() })
@@ -102,6 +109,7 @@ export async function createStage(host: HTMLElement): Promise<Stage> {
 
   /** Scenes come to rest when nobody has touched the page for this long, in ms. */
   const REST = 20000; let touched = performance.now()
+  let lit: Held | null = null
   function wake() { touched = performance.now(); if (!running && !document.hidden) { running = true; prev = performance.now(); requestAnimationFrame(frame) } }
   function frame(now: number) {
     if (document.hidden) { running = false; return }
@@ -118,6 +126,8 @@ export async function createStage(host: HTMLElement): Promise<Stage> {
       const seen = r.bottom > -reach && r.top < vh + reach && r.width > 0
       k.act.group.visible = seen
       if (!seen) continue
+      // pictures may change their size as the page scrolls, which costs them nothing
+      if (k.el.dataset.act === 'picture' && (Math.abs(r.width - k.w) > 0.4 || Math.abs(r.height - k.h) > 0.4)) { k.w = r.width; k.h = r.height; k.act.size(k.w, k.h, { w: vw, h: vh }) }
       const cx = r.left + r.width / 2, cy = r.top + r.height / 2, p = k.pin?.getBoundingClientRect()
       k.act.group.position.set(cx - vw / 2, vh / 2 - cy, 0)
       more = k.act.step({ dt, time, pass: Math.min(1, Math.max(0, (vh - r.top) / (vh + r.height))), pin: p ? Math.min(1, Math.max(0, -p.top / Math.max(1, p.height - vh))) : 0, at: at && { x: at.x - cx, y: cy - at.y }, look: { x: lx, y: ly }, speed }) || more
@@ -128,11 +138,13 @@ export async function createStage(host: HTMLElement): Promise<Stage> {
       sun.position.set(g.x - 520, g.y + 760, 1150); sun.target.position.copy(g)
       if (shadeAt !== S) { shadeAt = S; c.left = c.bottom = -S; c.right = c.top = S; c.near = 10; c.far = 3600; c.updateProjectionMatrix() }
     }
-    if (river) more = river.step({ dt, time, scroll: y, speed, at: at && { x: at.x - vw / 2, y: vh / 2 - at.y } }) || more
-    sun.castShadow = !!shade
+    if (river) more = river.step({ dt, time, scroll: y - feel.pull, speed, at: at && { x: at.x - vw / 2, y: vh / 2 - at.y } }) || more
+    more = paper.step(dt, at && { x: at.x - vw / 2, y: vh / 2 - at.y }) || feel.pull !== 0 || more
+    // the light always casts, because switching that on and off builds every material anew. The shadow itself is drawn every other frame, and only where something needs it
+    renderer.shadowMap.needsUpdate = !!shade && (drawn % 2 === 0 || shade !== lit); lit = shade
     renderer.render(scene, camera); drawn++
     // a machine that cannot keep up gets fewer pixels
-    if (gap < 200) { ms += (gap - ms) * 0.05; slow = ms > 21 ? slow + 1 : Math.max(0, slow - 2); if (slow > 60 && dpr > 0.8) { slow = 0; ms = 16; dpr = Math.max(0.75, dpr - 0.25); measure() } }
+    if (gap < 200) { ms += (gap - ms) * 0.05; slow = ms > 18.5 ? slow + 1 : Math.max(0, slow - 2); if (slow > 60 && dpr > 0.8) { slow = 0; ms = 16; dpr = Math.max(0.75, dpr - 0.25); measure() } }
     if (!more || !calm) { running = false; return }
     requestAnimationFrame(frame)
   }
@@ -140,8 +152,11 @@ export async function createStage(host: HTMLElement): Promise<Stage> {
   measure()
   const first = held.filter((k) => { const r = k.el.getBoundingClientRect(); return r.top < vh && r.bottom > 0 })
   await Promise.all(first.map(open))
+  // the rest is made ready while nothing else happens, so that scrolling never waits for it
+  const quiet = () => new Promise<void>((r) => { if ('requestIdleCallback' in window) requestIdleCallback(() => r(), { timeout: 1500 }); else setTimeout(r, 200) })
+  void (async () => { await new Promise((r) => setTimeout(r, 900)); for (const k of held) if (!k.asked) { await quiet(); await open(k).catch((e) => { console.error(e) }) } })()
   return {
-    measure,
+    measure, wake,
     tell(el, what, value) { const k = held.find((q) => q.el === el); if (!k) return; if (k.act) k.act.tell?.(what, value); else k.late.push([what, value]); wake() },
     stats: () => ({ ms, dpr, drawn, acts: held.filter((k) => k.act).length }),
   }

@@ -37,7 +37,8 @@ export function header(c: Content, here: Where | '', other: string) {
   return `<header class="top">
   <a class="logo" href="${r.home}" aria-label="BLOK."${cur('home')}>${wordmark('logo-svg')}</a>
   <div class="side"><button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-word" data-open="${esc(c.menu)}" data-close="${esc(c.close)}">${esc(c.menu)}</span><i aria-hidden="true"></i></button>
-  ${here === 'brief' ? '' : `<a class="top-brief" href="${r.brief}"><span>${esc(c.nav.brief)}</span></a>`}</div>
+  ${here === 'brief' ? '' : `<a class="top-brief" href="${r.brief}"><span>${esc(c.nav.brief)}</span></a>`}
+  <button class="sound-btn" type="button" aria-pressed="true" aria-label="${esc(c.sound)}" title="${esc(c.sound)}"><i></i><i></i><i></i><i></i></button></div>
   <div class="menu" id="menu">
     <nav class="menu-links" aria-label="${esc(c.menu)}">${links}</nav>
     <div class="menu-foot"><div class="menu-lang" role="group" aria-label="${esc(c.language)}">${langs}</div><a class="menu-brief" href="${r.brief}">${esc(c.nav.brief)}</a><a href="mailto:${LINKS.email}">${LINKS.email}</a></div>
@@ -52,7 +53,8 @@ export function footer(c: Content, pages: { path: string; name: string }[], othe
   <div class="foot-in"><ul class="foot-big"><li><a href="mailto:${LINKS.email}">${LINKS.email}</a></li><li><a href="${LINKS.whatsapp}" target="_blank" rel="noopener">WhatsApp ${LINKS.whatsappLabel}</a></li></ul>
   <div class="foot-cols"><ul>${(['services', 'work', 'process', 'build', 'pricing', 'brief'] as const).map((k) => `<li><a href="${r[k]}">${esc(c.nav[k])}</a></li>`).join('')}</ul>
   <ul>${pages.map((p) => `<li><a href="${p.path}">${esc(p.name)}</a></li>`).join('')}<li><a href="${r.brief}#faq">${esc(c.footer.questions)}</a></li><li><a href="/privacy.html">${esc(c.footer.privacy)}</a></li></ul>
-  <ul><li><a href="${LINKS.instagram}" target="_blank" rel="noopener">Instagram</a></li><li><a href="${LINKS.fiverr}" target="_blank" rel="noopener">Fiverr</a></li><li><a href="${other}" hreflang="${c.lang === 'en' ? 'tr' : 'en'}" lang="${c.lang === 'en' ? 'tr' : 'en'}">${c.lang === 'en' ? 'Türkçe' : 'English'}</a></li><li>${esc(c.footer.place)}</li></ul></div></div>
+  <ul><li><a href="${LINKS.instagram}" target="_blank" rel="noopener">Instagram</a></li><li><a href="${LINKS.fiverr}" target="_blank" rel="noopener">Fiverr</a></li><li><a href="${other}" hreflang="${c.lang === 'en' ? 'tr' : 'en'}" lang="${c.lang === 'en' ? 'tr' : 'en'}">${c.lang === 'en' ? 'Türkçe' : 'English'}</a></li></ul></div></div>
+  <p class="foot-clock"><span>${esc(c.footer.place)}</span> <time data-clock>--:--:--</time></p>
   ${act(c, 'word', 'word', 'foot-word', 'data-full')}
 </footer>`
 }

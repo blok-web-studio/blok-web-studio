@@ -4,7 +4,8 @@
  */
 import * as THREE from 'three'
 import type { MakeAct } from '../stage'
-import { LAYOUTS, own, type Layout, type Module } from './layouts'
+import { LAYOUTS, Places, own, type Layout, type Module } from './layouts'
+import { feel } from '../ui/feel'
 
 const P = 8, D = 6, B = 26
 const FRAG = /* glsl */ `
@@ -71,8 +72,8 @@ const FRAG = /* glsl */ `
 
 const TONES = ['#f2ede7', '#19191c', '#d61f30', '#cfc6ba', '#8d867d', '#fbf9f6'].map((c) => new THREE.Color(c))
 /** A value that eases to its goal without overshooting, each at its own pace. */
-interface Slot { v: Float32Array; goal: Float32Array; speed: Float32Array; pace: number; wait: number }
-const slot = (i: number): Slot => ({ v: new Float32Array(8), goal: new Float32Array(8), speed: new Float32Array(8), pace: 7.4 - (i % 5) * 0.5, wait: 0 })
+interface Slot { v: Float32Array; goal: Float32Array; speed: Float32Array; pace: number; wait: number; /** 1 stops without overshoot, less than that bounces. */ damp: number }
+const slot = (i: number): Slot => ({ v: new Float32Array(8), goal: new Float32Array(8), speed: new Float32Array(8), pace: 8.4 - (i % 4) * 0.35, wait: 0, damp: 1 })
 
 const skeleton: MakeAct = ({ el }) => {
   const group = new THREE.Group(), v4 = (n: number) => Array.from({ length: n }, () => new THREE.Vector4())
@@ -82,45 +83,59 @@ const skeleton: MakeAct = ({ el }) => {
   const slots = { frame: slot(2), ball: slot(3), p: Array.from({ length: P }, (_, i) => slot(i)), d: Array.from({ length: D }, (_, i) => slot(i + 2)), b: Array.from({ length: B }, (_, i) => slot(i + 1)) }
   const all = [slots.frame, slots.ball, ...slots.p, ...slots.d, ...slots.b]
   const steps = (el.dataset.steps ?? '').split(' ').filter(Boolean)
-  let W = 1, H = 1, now: Layout = LAYOUTS[steps[0]] ?? LAYOUTS.single, first = true, open = 0, moving = true
+  const places = new Places(), loose = 'own' in el.dataset
+  let W = 1, H = 1, folding = 0, now: Layout = LAYOUTS[steps[0]] ?? LAYOUTS.single, first = true, open = 0, moving = true
 
   function aim() {
     const h = Math.min(H * 0.9, (W * 0.92) / now.wide), w = h * now.wide, f = slots.frame.goal, t = TONES[now.tone]
     f.set([0, 0, w / 2, h / 2, t.r, t.g, t.b, 1])
     const set = (s: Slot, m: Module | null | undefined, i: number) => {
       const was = s.goal[7] > 0.5
-      if (!m) { if (was) { s.goal[2] = s.goal[3] = 0; s.goal[7] = 0; s.wait = 0 } return }
+      if (!m) { if (was) { s.goal[2] = s.goal[3] = 0; s.goal[7] = 0; s.wait = 0; s.damp = 1 } return }
+      const isBit = i >= 8 && slots.b.includes(s), isDock = slots.d.includes(s)
       const c = TONES[m.tone], x = (m.x + m.w / 2 - 0.5) * w, y = (0.5 - m.y - m.h / 2) * h
       // one that was not there grows where it belongs
-      if (!was) { s.v.set([x, y, 0, 0, c.r, c.g, c.b, 0]); s.speed.fill(0) }
-      s.goal.set([x, y, (m.w * w) / 2, (m.h * h) / 2, c.r, c.g, c.b, m.r === undefined || m.r === 1 ? 1 : 2]); s.wait = first ? 0.25 + i * 0.025 : was ? (i % 7) * 0.022 : 0.16 + (i % 9) * 0.03
+      if (!was) { if (loose && !first) s.v.set([x, y + h * 0.13, (m.w * w) / 2.3, (m.h * h) / 2.3, c.r, c.g, c.b, 0]); else s.v.set(isBit ? [x - (m.w * w) / 2, y, 0, (m.h * h) / 2, c.r, c.g, c.b, 1] : [x, y, 0, 0, c.r, c.g, c.b, 0]); s.speed.fill(0) }
+      s.goal.set([x, y, (m.w * w) / 2, (m.h * h) / 2, c.r, c.g, c.b, m.r === undefined || m.r === 1 ? 1 : 2]); s.damp = loose ? 0.62 : isBit ? 1 : 0.82
+      // first the plates, then what docks into them, then the words from the top down
+      s.wait = loose && !first ? (was ? (1 - m.y) * 0.05 : 0.06) : isBit ? 0.42 + m.y * 0.3 + m.x * 0.12 : isDock ? 0.3 + m.y * 0.1 : m.y * 0.1 + m.x * 0.06
     }
     slots.p.forEach((s, i) => set(s, now.panels[i], i)); slots.d.forEach((s, i) => set(s, now.docks[i], i + 4)); slots.b.forEach((s, i) => set(s, now.bits[i], i + 8))
     const b = slots.ball
-    if (now.ball) { const [x, y, r] = now.ball, X = (x - 0.5) * w, Y = (0.5 - y) * h; if (b.goal[3] < 1) b.v.set([X, Y, 0, 0, 0, 0, 0, 0]); b.goal.set([X, Y, 0, r * h, 0, 0, 0, 0]); b.wait = 0.15 } else { b.goal[3] = 0; b.wait = 0 }
+    if (now.ball) { const [x, y, r] = now.ball, X = (x - 0.5) * w, Y = (0.5 - y) * h; if (b.goal[3] < 1) b.v.set([X, Y, 0, 0, 0, 0, 0, 0]); b.goal.set([X, Y, 0, r * h, 0, 0, 0, 0]); b.wait = 0.4; b.damp = 0.6 } else { b.goal[3] = 0; b.wait = 0 }
     if (first) { slots.frame.v.set(f); slots.frame.v[2] *= 0.94; slots.frame.v[3] *= 0.94 }
     first = false; moving = true
   }
-  const show = (l: Layout) => { if (l === now) return; now = l; aim() }
+  /** From one kind of site to another: the words wipe away and the docks slide back into their plates, and only then the plates move. */
+  const show = (l: Layout) => {
+    if (l === now) return
+    now = l; folding = 0.26; moving = true; feel.play('open', 0.4)
+    for (const s of slots.b) if (s.goal[7] > 0.5) { s.goal[0] = s.v[0] - s.v[2]; s.goal[2] = 0; s.goal[7] = 0; s.wait = Math.max(0, 0.07 - s.v[1] / 9000); s.damp = 1 }
+    for (const s of slots.d) if (s.goal[7] > 0.5) { s.goal[2] *= 0.5; s.goal[3] = 0; s.goal[7] = 0; s.wait = 0.06; s.damp = 1 }
+    slots.ball.goal[3] = 0; slots.ball.wait = 0; slots.ball.damp = 1
+  }
   return {
     group,
     size(w, h) { W = w; H = h; mesh.geometry.dispose(); mesh.geometry = new THREE.PlaneGeometry(w + 160, h + 160); aim(); for (const s of all) if (open > 0.5) s.wait = 0 },
-    tell(what, value) { if (what === 'layout') show(LAYOUTS[value as string]); else if (what === 'parts') { now = own(value as never); aim() } },
+    tell(what, value) { if (what === 'layout') show(LAYOUTS[value as string]); else if (what === 'parts') { now = own(value as never, places); aim() } },
     step({ dt, time, look, at, pin }) {
       if (steps.length > 1) show(LAYOUTS[steps[Math.min(steps.length - 1, Math.floor(pin * steps.length * 0.9999))]])
       open = Math.min(1, open + dt * 2.2); u.uOpen.value = open * open * (3 - 2 * open)
       u.uTime.value = time; u.uLook.value.set(look.x, look.y); if (at) u.uAt.value.lerp(new THREE.Vector2(at.x, at.y), 0.2)
       group.rotation.set(-look.y * 0.09, look.x * 0.13, 0)
+      if (folding > 0) { folding -= dt; if (folding <= 0) aim() }
       let left = 0
       if (moving) for (const s of all) {
         if (s.wait > 0) { s.wait -= dt; left = 1; continue }
         for (let i = 0; i < 8; i++) {
-          // a critically damped spring
-          const w = s.pace, x = s.v[i] - s.goal[i], e = Math.exp(-w * dt), t = (s.speed[i] + w * x) * dt
-          s.v[i] = s.goal[i] + (x + t) * e; s.speed[i] = (s.speed[i] - w * t) * e; left = Math.max(left, Math.abs(x) * (i < 4 ? 0.05 : 1))
+          // position and size are springs that may bounce, colour is one that may not
+          const z = i < 4 ? s.damp : 1, w = s.pace * (z < 1 ? 1.35 : 1.15), x = s.v[i] - s.goal[i]
+          if (z < 1) { const d = w * Math.sqrt(1 - z * z), a = Math.exp(-z * w * dt), c = Math.cos(d * dt), n = Math.sin(d * dt), v = s.speed[i], b = (v + z * w * x) / d; s.v[i] = s.goal[i] + a * (x * c + b * n); s.speed[i] = a * ((b * d - z * w * x) * c - (x * d + z * w * b) * n) }
+          else { const e = Math.exp(-w * dt), t = (s.speed[i] + w * x) * dt; s.v[i] = s.goal[i] + (x + t) * e; s.speed[i] = (s.speed[i] - w * t) * e }
+          left = Math.max(left, Math.abs(x) * (i < 4 ? 0.05 : 1), Math.abs(s.speed[i]) * (i < 4 ? 0.01 : 0.1))
         }
       }
-      if (left < 0.002) moving = false
+      if (left < 0.002 && folding <= 0) moving = false
       const f = slots.frame.v; u.uFrame.value.set(f[0], f[1], f[2], f[3]); u.uFrameC.value.setRGB(f[4], f[5], f[6]); u.uGap.value = f[3] * 0.034
       const give = (ss: Slot[], a: THREE.Vector4[], c: THREE.Vector4[]) => ss.forEach((s, i) => { a[i].set(s.v[0], s.v[1], Math.max(0, s.v[2]), Math.max(0, s.v[3])); c[i].set(s.v[4], s.v[5], s.v[6], s.goal[7] > 1.5 ? s.v[7] : Math.min(1, s.v[7])) })
       give(slots.p, u.uP.value, u.uPc.value); give(slots.d, u.uD.value, u.uDc.value); give(slots.b, u.uB.value, u.uBc.value)

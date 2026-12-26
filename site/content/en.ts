@@ -10,6 +10,9 @@ export const en = {
   menu: 'Menu',
   language: 'Language',
   close: 'Close',
+  sound: 'Sound',
+  /** What the pointer says over the work. */
+  cursor: { open: 'Open', drag: 'Drag' },
   nav: { services: 'Services', work: 'Work', process: 'Process', build: 'Lay out yours', pricing: 'Prices', brief: 'Send a brief' },
   home: 'Home',
   /** One line for each page, on the home page. */
@@ -34,6 +37,7 @@ export const en = {
     text: 'Tell us what your business does. In 1 to 2 weeks you get a working demo of your site to click through, free. Then you decide.',
     primary: 'Get a free demo',
     secondary: 'See the work',
+    hot: ['1 to 2 weeks', 'free'],
   },
   say: {
     title: 'A website should answer when you touch it.',
@@ -90,7 +94,7 @@ export const en = {
     'w-wrenfield': 'The Wrenfield site on tall wooden slats',
     'care': 'Three towers of blocks, each taller than the one before',
     'word': 'The word BLOK built from small ivory blocks',
-    'brief': 'A glossy red ball cut into four quarters that float apart',
+    'brief': 'A puzzle cube with its colours mixed up',
   } as Record<string, string>,
   noWebgl: 'This browser cannot draw the 3D version, so you see pictures of it. Turning on hardware acceleration in the browser settings usually brings it back.',
   caseStudy: (name: string) => `How we made ${name}`,

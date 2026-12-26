@@ -1,4 +1,6 @@
 /* Text that ticks into place like the drums of an old station clock: every character turns through a few others and stops. */
+import { feel } from './feel'
+
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches
 const FACE = 36, ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', abc = 'abcdefghijklmnopqrstuvwxyz'
 
@@ -10,18 +12,18 @@ function way(ch: string, n: number) {
 }
 const running = new WeakMap<HTMLElement, number>()
 
-/** Turns the text of an element into `text`. Afterwards it is plain text again. */
-export function flip(el: HTMLElement, text = el.textContent ?? '', wait = 0) {
+/** Turns the text of an element into `text`. Afterwards it is plain text again. With `was`, only the characters that differ from it turn, counted from the end. With `digits`, only numbers do. */
+export function flip(el: HTMLElement, text = el.textContent ?? '', wait = 0, { was = '', digits = false } = {}) {
   const turn = (running.get(el) ?? 0) + 1; running.set(el, turn)
   if (still || !text.trim()) { el.textContent = text; return }
   const read = document.createElement('span'), show = document.createElement('span'); read.className = 'sr'; read.textContent = text; show.className = 'flip'; show.setAttribute('aria-hidden', 'true')
-  const drums: [HTMLElement, number, number][] = []; let at = 0
+  const drums: [HTMLElement, number, number][] = []; let at = 0, seen = 0
   for (const word of text.split(/(\s+)/)) {
-    if (!word.trim()) { show.append(word); continue }
+    if (!word.trim()) { show.append(word); seen += word.length; continue }
     const box = document.createElement('span'); box.className = 'flip-w'
     for (const ch of word) {
       const cell = document.createElement('span'); cell.className = 'flip-c'; cell.textContent = ch
-      const n = Math.min(8, 4 + (at % 9 >> 1)), faces = way(ch, n)
+      const num = /\d/.test(ch), n = num ? Math.min(8, 4 + (at % 9 >> 1)) : 2, old = was[was.length - text.length + seen++], faces = (was && old === ch) || (digits && !num) ? null : way(ch, n)
       if (faces) {
         cell.classList.add('turning'); const drum = document.createElement('span'); drum.className = 'drum'
         faces.forEach((f, i) => { const s = document.createElement('span'); s.textContent = f; s.style.transform = `rotateX(${-i * FACE}deg) translateZ(1.32em)`; drum.append(s) })
@@ -38,12 +40,13 @@ export function flip(el: HTMLElement, text = el.textContent ?? '', wait = 0) {
     const a = drum.animate(steps, { duration: ms, delay, fill: 'both' }); if (ms + delay > longest) { longest = ms + delay; last = a }
   }
   const end = () => { if (running.get(el) === turn) el.textContent = text }
+  if (!el.matches('[data-clock]')) for (let i = 0; i < Math.min(9, drums.length + 3); i++) setTimeout(() => feel.play('tick', 0.55), wait + 90 + i * (longest - wait) / 11)
   if (last) last.onfinish = end; else end()
 }
 
 /** Everything marked with `data-tick` turns in when it comes on to the screen. */
 export function setupTicks() {
   if (still) return
-  const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { io.unobserve(e.target); (e.target as HTMLElement).classList.remove('tick-wait'); flip(e.target as HTMLElement) } }, { rootMargin: '0px 0px -12% 0px' })
+  const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { io.unobserve(e.target); (e.target as HTMLElement).classList.remove('tick-wait'); const t = e.target as HTMLElement; flip(t, undefined, 0, { digits: t.matches('.cost, .price *, mark') }) } }, { rootMargin: '0px 0px -12% 0px' })
   for (const el of document.querySelectorAll<HTMLElement>('[data-tick]')) { el.classList.add('tick-wait'); io.observe(el) }
 }

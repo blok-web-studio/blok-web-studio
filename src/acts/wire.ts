@@ -1,11 +1,12 @@
 /*
- * One glossy red wire, bent into a new thing at every step. It is a single piece from end to end, so each thing is drawn in one stroke.
+ * One glossy red wire, bent into a new thing at every step. It never breaks: it runs on along one track, out of one thing and into the next.
  */
 import * as THREE from 'three'
 import type { MakeAct } from '../stage'
+import { feel } from '../ui/feel'
 
 type P = [number, number, number?]
-const N = 512
+const N = 3072
 /** Straight pieces with rounded corners. */
 function bend(pts: P[], r = 0.12): THREE.Vector3[] {
   const v = pts.map(([x, y, z = 0]) => new THREE.Vector3(x, y, z)), out = [v[0]]
@@ -29,35 +30,35 @@ const SHAPES: Record<string, THREE.Vector3[]> = {
   cube: bend(turned([C[4], C[5], C[6], C[7], C[4], C[0], C[1], C[5], C[6], C[2], C[1], C[2], C[3], C[0], C[3], C[7]]), 0.05),
   screens: bend([[0.3, -0.52], [-1.05, -0.52], [-1.05, 0.78], [0.86, 0.78], [0.86, 0.2], [0.44, 0.2, 0.1], [0.44, -0.86, 0.1], [1.02, -0.86, 0.1], [1.02, 0.2, 0.1], [0.82, 0.2, 0.12]], 0.12),
 }
-/** Points at even distances, so the wire neither stretches nor bunches up. */
-function even(pts: THREE.Vector3[]) {
-  const len = [0]; for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + pts[i].distanceTo(pts[i - 1]))
-  const out = new Float32Array(N * 4), all = len[len.length - 1]; let k = 0
-  for (let i = 0; i < N; i++) { const d = (i / (N - 1)) * all; while (k < len.length - 2 && len[k + 1] < d) k++; const p = pts[k].clone().lerp(pts[k + 1], Math.min(1, (d - len[k]) / Math.max(1e-6, len[k + 1] - len[k]))); out.set([p.x, p.y, p.z + (i / N - 0.5) * 0.12, 1], i * 4) }
-  return out
+/** The shapes one after another on a single track, with a wide swing from each to the next, so that the wire can run on to it like a train. */
+function track(shapes: THREE.Vector3[][]) {
+  const all: THREE.Vector3[] = [], marks: [from: number, to: number][] = [], dist = [0]
+  const add = (p: THREE.Vector3) => { if (all.length) dist.push(dist[dist.length - 1] + p.distanceTo(all[all.length - 1])); all.push(p) }
+  shapes.forEach((s, k) => {
+    if (k) {
+      const a = all[all.length - 1], da = a.clone().sub(all[all.length - 3]).normalize(), b = s[0], db = s[2].clone().sub(s[0]).normalize(), r = 1.15 + a.distanceTo(b) * 0.4
+      const c = new THREE.CubicBezierCurve3(a, a.clone().addScaledVector(da, r).add(new THREE.Vector3(0, 0, 0.55)), b.clone().addScaledVector(db, -r).add(new THREE.Vector3(0, 0, 0.55)), b)
+      for (let i = 1; i < 60; i++) add(c.getPoint(i / 60))
+    }
+    const from = dist[dist.length - 1]; s.forEach((p, i) => { if (!(k && !i)) add(p.clone().add(new THREE.Vector3(0, 0, (i / s.length - 0.5) * 0.12))); else add(p.clone().add(new THREE.Vector3(0, 0, -0.06))) }); marks.push([from, dist[dist.length - 1]])
+  })
+  const len = dist[dist.length - 1], out = new Float32Array(N * 4); let k = 0
+  for (let i = 0; i < N; i++) { const d = (i / (N - 1)) * len; while (k < dist.length - 2 && dist[k + 1] < d) k++; const p = all[k].clone().lerp(all[k + 1], Math.min(1, (d - dist[k]) / Math.max(1e-6, dist[k + 1] - dist[k]))); out.set([p.x, p.y, p.z, 1], i * 4) }
+  return { out, marks: marks.map(([x, y]): [number, number] => [x / len, y / len]) }
 }
 
 const wire: MakeAct = ({ env, el }) => {
-  const steps = (el.dataset.steps ?? 'letter').split(' '), group = new THREE.Group(), turn = new THREE.Group(), SEG = 420, R = 14
-  const data = new Float32Array(N * steps.length * 4); steps.forEach((s, i) => data.set(even(SHAPES[s]), i * N * 4))
-  const tex = new THREE.DataTexture(data, N, steps.length, THREE.RGBAFormat, THREE.FloatType); tex.needsUpdate = true
-  const u = { tPath: { value: tex }, uA: { value: 0 }, uB: { value: 0 }, uK: { value: 0 }, uSize: { value: 1 }, uFat: { value: 10 }, uTime: { value: 0 }, uIn: { value: 0 } }
+  const steps = (el.dataset.steps ?? 'letter').split(' '), group = new THREE.Group(), turn = new THREE.Group(), SEG = 560, R = 14
+  const { out, marks } = track(steps.map((s) => SHAPES[s])), tex = new THREE.DataTexture(out, N, 1, THREE.RGBAFormat, THREE.FloatType); tex.needsUpdate = true
+  const u = { tPath: { value: tex }, uTail: { value: 0 }, uHead: { value: 0 }, uSize: { value: 1 }, uFat: { value: 10 }, uTime: { value: 0 }, uRush: { value: 0 } }
   const LINE = /* glsl */ `
-    uniform sampler2D tPath; uniform float uA,uB,uK,uSize,uFat,uTime,uIn;
-    vec3 on(float row, float t){ float x = clamp(t,0.,1.)*${N - 1}.; int i = int(floor(x)); return mix(texelFetch(tPath, ivec2(i,int(row)),0).xyz, texelFetch(tPath, ivec2(min(i+1,${N - 1}),int(row)),0).xyz, fract(x)); }
-    vec3 at(float t){
-      t *= uIn;
-      // the bend runs along the wire from one end to the other
-      float k = clamp(uK*1.5-t*.5,0.,1.); k = k*k*(3.-2.*k); float m = sin(k*3.14159);
-      vec3 p = mix(on(uA,t), on(uB,t), k);
-      p.z += m*.34*sin(t*9.+1.); p.y += m*.1*sin(t*7.);
-      p += .012*vec3(sin(uTime*.7+t*8.), cos(uTime*.6+t*7.), sin(uTime*.5+t*10.));
-      return p*uSize;
-    }
+    uniform sampler2D tPath; uniform float uTail,uHead,uSize,uFat,uTime,uRush;
+    vec3 on(float t){ float x = clamp(t,0.,1.)*${N - 1}.; int i = int(floor(x)); return mix(texelFetch(tPath, ivec2(i,0),0).xyz, texelFetch(tPath, ivec2(min(i+1,${N - 1}),0),0).xyz, fract(x)); }
+    vec3 at(float t){ float s = mix(uTail,uHead,t); vec3 p = (on(s-.0006)+on(s)+on(s+.0006))/3.; p += .014*vec3(sin(uTime*.7+s*60.), cos(uTime*.6+s*52.), sin(uTime*.5+s*70.)); return p*uSize; }
     void tube(out vec3 P, out vec3 Q){
-      float t = position.x, e = 1./${N}.; vec3 a = at(t), d = normalize(at(min(1.,t+e))-at(max(0.,t-e))+vec3(1e-5,0.,0.));
-      vec3 side = normalize(cross(d, vec3(0.,0.,1.)+d.yzx*.05)), up = cross(side,d); float w = position.y;
-      Q = normalize(side*cos(w)+up*sin(w)+d*position.z); P = a + (side*cos(w)+up*sin(w))*uFat*sqrt(max(0.,1.-position.z*position.z)) + d*position.z*uFat;
+      float t = position.x, e = 1./700.; vec3 a = at(t), d = normalize(at(min(1.,t+e))-at(max(0.,t-e))+vec3(1e-5,0.,0.));
+      vec3 side = normalize(cross(d, vec3(0.,0.,1.)+d.yzx*.05)), up = cross(side,d); float w = position.y, fat = uFat*(1.-uRush*.22*sin(t*3.14159));
+      Q = normalize(side*cos(w)+up*sin(w)+d*position.z); P = a + (side*cos(w)+up*sin(w))*fat*sqrt(max(0.,1.-position.z*position.z)) + d*position.z*fat;
     }`
   const pos: number[] = [], idx: number[] = [], rows: [number, number][] = []
   for (let k = 5; k > 0; k--) rows.push([0, -Math.sin((k / 5) * Math.PI / 2)])
@@ -65,22 +66,23 @@ const wire: MakeAct = ({ env, el }) => {
   for (let k = 1; k <= 5; k++) rows.push([1, Math.sin((k / 5) * Math.PI / 2)])
   rows.forEach(([t, z], i) => { for (let j = 0; j <= R; j++) { pos.push(t, (j / R) * T, z); if (i && j) { const a = (i - 1) * (R + 1) + j, b = i * (R + 1) + j; idx.push(a - 1, b - 1, a, a, b - 1, b) } } })
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx)
-  const mat = new THREE.MeshPhysicalMaterial({ color: el.dataset.tone ?? '#d61f30', roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.08, envMap: env}), depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking})
+  const mat = new THREE.MeshPhysicalMaterial({ color: el.dataset.tone ?? '#d61f30', roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.04, envMap: env}), depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking})
   mat.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + LINE).replace('#include <beginnormal_vertex>', 'vec3 wP,wN; tube(wP,wN); vec3 objectNormal = wN;').replace('#include <begin_vertex>', 'vec3 transformed = wP;') }
   depth.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + LINE).replace('#include <begin_vertex>', 'vec3 wP,wN; tube(wP,wN); vec3 transformed = wP;') }
   const mesh = new THREE.Mesh(geo, mat); mesh.customDepthMaterial = depth; mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; turn.add(mesh)
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 'night' in el.dataset ? 0.5 : 0.2 })); floor.receiveShadow = true; group.add(turn, floor)
-  let S = 1, from = 0, to = 0, k = 1, inn = 0
+  // head and tail are two springs, the tail a little lazier, so the wire stretches as it sets off and gathers itself as it arrives
+  let S = 1, step = -1, head = 0, tail = 0, vh = 0, vt = 0, sway = 0
   return {
     group,
-    size(w, h) { S = Math.min(w * 0.4, h * 0.42); u.uSize.value = S; u.uFat.value = S * 0.052; floor.scale.set(S * 6, S * 6, 1); floor.position.z = -S * 0.5 },
+    size(w, h) { S = Math.min(w * 0.4, h * 0.42); u.uSize.value = S; u.uFat.value = S * 0.06; floor.scale.set(S * 6, S * 6, 1); floor.position.z = -S * 0.5 },
     shadow: () => S * 1.9,
     step({ dt, time, look, pin }) {
-      u.uTime.value = time; inn = Math.min(1, inn + dt / 1.8); u.uIn.value = Math.max(0.002, 1 - (1 - inn) ** 3)
-      const goal = Math.min(steps.length - 1, Math.floor(pin * steps.length * 0.9999))
-      if (goal !== to && k >= 0.55) { from = to; to = goal; k = 0 }
-      k = Math.min(1, k + dt / 1.25); u.uA.value = from; u.uB.value = to; u.uK.value = k
-      turn.rotation.set(-look.y * 0.22, look.x * 0.34 + Math.sin(time * 0.4) * 0.06, 0)
+      u.uTime.value = time
+      const goal = Math.min(steps.length - 1, Math.floor(pin * steps.length * 0.9999)); if (goal !== step) { if (step >= 0) feel.play('go', 0.35); step = goal }
+      const h = Math.min(dt, 0.034) / 2, was = head; for (let i = 0; i < 2; i++) { vh += ((marks[step][1] - head) * 30 - vh * 10.4) * h; head += vh * h; vt += ((marks[step][0] - tail) * 21 - vt * 8.9) * h; tail += vt * h }
+      u.uHead.value = Math.max(head, tail + 0.0015); u.uTail.value = tail; u.uRush.value += (Math.min(1, Math.abs(head - was) / Math.max(dt, 0.004) * 1.6) - u.uRush.value) * (1 - Math.exp(-dt * 6)); sway += (Math.max(-1, Math.min(1, vh * 1.5)) - sway) * (1 - Math.exp(-dt * 4))
+      turn.rotation.set(-look.y * 0.22, look.x * 0.34 + Math.sin(time * 0.4) * 0.06 + sway * 0.5, sway * -0.06)
       return true
     },
   }

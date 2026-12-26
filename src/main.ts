@@ -12,7 +12,10 @@ import { setupFaq } from './ui/faq'
 import { arrive, setupMenu, setupPassage } from './ui/frame'
 import { flip, setupTicks } from './ui/flip'
 import { setupLoader } from './ui/loader'
-import { setupMotion } from './ui/motion'
+import { setupClock, setupMotion } from './ui/motion'
+import { setupCursor } from './ui/cursor'
+import { setupSound } from './ui/sound'
+import { setupStretch } from './ui/stretch'
 import { setupOffers } from './ui/offers'
 import { setupType } from './ui/type'
 import { ROUTES } from '../site/routes'
@@ -90,6 +93,7 @@ if (strip) {
 const report = (outcome: 'shown' | 'no_webgl' | 'load_error' | 'reduced_motion') => performance.mark('scene:' + outcome)
 /** Everything that moves in the page itself, once it can be seen. */
 function animate() { setupType(); setupTicks(); setupMotion() }
+setupCursor(); setupSound(); setupClock(flip); setupStretch(() => stage?.wake())
 function without(able: boolean) {
   root.classList.remove('has-world'); stage = null; loader?.end(); root.classList.remove('loading')
   // reduced motion is a choice, so only a browser that cannot draw gets an explanation
@@ -108,7 +112,7 @@ async function start() {
   stage = made
   if (build) stage.tell(skeleton, 'parts', build.parts())
   stage.tell(wordBox, 'step', answered); if (sent) stage.tell(wordBox, 'finish', true)
-  if (matchMedia('(hover: hover)').matches) lenis = new LenisClass({ lerp: 0.095, autoRaf: true })
+  if (matchMedia('(hover: hover)').matches) lenis = new LenisClass({ lerp: 0.085, autoRaf: true })
   if (loader) { land(); animate() } else if (root.classList.contains('arriving')) { land(); arrive(); setTimeout(animate, 350) }
   loader?.end(); report('shown'); brief?.stepped()
   follow(() => stage)

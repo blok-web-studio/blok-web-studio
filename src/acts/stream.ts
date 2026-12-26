@@ -17,8 +17,8 @@ const PLACE = /* glsl */ `
   void place(out vec3 P, out vec3 N){
     float seed = aLook.w, s = uFrom + mod(aAt.x*uSpan + uFlow*(.82+.36*seed) - uFrom, uSpan);
     vec3 c = on(s), t = normalize(on(s+9.)-on(s-9.)+vec3(1e-4,0.,0.)), n = vec3(-t.y,t.x,0.);
-    // both ends run out in crumbs, and it grows from its start when the page opens
-    float end = smoothstep(0.,520.,s)*smoothstep(uLen,uLen-640.,s), grown = smoothstep(0.,420., uIn*(uSpan+500.) - (s-uFrom));
+    // it comes out of the field above and runs out in crumbs at its end
+    float end = smoothstep(uLen,uLen-640.,s), grown = smoothstep(0.,260., uIn-s);
     float a = aAt.y + s*.0026, r = aAt.z*uFat*(1.+.28*sin(s*.0031+1.))*mix(2.1,1.,end);
     vec3 p = c + n*cos(a)*r + vec3(0.,0.,1.)*(sin(a)*r - 90.);
     vec2 d = p.xy-uHand.xy; float push = exp(-dot(d,d)/(uHand.z*uHand.z))*uHand.w; p.xy += normalize(d+.01)*push*uHand.z*(.35+.5*seed); p.z += push*70.*seed;
@@ -29,13 +29,13 @@ const PLACE = /* glsl */ `
     P = p+q; N = m; vTint = aTone*(.8+.4*seed); vLow = 1.;
   }`
 
-export interface Stream { group: THREE.Object3D; lay: (w: number, h: number) => void; step: (s: { dt: number; time: number; scroll: number; speed: number; at: { x: number; y: number } | null }) => boolean }
+export interface Stream { group: THREE.Object3D; lay: (w: number, h: number) => void; /** Where it begins, in pixels from the left and the top of the page. */ mouth: () => [number, number]; step: (s: { dt: number; time: number; scroll: number; speed: number; at: { x: number; y: number } | null }) => boolean }
 
 export function stream(env: THREE.Texture, phone: boolean, stops: HTMLElement[]): Stream {
   const path = new Float32Array(K * 4), tex = new THREE.DataTexture(path, K, 1, THREE.RGBAFormat, THREE.FloatType)
   const u = { tPath: { value: tex }, uLen: { value: 1 }, uFrom: { value: 0 }, uSpan: { value: 1 }, uFlow: { value: 0 }, uFat: { value: 30 }, uTime: { value: 0 }, uIn: { value: 0 }, uHand: { value: new THREE.Vector4(0, 0, 1, 0) } }
-  const set = instanced(env, u, PLACE, 0.26), group = new THREE.Group(); group.add(set.mesh); set.mesh.castShadow = set.mesh.receiveShadow = false
-  let W = 1, H = 1, len = 1, dealt = 0, inn = 0
+  const set = instanced(env, u, PLACE, 0.12, { glass: true }), group = new THREE.Group(); group.add(set.mesh); set.mesh.castShadow = set.mesh.receiveShadow = false
+  let W = 1, H = 1, len = 1, dealt = 0, poured = 0, start: [number, number] = [0, 0]
   /** First and last place on the stream that can be on the screen at this scroll position. */
   const window_ = (scroll: number) => { let a = -1, b = 0; for (let i = 0; i < K; i++) { const y = -path[i * 4 + 1] - scroll; if (y > -170 && y < H + 170) { if (a < 0) a = i; b = i } } return a < 0 ? null : [(a / (K - 1)) * len, (b / (K - 1)) * len] }
   return {
@@ -43,7 +43,7 @@ export function stream(env: THREE.Texture, phone: boolean, stops: HTMLElement[])
     lay(w, h) {
       W = w; H = h
       const pts: THREE.Vector3[] = []
-      for (const el of stops) { const r = el.getBoundingClientRect(), top = r.top + scrollY, x = el.dataset.flow!.split(' ').map(Number); x.forEach((v, i) => pts.push(new THREE.Vector3(((phone && pts.length ? 1.03 : v) - 0.5) * w, -(top + (r.height * (i + 0.5)) / x.length), 0))) }
+      for (const el of stops) { const r = el.getBoundingClientRect(), top = r.top + scrollY, x = el.dataset.flow!.split(' ').map(Number); if (!pts.length) { start = [x[0] * w, top - 30]; pts.push(new THREE.Vector3((x[0] - 0.5) * w, 30 - top, 0)) } x.forEach((v, i) => pts.push(new THREE.Vector3(((phone && pts.length > 1 ? 1.03 : v) - 0.5) * w, -(top + (r.height * (i + 0.5)) / x.length), 0))) }
       if (pts.length < 2) return
       const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal'); curve.arcLengthDivisions = 600; len = curve.getLength()
       const p = new THREE.Vector3(); for (let i = 0; i < K; i++) { curve.getPointAt(i / (K - 1), p); path.set([p.x, p.y, 0, 1], i * 4) } tex.needsUpdate = true
@@ -57,9 +57,10 @@ export function stream(env: THREE.Texture, phone: boolean, stops: HTMLElement[])
       }
       set.fill({ aAt: [at, 4], aLook: [look, 4], aTone: [tone, 3] })
     },
+    mouth: () => start,
     step({ dt, time, scroll, speed, at }) {
       const q = window_(scroll); group.visible = !!q && dealt > 0; group.position.y = scroll + H / 2; if (!q) return false
-      inn = Math.min(1, inn + dt / 1.7); u.uIn.value = inn; u.uTime.value = time; u.uFlow.value += dt * (34 + Math.min(260, Math.abs(speed) * 5)); u.uFrom.value = q[0]
+      const goal = Math.min(1, Math.max(0, (scroll / H - 0.18) / 0.72)); poured += (goal - poured) * (1 - Math.exp(-dt * 5)); u.uIn.value = poured > 0.985 ? 1e6 : poured * poured * (H * 1.9 + W * 0.9); u.uTime.value = time; u.uFlow.value += dt * (34 + Math.min(260, Math.abs(speed) * 5)); u.uFrom.value = q[0]
       const v = u.uHand.value; if (at) { v.x += (at.x - v.x) * (1 - Math.exp(-dt * 10)); v.y = v.y + (at.y - scroll - H / 2 - v.y) * (1 - Math.exp(-dt * 14)) } v.z = Math.min(150, W * 0.16); v.w += ((at ? 1 : 0) - v.w) * (1 - Math.exp(-dt * 4))
       return true
     },

@@ -11,7 +11,7 @@ function rise(all: NodeListOf<HTMLElement>) {
   }
 }
 
-/** Letters grow heavier near the pointer. Each keeps the width it had, so no line moves. */
+/** Letters rise and lean away from the pointer. Only their transform changes, so nothing has to be laid out again. */
 function near(all: NodeListOf<HTMLElement>) {
   const io = new IntersectionObserver((es) => { for (const e of es) { const b = blocks.find((k) => k.el === e.target)!; b.seen = e.isIntersecting; if (e.isIntersecting) b.el.classList.add('up') } }, { rootMargin: '0px 0px -8% 0px' })
   const blocks = [...all].map((el) => {
@@ -24,19 +24,19 @@ function near(all: NodeListOf<HTMLElement>) {
       show.append(o)
     }
     el.replaceChildren(read, show); el.classList.add('near'); io.observe(el)
-    return { el, letters, seen: false, at: [] as [number, number][], now: letters.map(() => 0) }
+    return { el, letters, seen: false, size: 1, at: [] as [number, number][], now: letters.map(() => 0) }
   })
   let x = -9999, y = -9999, raf = 0
-  const measure = () => { for (const b of blocks) { b.el.classList.add('measuring'); for (const l of b.letters) l.style.width = ''; const w = b.letters.map((l) => l.getBoundingClientRect()); b.at = w.map((r) => [r.left + r.width / 2, r.top + r.height / 2 + scrollY]); w.forEach((r, i) => { b.letters[i].style.width = r.width + 'px' }); void b.el.offsetHeight; b.el.classList.remove('measuring') } }
+  const measure = () => { for (const b of blocks) { b.size = parseFloat(getComputedStyle(b.el).fontSize); b.el.classList.add('measuring'); for (const l of b.letters) l.style.width = ''; const w = b.letters.map((l) => l.getBoundingClientRect()); b.at = w.map((r) => [r.left + r.width / 2, r.top + r.height / 2 + scrollY]); w.forEach((r, i) => { b.letters[i].style.width = r.width + 'px' }); void b.el.offsetHeight; b.el.classList.remove('measuring') } }
   const draw = () => {
     raf = 0; let more = false
     for (const b of blocks) {
       if (!b.seen) continue
-      const reach = parseFloat(getComputedStyle(b.el).fontSize) * 1.7
+      const reach = b.size * 1.35
       b.letters.forEach((l, i) => {
         const [lx, ly] = b.at[i] ?? [0, 0], d = Math.hypot(lx - x, ly - scrollY - y), goal = Math.max(0, 1 - d / reach) ** 1.3, v = b.now[i] + (goal - b.now[i]) * 0.16
         if (Math.abs(v - b.now[i]) < 0.002) return
-        b.now[i] = v; more = true; l.style.fontVariationSettings = `"wght" ${Math.round(400 + v * 400)}`; l.style.translate = `0 ${(-v * 0.05).toFixed(3)}em`
+        b.now[i] = v; more = true; l.style.translate = `0 ${(-v * 0.11).toFixed(3)}em`; l.style.rotate = `${(v * Math.max(-1, Math.min(1, (lx - x) / reach)) * 13).toFixed(2)}deg`
       })
     }
     if (more) raf = requestAnimationFrame(draw)

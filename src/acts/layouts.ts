@@ -64,22 +64,38 @@ export const LAYOUTS: Record<string, Layout> = { single, pages, turning, shop }
 
 /* ---------- the layout a visitor puts together ---------- */
 const TALL: Record<PartId, number> = { about: 1, menu: 1.1, gallery: 1.35, reviews: 0.95, map: 1.2, contact: 0.95, booking: 1.1, shop: 1.4, scene: 1.5, pages: 0.7 }
-/** Every part has numbers of its own, so it can be followed when its place changes. The first panel is the opening every site has. */
-export function own(parts: PartId[]): Layout {
+/** What each part looks like stays the same wherever it goes. */
+const LOOKS: Record<PartId, Tone> = { about: 1, menu: 3, gallery: 1, reviews: 3, map: 3, contact: 2, booking: 1, shop: 1, scene: 0, pages: 3 }
+/** Which panels and bits belong to which part, so that a card can be followed when its place changes. */
+export class Places {
+  private panels = new Map<string, number>(); private bits = new Map<string, number>()
+  private used = new Set<string>()
+  begin() { this.used.clear() }
+  private take(all: Map<string, number>, key: string, from: number, to: number) { this.used.add(key); let n = all.get(key); if (n === undefined) { const taken = new Set(all.values()); n = from; while (n < to && taken.has(n)) n++; if (n >= to) return -1; all.set(key, n) } return n }
+  panel(key: string) { return this.take(this.panels, 'p' + key, 1, 8) }
+  bit(key: string) { return this.take(this.bits, 'b' + key, 5, 26) }
+  /** Gives back what nobody asked for this time. */
+  end() { for (const all of [this.panels, this.bits]) for (const k of [...all.keys()]) if (!this.used.has(k)) all.delete(k) }
+}
+export function own(parts: PartId[], places: Places): Layout {
   const out: Layout = { wide: 0.78, tone: 5, panels: Array(8).fill(null), docks: Array(6).fill(null), bits: Array(26).fill(null) }
   const sum = 1.7 + parts.reduce((a, p) => a + TALL[p], 0), gap = 0.016, unit = (1 - 0.044 - gap * parts.length) / sum
-  let y = 0.022, panel = 1, bit = 6
-  const add = (b: Module) => { if (bit < 26) out.bits[bit++] = b }, H0 = 1.7 * unit
+  let y = 0.022, part: PartId = 'about', nth = 0
+  const add = (b: Module) => { const i = places.bit(part + nth++); if (i >= 0) out.bits[i] = b }, H0 = 1.7 * unit
   out.panels[0] = m(0.03, y, 0.94, H0, 2); out.docks[0] = m(0.64, y, 0.33, Math.min(0.06, H0 * 0.24), 1, 1)
   out.bits[0] = m(0.085, y + H0 * 0.34, 0.5, H0 * 0.15, 0, 1); out.bits[1] = m(0.085, y + H0 * 0.55, 0.36, H0 * 0.15, 0, 1); out.bits[2] = m(0.085, y + H0 * 0.8, 0.16, H0 * 0.08, 1, 1); out.bits[3] = m(0.69, y + Math.min(0.06, H0 * 0.24) * 0.38, 0.1, 0.012, 0, 1); out.bits[4] = m(0.82, y + Math.min(0.06, H0 * 0.24) * 0.38, 0.1, 0.012, 0, 1)
   y += H0 + gap
+  // parts that are gone give their panels back before new ones ask
+  places.begin(); for (const p of parts) places.panel(p); places.end(); places.begin()
   const slots = 7 - parts.length // panels to spare for parts that have several
   let spare = Math.max(0, slots)
-  for (const [n, p] of parts.entries()) {
-    const h = TALL[p] * unit, dark = n % 2 === 0, tone: Tone = p === 'contact' ? 2 : p === 'scene' ? 0 : dark ? 1 : 3, on: Tone = tone === 1 || tone === 2 ? 0 : 1
+  for (const p of parts) {
+    part = p; nth = 0
+    const h = TALL[p] * unit, tone = LOOKS[p], on: Tone = tone === 1 || tone === 2 ? 0 : 1
     const many = p === 'gallery' || p === 'reviews' ? 2 : 1
-    if (many === 2 && spare > 0 && panel < 7) { spare--; out.panels[panel++] = m(0.03, y, p === 'gallery' ? 0.56 : 0.46, h, tone); out.panels[panel++] = m(p === 'gallery' ? 0.612 : 0.512, y, p === 'gallery' ? 0.358 : 0.458, h, tone === 1 ? 3 : 1) }
-    else if (panel < 8) out.panels[panel++] = m(0.03, y, 0.94, h, tone)
+    const own_ = places.panel(p), more = many === 2 && spare > 0 ? places.panel(p + 2) : -1
+    if (own_ >= 0 && more >= 0) { spare--; out.panels[own_] = m(0.03, y, p === 'gallery' ? 0.56 : 0.46, h, tone); out.panels[more] = m(p === 'gallery' ? 0.612 : 0.512, y, p === 'gallery' ? 0.358 : 0.458, h, tone === 1 ? 3 : 1) }
+    else if (own_ >= 0) out.panels[own_] = m(0.03, y, 0.94, h, tone)
     if (p === 'about') { add(m(0.085, y + h * 0.26, 0.3, h * 0.17, on, 1)); add(m(0.5, y + h * 0.28, 0.4, h * 0.08, on, 1)); add(m(0.5, y + h * 0.48, 0.33, h * 0.08, on, 1)) }
     else if (p === 'gallery') { add(m(0.085, y + h * 0.78, 0.16, h * 0.09, on, 1)) }
     else if (p === 'menu') for (let i = 0; i < 3; i++) add(m(0.085, y + h * (0.2 + i * 0.24), 0.72 - i * 0.13, h * 0.11, on, 1))
@@ -92,5 +108,6 @@ export function own(parts: PartId[]): Layout {
     else for (let i = 0; i < 4; i++) add(m(0.085 + i * 0.215, y + h * 0.3, 0.17, h * 0.4, i === 0 ? 2 : on, 1))
     y += h + gap
   }
+  places.end()
   return out
 }

@@ -15,8 +15,8 @@ const bit = (tag: string, cls: string, text: string) => { const el = document.cr
 export function showPrice(el: Element, c: Content, tier: Tier) {
   const full = PRICES.tiers[tier], now = Math.round(full * (1 - percent / 100))
   const box = el as HTMLElement; if (box.dataset.now === String(now)) return
-  const said = bit('span', 'cost', c.from(now)), out: (Node | string)[] = [said]
-  if (box.dataset.now) flip(said); box.dataset.now = String(now)
+  const before = el.querySelector('.cost')?.textContent ?? '', said = bit('span', 'cost', c.from(now)), out: (Node | string)[] = [said]
+  if (box.dataset.now) flip(said, c.from(now), 0, { digits: true, was: before.length < 30 ? before : '' }); box.dataset.now = String(now)
   if (now !== full) { const was = bit('del', '', c.dollars(full)); was.prepend(bit('span', 'sr', c.offers.was + ' ')); out.push(' ', was) }
   if (c.local(now)) out.push(' ', bit('small', 'local', c.local(now)))
   el.replaceChildren(...out)
