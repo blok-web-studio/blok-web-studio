@@ -4,6 +4,18 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/trial/juste/",
+      "destination": "https://juste-concept.vercel.app/"
+    },
+    {
+      "source": "/trial/juste/:path*/",
+      "destination": "https://juste-concept.vercel.app/:path*/"
+    },
+    {
+      "source": "/trial/juste/:path*",
+      "destination": "https://juste-concept.vercel.app/:path*"
+    },
+    {
       "source": "/trial/lastgame/",
       "destination": "https://last-game-concept.vercel.app/"
     },
@@ -57,6 +69,21 @@
     }
   ],
   "redirects": [
+    {
+      "source": "/juste",
+      "destination": "/trial/juste/",
+      "permanent": false
+    },
+    {
+      "source": "/juste/",
+      "destination": "/trial/juste/",
+      "permanent": false
+    },
+    {
+      "source": "/trial/juste",
+      "destination": "/trial/juste/",
+      "permanent": false
+    },
     {
       "source": "/last",
       "destination": "/trial/lastgame/",
