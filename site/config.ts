@@ -40,7 +40,6 @@ export const lira = (n: number) => {
 export const LINKS = {
   email: 'blok@muvex.dev',
   whatsapp: 'https://wa.me/905067814686',
-  whatsappLabel: '+90 506 781 46 86',
   instagram: 'https://instagram.com/blok.webdev',
   fiverr: 'https://www.fiverr.com/musa_murad/design-and-build-a-custom-website-for-your-startup',
 }

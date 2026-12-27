@@ -7,7 +7,6 @@ import { DIVE, LENGTH } from './dive'
 import { KEYS, ROUTES, moved, type Key, type Where } from './routes'
 export { CONTENT } from './frame'
 
-const PHONE = '+905067814686'
 const other = (c: Content, k: Where) => ROUTES[c.lang === 'en' ? 'tr' : 'en'][k]
 const local = (c: Content, n: number) => (c.local(n) ? ` <small class="local">${esc(c.local(n))}</small>` : '')
 /** A starting price without the word before it, for lists that say so once. */
@@ -179,10 +178,10 @@ export function renderHead(c: Content, k: Where = 'home') {
   const graph: object[] = [{
     '@type': 'ProfessionalService', ...org, name: 'BLOK. WebDev Studio', alternateName: 'BLOK.', url: SITE + '/',
     logo: SITE + '/icon-512.png', image: SITE + '/og-image.png', description: c.description,
-    email: LINKS.email, telephone: PHONE,
+    email: LINKS.email,
     address: { '@type': 'PostalAddress', addressLocality: 'Istanbul', addressCountry: 'TR' },
     areaServed: 'Worldwide', priceRange: `From ${money(PRICES.tiers.page)}`, sameAs: [LINKS.instagram, LINKS.fiverr],
-    contactPoint: { '@type': 'ContactPoint', contactType: 'sales', email: LINKS.email, telephone: PHONE, availableLanguage: ['en', 'tr'] },
+    contactPoint: { '@type': 'ContactPoint', contactType: 'sales', email: LINKS.email, availableLanguage: ['en', 'tr'] },
     ...(k === 'home' || k === 'services' || k === 'pricing' ? { hasOfferCatalog: { '@type': 'OfferCatalog', name: c.nav.services, itemListElement: offers } } : {}),
   }]
   if (k === 'home') graph.push({ '@type': 'WebSite', '@id': SITE + '/#website', url: SITE + '/', name: 'BLOK. WebDev Studio', alternateName: 'BLOK.', publisher: org, inLanguage: ['en', 'tr'] })

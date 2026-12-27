@@ -77,7 +77,7 @@ ${LEGAL.map((d) => `- [${d.title}](${SITE}${d.path}): ${d.text}`).join('\n')}
 ## Contact
 
 - Email: ${LINKS.email}
-- WhatsApp: ${LINKS.whatsappLabel}
+- WhatsApp: ${LINKS.whatsapp}
 - [Instagram](${LINKS.instagram})
 - [Fiverr](${LINKS.fiverr})
 `
