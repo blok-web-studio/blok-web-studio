@@ -1,13 +1,23 @@
 // Cloudflare entry, for requests that match no file in dist: the API, client trials, short links,
-// unknown dashboard addresses and the 404 page. The API routes are in server/app.js.
+// unknown dashboard addresses and the 404 page, plus the daily job. The API routes are in server/app.js.
 
 import { createApp } from '../server/app.js';
 
 const TRIALS = 'https://blok-web-studio.github.io/blok-trials';
+// Trials that stay as their own Vercel projects, by the folder they show under.
+export const CONCEPTS = {
+  smashdeburger: 'https://smashdeburger-concept.vercel.app',
+  juste: 'https://juste-concept.vercel.app',
+  lastgame: 'https://last-game-concept.vercel.app',
+  yesilbahce: 'https://yesil-bahce-concept.vercel.app',
+  kitchen_slice: 'https://kitchen-slice-concept.vercel.app',
+};
+const SHORT = { smash: 'smashdeburger', juste: 'juste', last: 'lastgame', yesil: 'yesilbahce', slice: 'kitchen_slice', sosun: 'sosundatavuk' };
 const REDIRECTS = {
   '/trial': '/trial/',
-  '/sosun': '/trial/sosundatavuk/',
-  '/sosun/': '/trial/sosundatavuk/',
+  ...Object.fromEntries(Object.entries(SHORT).flatMap(([short, name]) => [[`/${short}`, `/trial/${name}/`], [`/${short}/`, `/trial/${name}/`]])),
+  ...Object.fromEntries([...Object.keys(CONCEPTS), 'sosundatavuk'].map((name) => [`/trial/${name}`, `/trial/${name}/`])),
+  '/trial/kitchen_slice/admin': '/trial/kitchen_slice/admin/',
   '/admin/login.html': '/admin/',
   '/admin/dashboard.html': '/admin/',
 };
@@ -44,22 +54,28 @@ function api(request, env) {
   });
 }
 
-/** Client trials live on GitHub Pages and are shown under this site's address. */
+/** Client trials live on GitHub Pages or their own Vercel project, and are shown under this site's address. */
 async function trial(request, env, url) {
   const headers = new Headers();
   for (const name of ['accept', 'if-none-match', 'if-modified-since', 'range']) {
     if (request.headers.has(name)) headers.set(name, request.headers.get(name));
   }
-  const res = await fetch(TRIALS + url.pathname.slice('/trial'.length) + url.search, { method: request.method, headers, redirect: 'manual' });
+  const rest = url.pathname.slice('/trial'.length);
+  const name = rest.split('/')[1];
+  const own = Object.hasOwn(CONCEPTS, name) ? CONCEPTS[name] : null;
+  const source = own ?? TRIALS;
+  const prefix = own ? `/trial/${name}` : '/trial';
+  const res = await fetch(source + url.pathname.slice(prefix.length) + url.search, { method: request.method, headers, redirect: 'manual' });
   if (res.status === 404) return notFound(env, url);
-  // GitHub adds a missing final slash with a redirect to its own address. Keep visitors on this one.
+  // The source redirects to its own address, such as to add a missing final slash. Keep visitors on this one.
   const to = res.headers.get('location');
-  const out = withHeaders(res, NOINDEX, to ? 307 : res.status);
+  const out = withHeaders(res, NOINDEX, to && !own ? 307 : res.status);
   if (to) {
-    const target = new URL(to, TRIALS);
-    const base = new URL(TRIALS);
-    if (target.host === base.host && target.pathname.startsWith(`${base.pathname}/`)) {
-      out.headers.set('Location', `/trial${target.pathname.slice(base.pathname.length)}${target.search}`);
+    const base = new URL(source);
+    const target = new URL(to, source + url.pathname.slice(prefix.length));
+    const root = base.pathname.replace(/\/$/, '');
+    if (target.host === base.host && target.pathname.startsWith(`${root}/`)) {
+      out.headers.set('Location', `${prefix}${target.pathname.slice(root.length)}${target.search}`);
     }
   }
   return out;
@@ -86,5 +102,10 @@ export default {
       console.error('[worker]', request.method, url.pathname, err.message);
       return withHeaders(await file(env, url, '/500'), NOINDEX, 502);
     }
+  },
+  // Once a day, set in wrangler.jsonc: the dashboard's social numbers.
+  async scheduled(_event, env) {
+    const res = await api(new Request('https://blok.muvex.dev/api/social/tick'), env);
+    if (!res.ok) throw new Error(`social tick answered ${res.status}`);
   },
 };

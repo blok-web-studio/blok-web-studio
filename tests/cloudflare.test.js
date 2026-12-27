@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-import worker, { SITE_HEADERS } from '../cloudflare/worker.js';
+import worker, { CONCEPTS, SITE_HEADERS } from '../cloudflare/worker.js';
 
 const read = (name) => readFile(new URL(`../${name}`, import.meta.url), 'utf8');
 const files = { '/404': 'no page', '/500': 'server error', '/admin/': 'dashboard', '/privacy': 'privacy' };
@@ -71,4 +71,29 @@ test('the Worker, public/_headers and vercel.json send the same headers', async 
   assert.deepEqual(blocks['/*'], vercel('/(.*)'));
   assert.deepEqual(blocks['/admin/*'], vercel('/admin(.*)'));
   assert.deepEqual(blocks['/assets/*'], vercel('/assets/(.*)'));
+});
+
+test('demos on their own Vercel projects stay under this address', async (t) => {
+  const calls = [];
+  const answers = [
+    new Response('demo'),
+    new Response(null, { status: 308, headers: { location: '/assets' } }),
+  ];
+  t.mock.method(globalThis, 'fetch', async (url) => { calls.push(String(url)); return answers.shift(); });
+  assert.equal(await (await get('/trial/juste/menu/?a=1')).text(), 'demo');
+  const moved = await get('/trial/juste/assets/');
+  assert.equal(moved.status, 308);
+  assert.equal(moved.headers.get('location'), '/trial/juste/assets');
+  assert.deepEqual(calls, ['https://juste-concept.vercel.app/menu/?a=1', 'https://juste-concept.vercel.app/assets/']);
+  for (const [path, to] of [['/smash', '/trial/smashdeburger/'], ['/last', '/trial/lastgame/'], ['/trial/juste', '/trial/juste/']]) {
+    assert.equal((await get(path)).headers.get('location'), to, path);
+  }
+});
+
+test('every short link and demo in vercel.json is known to the Worker', async () => {
+  const { redirects, rewrites } = JSON.parse(await read('vercel.json'));
+  for (const { source, destination } of redirects) assert.equal((await get(source)).headers.get('location'), destination, source);
+  for (const { destination } of rewrites.filter((r) => r.destination.includes('-concept.vercel.app'))) {
+    assert.ok(Object.values(CONCEPTS).includes(new URL(destination.replace('/:path*', '')).origin), destination);
+  }
 });

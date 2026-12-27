@@ -39,9 +39,8 @@ ${ul([
 <p>All of it is collected automatically, through this website. We do not sell it, use it for adverts, or let a program make decisions about you.</p>
 <h2>Who else handles it</h2>
 ${ul([
-  `<strong>${link('https://vercel.com/legal/privacy-policy', 'Vercel')}</strong> hosts this site. Every request passes through it.`,
+  `<strong>${link('https://www.cloudflare.com/privacypolicy/', 'Cloudflare')}</strong> hosts this site, so every request passes through it, and passes on the mail you send to ${LINKS.email}.`,
   `<strong>${link('https://upstash.com/trust/privacy.pdf', 'Upstash')}</strong> runs the database that holds briefs and visit totals.`,
-  `<strong>${link('https://www.cloudflare.com/privacypolicy/', 'Cloudflare')}</strong> passes on the mail you send to ${LINKS.email}.`,
   '<strong>Google and the makers of our browsers</strong> deliver the notification that a brief has arrived. It is encrypted or holds only the number of the brief. On our own device it shows your name, the kind of project and the budget.',
 ])}
 <p>These companies are outside Turkey, and may be outside your country too. So what you send us is processed abroad.</p>
@@ -87,9 +86,8 @@ ${ul([
 <p>Verilerin tamamı bu site üzerinden, otomatik yolla toplanır. Verilerinizi satmıyor, reklam için kullanmıyor ve hakkınızda otomatik karar vermiyoruz.</p>
 <h2>Verilerin aktarıldığı taraflar</h2>
 ${ul([
-  `<strong>${link('https://vercel.com/legal/privacy-policy', 'Vercel')}</strong>: siteyi barındırır. Bütün istekler oradan geçer.`,
+  `<strong>${link('https://www.cloudflare.com/privacypolicy/', 'Cloudflare')}</strong>: siteyi barındırır, bütün istekler oradan geçer. ${LINKS.email} adresine yazdığınız e-postaları da bize iletir.`,
   `<strong>${link('https://upstash.com/trust/privacy.pdf', 'Upstash')}</strong>: mesajların ve ziyaret toplamlarının tutulduğu veritabanını çalıştırır.`,
-  `<strong>${link('https://www.cloudflare.com/privacypolicy/', 'Cloudflare')}</strong>: ${LINKS.email} adresine yazdığınız e-postaları bize iletir.`,
   '<strong>Google ve kullandığımız tarayıcıların üreticileri</strong>: yeni mesaj bildirimini iletir. Bildirim şifrelidir ya da yalnızca mesajın numarasını taşır. Kendi cihazımızda adınız, proje türü ve bütçe görünür.',
 ])}
 <p>Bu şirketler Türkiye dışındadır. Yani bize gönderdikleriniz yurt dışında işlenir.</p>
