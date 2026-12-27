@@ -33,6 +33,9 @@ export const SITE_HEADERS = {
 };
 const NOINDEX = { 'X-Robots-Tag': 'noindex, nofollow' };
 
+// Pages whose address ends in .html, in the sitemap and the offline worker. Listed in wrangler.jsonc too.
+export const PAGES = ['/privacy.html', '/terms.html', '/tr/gizlilik.html', '/tr/kosullar.html', '/offline.html'];
+
 let handleApi;
 
 function withHeaders(res, extra = {}, status = res.status) {
@@ -87,7 +90,7 @@ async function route(request, env, url) {
   if (Object.hasOwn(REDIRECTS, path)) return withHeaders(new Response(null, { status: 307, headers: { Location: REDIRECTS[path] } }));
   if (request.method !== 'GET' && request.method !== 'HEAD') return notFound(env, url);
   if (path.startsWith('/trial/')) return trial(request, env, url);
-  if (path === '/privacy.html') return env.ASSETS.fetch(new Request(new URL('/privacy', url), request));
+  if (PAGES.includes(path)) return env.ASSETS.fetch(new Request(new URL(path.slice(0, -'.html'.length), url), request));
   // The dashboard shows its own page for an address it does not know.
   if (path.startsWith('/admin/') && !path.includes('.')) return file(env, url, '/admin/');
   return notFound(env, url);

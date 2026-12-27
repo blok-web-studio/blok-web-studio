@@ -11,8 +11,8 @@
     "binding": "ASSETS",
     // The Worker answers for missing files, so /trial, /admin and the 404 page are decided in one place.
     "not_found_handling": "none",
-    // Cloudflare would redirect /privacy.html to /privacy, so the Worker keeps that address working.
-    "run_worker_first": ["/api/*", "/trial/*", "/privacy.html"]
+    // Cloudflare would redirect these .html addresses to ones without it, so the Worker keeps them working.
+    "run_worker_first": ["/api/*", "/trial/*", "/privacy.html", "/terms.html", "/tr/gizlilik.html", "/tr/kosullar.html", "/offline.html"]
   },
   "routes": [{ "pattern": "blok.muvex.dev", "custom_domain": true }],
   "workers_dev": false,

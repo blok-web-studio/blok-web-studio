@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-import worker, { CONCEPTS, SITE_HEADERS } from '../cloudflare/worker.js';
+import worker, { CONCEPTS, PAGES, SITE_HEADERS } from '../cloudflare/worker.js';
 
 const read = (name) => readFile(new URL(`../${name}`, import.meta.url), 'utf8');
 const files = { '/404': 'no page', '/500': 'server error', '/admin/': 'dashboard', '/privacy': 'privacy' };
@@ -96,4 +96,9 @@ test('every short link and demo in vercel.json is known to the Worker', async ()
   for (const { destination } of rewrites.filter((r) => r.destination.includes('-concept.vercel.app'))) {
     assert.ok(Object.values(CONCEPTS).includes(new URL(destination.replace('/:path*', '')).origin), destination);
   }
+});
+
+test('every .html address reaches the Worker, so Cloudflare does not redirect it', async () => {
+  const config = await read('wrangler.jsonc');
+  for (const page of PAGES) assert.ok(config.includes(`"${page}"`), page);
 });
