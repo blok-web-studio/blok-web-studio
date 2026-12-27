@@ -20,6 +20,8 @@ export interface How {
   /** 1 on, up or forwards, -1 off, down or back. */
   way?: number
 }
+/** A sound that is due in so many milliseconds. */
+export type Later = [ms: number, what: Sound, strength: number, pan: number, how: How]
 export const feel = {
   /** How far the page is stretched past its top (positive) or its end (negative), in pixels. */
   pull: 0,
@@ -27,6 +29,8 @@ export const feel = {
   kick: 0,
   /** Set by the sound module once it has loaded. Called for every small thing that can be heard. `pan` is -1 to 1. */
   play: (_what: Sound, _strength?: number, _pan?: number, _how?: How) => {},
+  /** Lays down a whole row of sounds ahead of time, so that they keep their beat while the page is busy. A new row, or an empty one, silences what is left of the last. */
+  ahead: (_row: Later[]) => {},
   /** Set by the stage: lifts the paper of the page at a place on the screen. */
   tap: (_x: number, _y: number, _strength: number) => {},
 }

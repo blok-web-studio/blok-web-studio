@@ -269,6 +269,17 @@ export function voices(c: BaseAudioContext, dry: AudioNode, room: AudioNode, cho
     sheet: (t, k, p, h) => { const w = h.x! > 0 ? -1 : 1; if (h.phase === 'over') { rubber(t, 0.24 * k, p, 86 + (h.y ?? 0) * 14, 1); site(h.name ?? '', t + 0.02, 0.34 * k, p, { ...h, way: w }) } else if (h.phase === 'out') noise('bandpass', 420, 260, 1.4, t, 0.02, 0.05 * k, 0.07, p); else { rubber(t, 0.6 * k, p, 92, -1); thock(t, 0.6 * k, p, 0.85); site(h.name ?? '', t + 0.03, 0.8 * k, p, h) } },
     // the wire on the process page is a string, tuned by where it is crossed
     pluck: (t, k, p, h) => wire(t, note((h.high ?? 0.5) * 8, 0), (0.4 + (h.fast ?? 0) * 0.55) * k, p, 0.9 + (h.high ?? 0.5) * 0.4),
+    /* the loading screens */
+    // the number rolls: a small wheel that runs a little higher the fuller it gets
+    reel: (t, k, _p, h) => { const b = h.big ?? 0; click(t, (0.16 + b * 0.1) * k, -0.55, 1150 + b * 750) },
+    // a letter of the wordmark is full: a key goes down and leaves its note
+    fill: (t, k, p, h) => { const n = h.n ?? 0; thock(t, 0.6 * k, p, 0.98 - n * 0.05); glass(t + 0.012, note(n + 2, 1), 0.34 * k, p, 0.5, 0.25) },
+    // the full stop closes it, on the root and deep
+    full: (t, k, p) => { thock(t, 0.9 * k, p, 0.66); drop(t + 0.02, note(2, 1), 0.7 * k, p, 0.2, 0.6); run(3, 0.045, (i, at) => glass(at + 0.05, note(2 + i * 2, 1), 0.3 * k, (i - 1) * 0.3, 1, 0.2), t, 0) },
+    // the cover slides up and out of the way, slow, then fast, then slow
+    lift: (t, k) => { noise('bandpass', 260, 1700, 0.8, t + 0.08, 0.44, 0.2 * k, 0.42, 0, 0.4); tone('sine', 70, 150, t + 0.05, 0.42, 0.18 * k, 0.4, 0, 0.3); thock(t + 0.86, 0.32 * k, 0, 0.8) },
+    // fingers on a table while the next page is on its way. The last one touches what that page is made of
+    idle: (t, k, _p, h) => { const n = h.n ?? 0; thock(t, (0.2 + n * 0.035) * k, 0.24 - n * 0.16, 1.16 - n * 0.09); if (n === 3) { const [m, f] = PAGES[h.name ?? 'home'] ?? PAGES.home; f(t + 0.01, note(m[(h.of ?? 0) % 3], 1), 0.26 * k, -0.24) } },
     // steps that light up while someone scrolls
     stage: (t, k, _p, h) => { const w = h.way ?? 1; wood(t, 300 + (h.n ?? 0) * 50, 0.4 * k, w * 0.15, 0.6); wire(t + 0.02, note((h.n ?? 0) + 1, 1), 0.36 * k, w * 0.15, 0.45) },
 
@@ -288,5 +299,5 @@ export function voices(c: BaseAudioContext, dry: AudioNode, room: AudioNode, cho
 export type Sound = 'logo' | 'menu' | 'menuOpen' | 'menuShut' | 'menuItem' | 'lang' | 'mail' | 'chat' | 'away' | 'brief' | 'rail' | 'flood' | 'fan' | 'pane' | 'way' | 'leaf' | 'under' | 'pebble' | 'onward' | 'any'
   | 'go' | 'land' | 'back' | 'pull' | 'notch' | 'slack' | 'jump' | 'ground' | 'tiles' | 'mark' | 'copy' | 'drum' | 'count' | 'letter'
   | 'chip' | 'shift' | 'shuffle' | 'carry' | 'plates' | 'plate' | 'kind' | 'budget' | 'step' | 'question' | 'nextBtn' | 'backBtn' | 'field' | 'key' | 'good' | 'no' | 'ticket' | 'sending' | 'sent' | 'fail' | 'rewind' | 'fresh' | 'drawer'
-  | 'cube' | 'wave' | 'pour' | 'wet' | 'splash' | 'reeds' | 'piece' | 'face' | 'stuck' | 'solved' | 'stack' | 'bounce' | 'tower' | 'glyph' | 'burst' | 'book' | 'site' | 'arrive' | 'fly' | 'slide' | 'thumb' | 'dots' | 'slat' | 'drops' | 'sheet' | 'pluck' | 'stage'
+  | 'cube' | 'wave' | 'pour' | 'wet' | 'splash' | 'reeds' | 'piece' | 'face' | 'stuck' | 'solved' | 'stack' | 'bounce' | 'tower' | 'glyph' | 'burst' | 'book' | 'site' | 'arrive' | 'fly' | 'slide' | 'thumb' | 'dots' | 'slat' | 'drops' | 'sheet' | 'pluck' | 'stage' | 'reel' | 'fill' | 'full' | 'lift' | 'idle'
   | 'soundOver' | 'soundOn' | 'soundOff'

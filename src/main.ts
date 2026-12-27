@@ -115,7 +115,7 @@ function boot() {
     if (!loader && !root.classList.contains('arriving')) { animate(); land() }
     // let the page paint before the 3D code arrives
     await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 60)))
-    const load = async () => { const [{ createStage }, l] = await Promise.all([import('./stage'), import('lenis')]); loader?.touch(); return [await createStage($('.world')!), l.default] as const }
+    const load = async () => { const [{ createStage }, l] = await Promise.all([import('./stage'), import('lenis')]); await loader?.touch(); return [await createStage($('.world')!), l.default] as const }
     const [made, LenisClass] = await (loader ? Promise.race([loader.stalled(45000), loader.fetchFirst().then(load)]) : load())
     await loader?.finish()
     stage = made; if (era !== pages) { made.close(); return }

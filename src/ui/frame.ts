@@ -105,6 +105,8 @@ export function setupPassage(nameOf: (path: string) => string) {
     going = true; feel.play('go', 1, 0, { name: pageOf(a.pathname) })
     const r = a.getBoundingClientRect(), name = nameOf(a.pathname), [el, sign] = cover('closing')
     el.style.setProperty('--x', (e.clientX || r.left + r.width / 2) + 'px'); el.style.setProperty('--y', (e.clientY || r.top + r.height / 2) + 'px'); setTimeout(() => flip(sign, name), 120)
+    // fingers drum on the table for as long as the cover is closed
+    feel.ahead(Array.from({ length: 28 }, (_, i) => [1000 + Math.floor(i / 4) * 940 + (i % 4) * 88, 'idle', 1 - i * 0.02, 0, { n: i % 4, of: i >> 2, name: pageOf(a.pathname) }]))
     try { sessionStorage.setItem(KEY, '1'); sessionStorage.setItem(KEY_NAME, name) } catch { /* no storage: the next page simply opens */ }
     void turn(a.href, el, new Promise((ok) => raw.timeout(ok as () => void, 760)))
   })
@@ -114,7 +116,7 @@ export function setupPassage(nameOf: (path: string) => string) {
 const clear = () => { try { sessionStorage.removeItem(KEY); sessionStorage.removeItem(KEY_NAME) } catch { /* same */ } }
 /** Uncovers a page someone came to through a link. */
 export function arrive() {
-  let name = ''
+  feel.ahead([]); let name = ''
   try { name = sessionStorage.getItem(KEY_NAME) ?? '' } catch { /* no name */ }
   clear(); document.querySelectorAll('.passage.closing').forEach((n) => n.remove())
   if (!root.classList.contains('arriving')) return

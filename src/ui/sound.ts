@@ -3,7 +3,7 @@
  * It starts with the first click or key, as browsers ask, and the button under the menu turns it off for good.
  */
 import { raw } from './era'
-import { feel } from './feel'
+import { feel, type Later } from './feel'
 import { mark } from './marks'
 import { setupTouch } from './touch'
 import { voices, type Sound } from './voices'
@@ -44,6 +44,15 @@ export function setupSound() {
     last[key] = clock; const soft = QUIET.has(what); feel.kick = soft ? Math.max(feel.kick, Math.min(0.12, 0.12 * k)) : Math.min(1, feel.kick + (how.phase === 'over' || how.phase === 'out' ? 0.2 : 0.55) * k)
     voice!.play(what, ctx.currentTime + 0.004, k, pan, how)
   }
+  /* ---------- rows that are laid down ahead, for the loading screens ---------- */
+  let row: { at: number; list: Later[] } | null = null, bus: GainNode[] = []
+  function lay() {
+    const t = ctx!.currentTime; for (const b of bus) { b.gain.setTargetAtTime(0, t, 0.02); raw.timeout(() => b.disconnect(), 300) }
+    bus = []; if (!row?.list.length) return
+    const dry = ctx!.createGain(), wet = ctx!.createGain(), gone = (performance.now() - row.at) / 1000; dry.connect(fx); wet.connect(room); bus = [dry, wet]
+    const v = voices(ctx!, dry, wet, now_); for (const [ms, what, k, pan, how] of row.list) { const due = ms / 1000 - gone; if (due > -0.03) v.play(what, t + Math.max(0, due) + 0.004, k, pan, how) }
+  }
+  feel.ahead = (list) => { row = { at: performance.now(), list }; if (on && ctx?.state === 'running') lay() }
   /* ---------- the music: chords that breathe, and a few soft keys over them ---------- */
   const env = (g: GainNode, t: number, up: number, peak: number, down: number) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + up); g.gain.exponentialRampToValueAtTime(0.0001, t + up + down) }
   function bar(n: number, from: number) {
@@ -70,6 +79,7 @@ export function setupSound() {
     if (ctx!.state !== 'running') await Promise.race([ctx!.resume().catch(() => {}), new Promise((r) => raw.timeout(r as () => void, 400))])
     if (ctx!.state !== 'running' || !on) return
     out.gain.cancelScheduledValues(ctx!.currentTime); out.gain.setTargetAtTime(0.8, ctx!.currentTime, 0.12); music.gain.cancelScheduledValues(ctx!.currentTime); music.gain.setTargetAtTime(0.24, ctx!.currentTime, 0.5); if (!timer) { booked = 0; book(); timer = raw.every(book, 3000) as unknown as number } show()
+    if (row) lay()
     if (early) { const [at, ...what] = early; early = null; if (performance.now() - at < 500) feel.play(...what) }
   }
   const stop = () => { if (!ctx) return; const t = ctx.currentTime; voice!.play('soundOff', t + 0.004); music.gain.cancelScheduledValues(t); music.gain.setTargetAtTime(0, t, 0.07); out.gain.cancelScheduledValues(t); out.gain.setTargetAtTime(0, t + 0.24, 0.09); clearInterval(timer); timer = 0; const c = ctx; raw.timeout(() => { if (!timer) { c.close(); if (ctx === c) ctx = null } }, 900); show() }
@@ -77,7 +87,9 @@ export function setupSound() {
   for (const n of ['pointerdown', 'keydown']) raw.on(window, n, () => { if (on && ctx?.state !== 'running') void start() })
   raw.on(document, 'visibilitychange', () => { if (!ctx || !on) return; if (document.hidden) void ctx.suspend(); else void ctx.resume() })
   // someone who came from another page of the site has already said yes with a click
-  try { if (sessionStorage.getItem('blok-heard')) void start() } catch { /* waits for a click */ }
+  // and some have told their browser that sites may play. Only those are not asked for a click
+  const may = (navigator as { getAutoplayPolicy?: (of: string) => string }).getAutoplayPolicy?.('audiocontext') === 'allowed'
+  try { if (may || sessionStorage.getItem('blok-heard')) void start() } catch { /* waits for a click */ }
   raw.on(window, 'pagehide', () => { try { if (ctx && on) sessionStorage.setItem('blok-heard', '1') } catch { /* same */ } })
 
   setupTouch()
