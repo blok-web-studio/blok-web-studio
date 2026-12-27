@@ -347,6 +347,8 @@ textarea { width: 100%; min-height: 9rem; max-height: 45vh; field-sizing: conten
 }
 @media (hover: none) and (max-width: 860px) { .money-act { height: 7.5rem; } }
 @media (hover: none) and (min-width: 861px) { .money { grid-template-columns: fit-content(62%) minmax(0, 1fr); column-gap: clamp(1.5rem, 4vw, 5rem); } .money > :is(.ledger, .money-go) { grid-column: 1 / -1; } .money-act { grid-column: 2; grid-row: 1; align-self: center; height: 100%; margin: 0 3.5rem 0 0; } }
+/* Two columns of work: Glyphix stands right on top of Wrenfield, and the whole section starts higher. */
+@media (min-width: 861px) { .say { padding-bottom: calc(var(--gap) * 0.6); } .peek-glyphix { grid-column: 2; grid-row: 1 / span 3; align-self: end; margin-bottom: calc(62.5% + clamp(1rem, 2.4vw, 2.6rem)); } }
 /* A phone's address bar takes room from the bottom: what is pinned fits the screen that is left. */
 @media (hover: none) { @supports (height: 100svh) { .has-world .pin-in, .moving .making-in { height: 100svh; } } }
 /* A finger moving sideways over what travels sideways is for the page, see ui/swipe.ts */
