@@ -106,7 +106,7 @@ const dive: MakeAct = async ({ el, load, wake, phone }) => {
       }
       names.forEach(({ m, u }, k) => { const deep = (z0 - k) * 4.6 * D - D * 1.5; m.visible = deep > -8 * D && deep < D * 0.9; const size = Math.max(W, H * 0.8) * (phone ? 1.5 : 2.05); m.scale.set(size, size, 1); m.position.set(rest[k].x * 1.2, H * 0.5 * soft((deep / D + 3) / 1.4), deep); m.renderOrder = (deep / D) * 10; u.uOn.value = clamp((deep / D + 6.5) / 2) * 0.95 * (1 - soft((deep / D + 2.15) / 0.6)) * (phone ? fly : 1) })
       const shot = Math.round(at.shot), say = `${at.held ? near : -1}/${shot}/${z0 > -0.72 ? 1 : 0}`
-      if (say !== told) { if (told && at.held) feel.play('drop', 0.55, 0); else if (told && !at.held) feel.play('go', 0.5); told = say; section.dispatchEvent(new CustomEvent('dive', { detail: { stop: at.held ? near : -1, shot, off: z0 > -0.72, light: !isDark } })) }
+      if (say !== told) { const [s0, p0] = told.split('/').map(Number), way = v >= 0 ? 1 : -1, name = DIVE[near].id; if (told && at.held) { if (s0 < 0) feel.play('arrive', 1, 0, { name, way }); else feel.play('slide', 1, 0, { name, n: shot, way: shot > p0 ? 1 : -1 }) } else if (told && s0 >= 0) feel.play('fly', 1, 0, { way, fast: Math.min(1, rush) }); told = say; section.dispatchEvent(new CustomEvent('dive', { detail: { stop: at.held ? near : -1, shot, off: z0 > -0.72, light: !isDark } })) }
       return true
     },
   }

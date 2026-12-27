@@ -3,7 +3,10 @@
  * It starts with the first click or key, as browsers ask, and the button under the menu turns it off for good.
  */
 import { raw } from './era'
-import { feel, type Noise } from './feel'
+import { feel } from './feel'
+import { mark } from './marks'
+import { setupTouch } from './touch'
+import { voices, type Sound } from './voices'
 
 const KEY = 'blok-sound'
 /** Four slow chords in D, as steps from the root. */
@@ -11,7 +14,7 @@ const CHORDS = [[0, 7, 14, 16, 21], [-3, 4, 12, 16, 19], [-7, 5, 9, 12, 19], [-5
 const hz = (step: number) => 146.83 * 2 ** (step / 12)
 
 export function setupSound() {
-  let on = true, ctx: AudioContext | null = null, out: GainNode, fx: GainNode, room: ConvolverNode, hiss: AudioBuffer, music: GainNode, timer = 0, booked = 0
+  let on = true, ctx: AudioContext | null = null, out: GainNode, fx: GainNode, room: ConvolverNode, music: GainNode, voice: ReturnType<typeof voices> | null = null, timer = 0, booked = 0
   try { on = localStorage.getItem(KEY) !== 'off' } catch { /* on, then */ }
   const show = () => { const b = document.querySelector('.sound-btn'); b?.setAttribute('aria-pressed', String(on)); b?.classList.toggle('playing', on && ctx?.state === 'running') }
 
@@ -20,43 +23,29 @@ export function setupSound() {
     const limit = c.createDynamicsCompressor(); limit.threshold.value = -14; limit.ratio.value = 6; limit.connect(c.destination)
     out = c.createGain(); out.gain.value = 0; out.connect(limit)
     fx = c.createGain(); fx.gain.value = 1.9; fx.connect(out)
-    hiss = c.createBuffer(1, c.sampleRate, c.sampleRate); const h = hiss.getChannelData(0); for (let i = 0; i < h.length; i++) h[i] = Math.random() * 2 - 1
     const tail = c.createBuffer(2, c.sampleRate * 2.6, c.sampleRate); for (let k = 0; k < 2; k++) { const d = tail.getChannelData(k); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3.2 }
     room = c.createConvolver(); room.buffer = tail; const wet = c.createGain(); wet.gain.value = 0.5; room.connect(wet).connect(out)
     music = c.createGain(); music.gain.value = 0.24; music.connect(out); music.connect(room)
+    voice = voices(c, fx, room, now_)
   }
-  /* ---------- the parts sounds are made of ---------- */
-  const env = (g: GainNode, t: number, up: number, peak: number, down: number) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + up); g.gain.exponentialRampToValueAtTime(0.0001, t + up + down) }
-  const place = (n: AudioNode, pan: number, wet: number) => { const p = ctx!.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); n.connect(p); p.connect(fx); if (wet) { const w = ctx!.createGain(); w.gain.value = wet * 1.6; p.connect(w); w.connect(room) } }
-  function tone(type: OscillatorType, from: number, to: number, t: number, up: number, peak: number, down: number, pan = 0, wet = 0) {
-    const o = ctx!.createOscillator(), g = ctx!.createGain(); o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + up + down); env(g, t, up, peak, down); o.connect(g); place(g, pan, wet); o.start(t); o.stop(t + up + down + 0.03)
-  }
-  function noise(type: BiquadFilterType, from: number, to: number, q: number, t: number, up: number, peak: number, down: number, pan = 0, wet = 0) {
-    const s = ctx!.createBufferSource(), f = ctx!.createBiquadFilter(), g = ctx!.createGain(); s.buffer = hiss; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + up + down); env(g, t, up, peak, down); s.connect(f).connect(g); place(g, pan, wet); s.start(t, Math.random() * 0.8); s.stop(t + up + down + 0.03)
-  }
-  /** A key with a deep, soft bottom: a short knock of wood, the body below it, and a breath of the cap on top. */
-  function thock(t: number, k: number, pan: number, low = 1) {
-    const p = (0.9 + Math.random() * 0.2) * low
-    noise('bandpass', 1150 * p, 620 * p, 2.4, t, 0.001, 0.5 * k, 0.034, pan); tone('sine', 236 * p, 118 * p, t, 0.002, 0.62 * k, 0.085, pan, 0.05); tone('triangle', 430 * p, 300 * p, t, 0.001, 0.13 * k, 0.03, pan); noise('highpass', 5200, 4200, 0.7, t, 0.0008, 0.035 * k, 0.012, pan)
-  }
-  const last: Partial<Record<Noise, number>> = {}, REST: Partial<Record<Noise, number>> = { block: 0.042, tick: 0.03, hover: 0.05 }
-  feel.play = (what, k = 1, pan = 0) => {
-    if (!on || !ctx || ctx.state !== 'running' || document.hidden) return
-    const t = ctx.currentTime + 0.004, clock = performance.now() / 1000; if (clock - (last[what] ?? -9) < (REST[what] ?? 0.08)) return
+  /** The chord of the moment as steps inside one octave, which every sound takes its notes from. */
+  const now_ = () => { const n = Math.floor(Date.now() / 1000 / BAR); return [...new Set(CHORDS[n % 4].map((s) => ((s % 12) + 12) % 12))].sort((a, b) => a - b) }
+  /** The shortest time between two of the same, in seconds. What comes in runs is let through faster. */
+  const REST: Partial<Record<Sound, number>> = { cube: 0.05, glyph: 0.05, piece: 0.04, letter: 0.035, drum: 0.03, count: 0.05, key: 0.018, wet: 0.09, reeds: 0.06, dots: 0.05, slat: 0.035, drops: 0.1, rail: 0.06, logo: 0.04, tiles: 0.12, notch: 0.04, stack: 0.04, pebble: 0.04, tower: 0.07, pluck: 0.16 }
+  /** Sounds of the site itself, which nobody has asked for by touching something. They stir the drop only a little. */
+  const QUIET = new Set<Sound>(['letter', 'drum', 'count', 'key', 'tiles', 'stage', 'piece', 'stack']), last: Record<string, number> = {}
+  let early: [number, ...Parameters<typeof feel.play>] | null = null
+  feel.play = (what, k = 1, pan = 0, how = {}) => {
+    if (!on || document.hidden) return
+    // the very first touch is what starts the sound, so it is kept until that has happened
+    if (!ctx || ctx.state !== 'running') { if (how.phase === 'down') early = [performance.now(), what, k, pan, how]; return }
     // measured on the clock of the page: the audio one starts anew whenever the sound is switched on again
-    last[what] = clock; feel.kick = Math.min(1, feel.kick + (what === 'tick' || what === 'hover' ? 0.25 : 0.6) * k)
-    if (what === 'block') thock(t, 0.16 + 0.3 * k, pan * 1.4)
-    else if (what === 'drop') { thock(t, 0.75, pan, 0.72); for (let i = 1; i < 6; i++) thock(t + i * 0.052 + Math.random() * 0.02, 0.34 - i * 0.045, pan + (Math.random() - 0.5), 1.05 + i * 0.05) }
-    else if (what === 'turn') { noise('bandpass', 700, 1500, 1.2, t, 0.05, 0.09 * k, 0.12, 0.35); thock(t + 0.17, 0.55 * k, 0.35, 0.92) }
-    else if (what === 'tick') noise('bandpass', 2300 + Math.random() * 500, 1500, 5, t, 0.0008, 0.13 * k, 0.016, pan)
-    else if (what === 'hover') { thock(t, 0.13 * k, pan, 1.5); tone('sine', 520, 610, t, 0.004, 0.04 * k, 0.05, pan) }
-    else if (what === 'press') thock(t, 0.6 * k, pan, 0.88)
-    else if (what === 'open' || what === 'close') { const up = what === 'open'; noise('bandpass', up ? 380 : 1500, up ? 1700 : 340, 1.1, t, 0.12, 0.12 * k, 0.24, 0.2, 0.2); if (k > 0.6) thock(t + 0.42, 0.55, 0.4, 0.8) }
-    else if (what === 'go') { noise('lowpass', 220, 2100, 0.8, t, 0.34 * k + 0.1, 0.2 * k, 0.4, 0, 0.4); tone('sine', 74, 147, t, 0.3, 0.2 * k, 0.45, 0, 0.3) }
-    else if (what === 'pull') tone('sine', 150, 92, t, 0.05, 0.16 * k, 0.22, 0, 0.2)
-    else if (what === 'done') [0, 4, 7, 12, 16].forEach((s, i) => { thock(t + i * 0.09, 0.35, (i - 2) * 0.2, 1 + i * 0.09); tone('triangle', hz(s + 12), hz(s + 12), t + i * 0.09, 0.01, 0.12, 0.9, (i - 2) * 0.2, 0.6) })
+    const clock = performance.now() / 1000, key = what + (how.phase ?? ''); if (clock - (last[key] ?? -9) < (REST[what] ?? 0.07)) return
+    last[key] = clock; const soft = QUIET.has(what); feel.kick = soft ? Math.max(feel.kick, Math.min(0.12, 0.12 * k)) : Math.min(1, feel.kick + (how.phase === 'over' || how.phase === 'out' ? 0.2 : 0.55) * k)
+    voice!.play(what, ctx.currentTime + 0.004, k, pan, how)
   }
   /* ---------- the music: chords that breathe, and a few soft keys over them ---------- */
+  const env = (g: GainNode, t: number, up: number, peak: number, down: number) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + up); g.gain.exponentialRampToValueAtTime(0.0001, t + up + down) }
   function bar(n: number, from: number) {
     // the bar may have begun before the page did
     const now = ctx!.currentTime + 0.02, t = from, late = (x: number) => Math.max(now, x)
@@ -80,22 +69,18 @@ export function setupSound() {
     if (!ctx) build()
     if (ctx!.state !== 'running') await Promise.race([ctx!.resume().catch(() => {}), new Promise((r) => raw.timeout(r as () => void, 400))])
     if (ctx!.state !== 'running' || !on) return
-    out.gain.cancelScheduledValues(ctx!.currentTime); out.gain.setTargetAtTime(0.8, ctx!.currentTime, 0.35); if (!timer) { booked = 0; book(); timer = raw.every(book, 3000) as unknown as number } show()
+    out.gain.cancelScheduledValues(ctx!.currentTime); out.gain.setTargetAtTime(0.8, ctx!.currentTime, 0.12); music.gain.cancelScheduledValues(ctx!.currentTime); music.gain.setTargetAtTime(0.24, ctx!.currentTime, 0.5); if (!timer) { booked = 0; book(); timer = raw.every(book, 3000) as unknown as number } show()
+    if (early) { const [at, ...what] = early; early = null; if (performance.now() - at < 500) feel.play(...what) }
   }
-  const stop = () => { if (!ctx) return; out.gain.cancelScheduledValues(ctx.currentTime); out.gain.setTargetAtTime(0, ctx.currentTime, 0.12); clearInterval(timer); timer = 0; const c = ctx; raw.timeout(() => { if (!timer) { c.close(); if (ctx === c) ctx = null } }, 700); show() }
-  raw.on(document, 'click', (e: MouseEvent) => { if (!(e.target as Element).closest?.('.sound-btn')) return; on = !on; try { localStorage.setItem(KEY, on ? 'on' : 'off') } catch { /* for this page only */ } if (on) void start().then(() => feel.play('press')); else stop(); show() })
+  const stop = () => { if (!ctx) return; const t = ctx.currentTime; voice!.play('soundOff', t + 0.004); music.gain.cancelScheduledValues(t); music.gain.setTargetAtTime(0, t, 0.07); out.gain.cancelScheduledValues(t); out.gain.setTargetAtTime(0, t + 0.24, 0.09); clearInterval(timer); timer = 0; const c = ctx; raw.timeout(() => { if (!timer) { c.close(); if (ctx === c) ctx = null } }, 900); show() }
+  raw.on(document, 'click', (e: MouseEvent) => { if (!(e.target as Element).closest?.('.sound-btn')) return; on = !on; { const r = document.querySelector('.sound-btn')!.getBoundingClientRect(); mark(on ? 'drops' : 'gather', r.left + r.width / 2, r.top + r.height / 2) } try { localStorage.setItem(KEY, on ? 'on' : 'off') } catch { /* for this page only */ } if (on) void start().then(() => feel.play('soundOn')); else stop(); show() })
   for (const n of ['pointerdown', 'keydown']) raw.on(window, n, () => { if (on && ctx?.state !== 'running') void start() })
   raw.on(document, 'visibilitychange', () => { if (!ctx || !on) return; if (document.hidden) void ctx.suspend(); else void ctx.resume() })
   // someone who came from another page of the site has already said yes with a click
   try { if (sessionStorage.getItem('blok-heard')) void start() } catch { /* waits for a click */ }
   raw.on(window, 'pagehide', () => { try { if (ctx && on) sessionStorage.setItem('blok-heard', '1') } catch { /* same */ } })
 
-  /* ---------- what the page does ---------- */
-  const pan = (e: PointerEvent) => (e.clientX / innerWidth) * 1.4 - 0.7
-  let over: Element | null = null
-  raw.on(document, 'pointerover', (e: PointerEvent) => { const t = (e.target as Element).closest?.('a, button, label, summary, .chip'); if (t !== over) { over = t ?? null; if (t) feel.play('hover', 1, pan(e)) } }, { passive: true })
-  raw.on(document, 'pointerdown', (e: PointerEvent) => { if ((e.target as Element).closest?.('a, button, label, summary')) feel.play('press', 1, pan(e)) }, { passive: true })
-  raw.on(document, 'input', (e: Event) => { if (e.target instanceof HTMLTextAreaElement || (e.target instanceof HTMLInputElement && e.target.type !== 'radio')) { const was = feel.kick; feel.play('block', 0.6); feel.kick = Math.max(was, Math.min(feel.kick, 0.05)) } }) // writing is heard, and hardly shown
+  setupTouch()
   show(); refresh = show
 }
 /** Shows the state on the button of a page that has just come. */

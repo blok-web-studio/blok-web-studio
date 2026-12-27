@@ -11,7 +11,7 @@ export function setupStretch(draw: () => void) {
   if (!matchMedia('(hover: hover)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return
   const root = document.documentElement, main = document.getElementById('main')!, foot = document.querySelector<HTMLElement>('.foot')!, next = document.querySelector<HTMLAnchorElement>('.onward')
   if (next) next.hidden = false
-  let high = next?.offsetHeight ?? 0, goal = 0, speed = 0, raf = 0, was = 0, last = -1e4, told = false, armed = false, fill = 0, shown = 0, fullFor = 0, going = false
+  let high = next?.offsetHeight ?? 0, goal = 0, speed = 0, raf = 0, was = 0, last = -1e4, told = false, wound = false, armed = false, fill = 0, shown = 0, fullFor = 0, going = false
   addEventListener('resize', () => { high = next?.offsetHeight ?? 0 })
   feel.pull = 0
 
@@ -29,6 +29,7 @@ export function setupStretch(draw: () => void) {
     for (let i = 0; i < 2; i++) { speed += ((goal - feel.pull) * 150 - speed * 21) * (dt / 2); feel.pull += speed * (dt / 2) }
     shown += (fill - shown) * (1 - Math.exp(-dt * 13))
     const still = !going && fill === 0 && shown < 0.002 && Math.abs(goal) < 0.4 && Math.abs(feel.pull) < 0.15 && Math.abs(speed) < 2
+    if (fill > 0.2) wound = true; if (wound && fill === 0 && !going) { wound = false; feel.play('slack') }
     if (still) { feel.pull = goal = speed = shown = 0; told = false }
     // `top` and not a transform: that would lift the dark grounds of the sections over the canvas
     for (const p of [main, foot]) p.style.top = still ? '' : feel.pull.toFixed(1) + 'px'
@@ -45,10 +46,10 @@ export function setupStretch(draw: () => void) {
     else {
       // what is left of the swing that brought someone down here does not count. The next one does
       if (quiet > 180) armed = true
-      if (armed && next) { const before = fill; fill = Math.min(1, fill + Math.min(160, d) / 2600); if (Math.floor(before * 16) !== Math.floor(fill * 16)) feel.play('block', 0.4 + fill * 0.6) }
+      if (armed && next) { const before = fill; fill = Math.min(1, fill + Math.min(160, d) / 2600); if (Math.floor(before * 16) !== Math.floor(fill * 16)) feel.play('notch', 1, 0, { big: fill }) }
       else goal = Math.max(-high * 0.3, goal - d * 0.05)
     }
-    if (!told && (up || armed)) { told = true; feel.play('pull', 0.5) }
+    if (!told && (up || armed)) { told = true; feel.play('pull', 1, 0, { way: up ? 1 : -1 }) }
     if (!raf) { was = now; raf = requestAnimationFrame(frame) }
   }, { passive: true })
 }

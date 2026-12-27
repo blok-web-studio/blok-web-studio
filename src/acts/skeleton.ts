@@ -83,6 +83,7 @@ const skeleton: MakeAct = ({ el }) => {
   const slots = { frame: slot(2), ball: slot(3), p: Array.from({ length: P }, (_, i) => slot(i)), d: Array.from({ length: D }, (_, i) => slot(i + 2)), b: Array.from({ length: B }, (_, i) => slot(i + 1)) }
   const all = [slots.frame, slots.ball, ...slots.p, ...slots.d, ...slots.b]
   const steps = (el.dataset.steps ?? '').split(' ').filter(Boolean)
+  const push = new THREE.Vector2(), tip = new THREE.Vector2()
   const places = new Places(), loose = 'own' in el.dataset
   let W = 1, H = 1, folding = 0, now: Layout = LAYOUTS[steps[0]] ?? LAYOUTS.single, first = true, open = 0, moving = true
 
@@ -109,7 +110,7 @@ const skeleton: MakeAct = ({ el }) => {
   /** From one kind of site to another: the words wipe away and the docks slide back into their plates, and only then the plates move. */
   const show = (l: Layout) => {
     if (l === now) return
-    now = l; folding = 0.26; moving = true; feel.play('open', 0.4)
+    now = l; folding = 0.26; moving = true; feel.play('plates', 1, 0.2, { of: l.panels.length + l.docks.length, n: Object.values(LAYOUTS).indexOf(l) })
     for (const s of slots.b) if (s.goal[7] > 0.5) { s.goal[0] = s.v[0] - s.v[2]; s.goal[2] = 0; s.goal[7] = 0; s.wait = Math.max(0, 0.07 - s.v[1] / 9000); s.damp = 1 }
     for (const s of slots.d) if (s.goal[7] > 0.5) { s.goal[2] *= 0.5; s.goal[3] = 0; s.goal[7] = 0; s.wait = 0.06; s.damp = 1 }
     slots.ball.goal[3] = 0; slots.ball.wait = 0; slots.ball.damp = 1
@@ -118,11 +119,13 @@ const skeleton: MakeAct = ({ el }) => {
     group,
     size(w, h) { W = w; H = h; mesh.geometry.dispose(); mesh.geometry = new THREE.PlaneGeometry(w + 260, h + 260); u.uHalf.value.set(w / 2 + 130, h / 2 + 130); aim(); for (const s of all) if (open > 0.5) s.wait = 0 },
     tell(what, value) { if (what === 'layout') show(LAYOUTS[value as string]); else if (what === 'parts') { now = own(value as never, places); aim() } },
+    // it is held at its middle and tips to where it is pushed
+    press(x, y) { if (Math.abs(x) > W / 2 || Math.abs(y) > H / 2) return; push.set(x / W, y / H); feel.play('plate', 1, x / W + 0.2, { y: y / (H / 2) }) },
     step({ dt, time, look, at, pin }) {
       if (steps.length > 1) show(LAYOUTS[steps[Math.min(steps.length - 1, Math.floor(pin * steps.length * 0.9999))]])
       open = Math.min(1, open + dt * 2.2); u.uOpen.value = open * open * (3 - 2 * open)
       u.uTime.value = time; u.uLook.value.set(look.x, look.y); if (at) u.uAt.value.lerp(new THREE.Vector2(at.x, at.y), 0.2)
-      group.rotation.set(-look.y * 0.09, look.x * 0.13, 0)
+      tip.addScaledVector(push, dt * 26); push.multiplyScalar(Math.exp(-dt * 16)); tip.multiplyScalar(Math.exp(-dt * 6)); group.rotation.set(-look.y * 0.09 - tip.y * 0.3, look.x * 0.13 + tip.x * 0.3, 0)
       if (folding > 0) { folding -= dt; if (folding <= 0) aim() }
       let left = 0
       if (moving) for (const s of all) {
@@ -140,7 +143,7 @@ const skeleton: MakeAct = ({ el }) => {
       const give = (ss: Slot[], a: THREE.Vector4[], c: THREE.Vector4[]) => ss.forEach((s, i) => { a[i].set(s.v[0], s.v[1], Math.max(0, s.v[2]), Math.max(0, s.v[3])); c[i].set(s.v[4], s.v[5], s.v[6], s.goal[7] > 1.5 ? s.v[7] : Math.min(1, s.v[7])) })
       give(slots.p, u.uP.value, u.uPc.value); give(slots.d, u.uD.value, u.uDc.value); give(slots.b, u.uB.value, u.uBc.value)
       u.uBall.value.set(slots.ball.v[0], slots.ball.v[1], 0, Math.max(0, slots.ball.v[3]))
-      return moving || open < 1 || !!now.ball
+      return moving || open < 1 || tip.lengthSq() > 1e-6 || !!now.ball
     },
   }
 }

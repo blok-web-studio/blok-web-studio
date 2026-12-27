@@ -31,7 +31,7 @@ export function setupFaq(moved: () => void) {
     if (!r.busy) { r.answer.style.height = ''; r.high = r.answer.offsetHeight; r.busy = true }
     r.s.to = Number(open); draw(r); go()
   }
-  function pick(row: Row, open = true) { for (const r of all) set(r, r === row && open); list.classList.toggle('one', open); feel.play(open ? 'open' : 'close', 0.4) }
+  function pick(row: Row, open = true) { for (const r of all) set(r, r === row && open); list.classList.toggle('one', open); feel.play('drawer', 1, -0.1, { phase: 'up', n: all.indexOf(row), way: open ? 1 : -1 }) }
   for (const r of all) {
     r.d.classList.toggle('spread', r.open); draw(r)
     const line = r.d.querySelector('summary')!; line.setAttribute('aria-expanded', String(r.open))

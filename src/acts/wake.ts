@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three'
 import { box } from '../blocks/cube'
+import { feel } from '../ui/feel'
 
 const N = 18
 export function wake(phone: boolean) {
@@ -21,12 +22,14 @@ export function wake(phone: boolean) {
   return {
     scene, get alive() { return alive },
     size(w: number, h: number) { const c = phone ? 44 : Math.max(48, w / 27), at: number[] = [], nx = Math.ceil((w * 1.14) / c / 2), ny = Math.ceil((h * 1.14) / c / 2); u.uCell.value = c; for (let j = -ny; j <= ny; j++) for (let i = -nx; i <= nx; i++) at.push(i * c, j * c); geo.setAttribute('aAt', new THREE.InstancedBufferAttribute(new Float32Array(at), 2)); geo.instanceCount = at.length / 2 },
+    /** Lifts the tiles at one place, and a moment later those around it. */
+    tap(x: number, y: number, k: number) { for (let i = 0; i < 7; i++) { const a = (i / 6) * Math.PI * 2, d = i ? u.uCell.value * 2.1 : 0; trail[next].set(x + Math.cos(a) * d, y + Math.sin(a) * d, i ? -0.12 : 0); goal[next] = i ? k * 0.4 : k; next = (next + 1) % N } },
     step(dt: number, at: { x: number; y: number } | null) {
       // each touch swells before it fades, so nothing jumps
       let most = 0; trail.forEach((t, i) => { goal[i] *= Math.exp(-dt * 1.7); t.z += (goal[i] - t.z) * (1 - Math.exp(-dt * 5.5)); if (goal[i] < 0.004 && t.z < 0.004) t.z = goal[i] = 0; most = Math.max(most, t.z, goal[i]) })
       if (at) {
         const x = at.x * 1.115, y = at.y * 1.115, d = Math.hypot(x - lx, y - ly), fast = d / Math.max(dt, 0.008); gone += d
-        if (has && fast > 1300 && gone > u.uCell.value) { trail[next].set(x, y, 0); goal[next] = Math.min(0.75, (fast - 1000) / 5200); next = (next + 1) % N; gone = 0; most = 1 }
+        if (has && fast > 1300 && gone > u.uCell.value) { trail[next].set(x, y, 0); goal[next] = Math.min(0.75, (fast - 1000) / 5200); next = (next + 1) % N; gone = 0; most = 1; feel.play('tiles', 1, (at.x / innerWidth) * 1.4, { fast: Math.min(1, (fast - 1000) / 5200), high: 0.5 + at.y / innerHeight }) }
         lx = x; ly = y; has = true
       } else has = false
       return (alive = most > 0)

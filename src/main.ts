@@ -66,7 +66,7 @@ function boot() {
     const a = (e.target as Element).closest<HTMLAnchorElement>('a[href*="#"]'), el = a && a.pathname === location.pathname && document.getElementById(a.hash.slice(1))
     if (!a || !el) return
     e.preventDefault(); menu.close()
-    history.replaceState(null, '', a.hash); goTo(topOf(el))
+    history.replaceState(null, '', a.hash); feel.play('jump', 1, 0, { way: topOf(el) < scrollY ? 1 : -1 }); goTo(topOf(el))
     const h = el.querySelector<HTMLElement>('h1, h2, h3') ?? el
     h.tabIndex = -1; h.focus({ preventScroll: true }); h.style.outline = 'none'
   })
@@ -79,6 +79,7 @@ function boot() {
     for (const p of pins) {
       const r = p.el.getBoundingClientRect(), at = Math.min(p.steps.length - 1, Math.max(0, Math.floor((-r.top / Math.max(1, r.height - innerHeight)) * p.steps.length)))
       if (at === p.at) continue
+      if (p.at >= 0) feel.play('stage', 1, 0, { n: at, way: at > p.at ? 1 : -1 })
       p.at = at; p.el.style.setProperty('--at', String(at))
       p.steps.forEach((s, k) => { s.classList.toggle('on', k === at); s.classList.toggle('past', k < at); s.querySelector('button')?.setAttribute('aria-current', k === at ? 'step' : 'false') })
     }

@@ -48,26 +48,26 @@ const rubik: MakeAct = ({ env }) => {
     size(w, h) { W = w; H = h; S = Math.min(w * 0.2, h * 0.205) },
     tell(what, v) { if (what === 'step') { answers = Math.min(4, v as number); call() } if (what === 'finish') { if (v && !done) hop = 1; done = !!v; call() } },
     press(x, y) {
-      kick = 1; if (now || pieces.some((p) => p.k < 1)) { nudge = 1; feel.play('block', 0.8, 0.4); return }
+      kick = 1; if (now || pieces.some((p) => p.k < 1)) { nudge = 1; feel.play('stuck', 1, 0.4); return }
       // the row or the column that was touched turns
       const row = Math.max(-1, Math.min(1, Math.round(y / (S * 1.05)))) as -1 | 0 | 1, col = Math.max(-1, Math.min(1, Math.round(x / (S * 1.05)))) as -1 | 0 | 1, flat = Math.abs(x) > Math.abs(y)
-      now = flat ? [1, row, x > 0 ? 1 : -1] : [col && Math.random() < 0.5 ? 0 : 2, col, y > 0 ? -1 : 1]; made.push(now); taking = false; k = 0; own = 2.6; feel.play('turn', 1)
+      now = flat ? [1, row, x > 0 ? 1 : -1] : [col && Math.random() < 0.5 ? 0 : 2, col, y > 0 ? -1 : 1]; made.push(now); taking = false; k = 0; own = 2.6; feel.play('face', 1, 0.35, { n: now[0], y: now[1], way: now[2] })
     },
     step({ dt, time, look }) {
       const built = pieces.every((p) => p.k >= 1), want = done ? 0 : MIXED[answers]; own = Math.max(0, own - dt)
       if (built && !now && !own) {
         // forwards the mix is undone from its end, backwards it is made again
-        if (made.length > want) { const [a, l, w] = made.pop()!; now = [a, l, -w as 1 | -1]; taking = true; k = 0; feel.play('turn', 0.75) }
-        else if (made.length < want) { now = MIX[made.length]; made.push(now); taking = false; k = 0; feel.play('turn', 0.6) }
+        if (made.length > want) { const [a, l, w] = made.pop()!; now = [a, l, -w as 1 | -1]; taking = true; k = 0; feel.play('face', 0.8, 0.35, { n: a, y: l, way: -w }) }
+        else if (made.length < want) { now = MIX[made.length]; made.push(now); taking = false; k = 0; feel.play('face', 0.65, 0.35, { n: now[0], y: now[1], way: now[2] }) }
       }
       calm += (Number(!made.length && !now && built) - calm) * (1 - Math.exp(-dt * 1.6))
       let ang = 0
-      if (now) { k = Math.min(1, k + dt / (taking && made.length - want > 1 ? 0.36 : 0.52)); ang = (snap(k) * now[2] * Math.PI) / 2; if (k >= 1) { apply(now); now = null; if (taking && !made.length && answers === 4) { hop = 1; feel.play('done', 1) } } }
+      if (now) { k = Math.min(1, k + dt / (taking && made.length - want > 1 ? 0.36 : 0.52)); ang = (snap(k) * now[2] * Math.PI) / 2; if (k >= 1) { apply(now); now = null; if (taking && !made.length && answers === 4) { hop = 1; feel.play('solved') } } }
       kick *= Math.exp(-dt * 3); nudge *= Math.exp(-dt * 5); hop = Math.max(0, hop - dt / 1.6); const j = hop > 0 ? Math.sin((1 - hop) * Math.PI) : 0; ry += dt * (0.16 + j * 5 + kick * 0.7)
       turn.scale.setScalar(S * (1 + j * 0.08 - nudge * 0.05)); turn.position.y = Math.sin(time * 0.8) * S * 0.07 + j * H * 0.1; turn.rotation.set(0.5 - look.y * 0.35, ry + look.x * 0.7, 0)
       undo.setFromEuler(turn.rotation).invert()
       for (const p of pieces) {
-        if (p.wait > 0) p.wait -= dt; else { const was = p.k; p.k = Math.min(1, Math.max(0, p.k + (p.in ? dt / 1.35 : -dt / 0.8))); if (was < 0.86 && p.k >= 0.86) feel.play('block', 0.75, 0.4) }
+        if (p.wait > 0) p.wait -= dt; else { const was = p.k; p.k = Math.min(1, Math.max(0, p.k + (p.in ? dt / 1.35 : -dt / 0.8))); if (was < 0.86 && p.k >= 0.86) feel.play('piece', 1, 0.35 + p.at.x * 0.12, { n: p.at.y + 1, of: Math.abs(p.at.z) }) }
                 p.g.quaternion.copy(p.q); p.g.position.copy(p.at)
         if (now && Math.round(p.at.getComponent(now[0])) === now[1]) { spin.setFromAxisAngle(AXES[now[0]], ang); p.g.position.applyQuaternion(spin); p.g.quaternion.premultiply(spin) }
         if (p.k < 1) {

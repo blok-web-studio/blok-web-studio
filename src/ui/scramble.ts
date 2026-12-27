@@ -32,7 +32,7 @@ export function scramble(el: HTMLElement, text: string, ms = 850, done: () => vo
       if (t >= c.end) { if (c.next !== Infinity) { c.next = Infinity; c.el.textContent = c.ch; c.el.className = 'mix-l'; moved = true } continue }
       left++; if (t >= c.next) { turn(c); c.next = t + 42 + Math.random() * 34 }
     }
-    if (moved) feel.play('tick', 0.5)
+    if (moved) { const r = el.getBoundingClientRect(); feel.play('letter', 1, ((r.left + r.width / 2) / innerWidth) * 1.4 - 0.7, { big: 1 - left / cells.length }) }
     if (left) return true
     live = false; el.textContent = text; done(); return false
   })()

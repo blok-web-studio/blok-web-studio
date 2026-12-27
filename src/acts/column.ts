@@ -43,12 +43,14 @@ const column: MakeAct = ({ el, env }) => {
       set.fill({ aAt: [at, 4], aMore: [more, 3], aTone: [tone, 3] }); u.uRow.value = s; u.uHigh.value = h; turn.position.y = foot
     },
     shadow: () => Math.max(W, H) * 0.6,
+    // a push from above: it gives a little and springs back
+    press(x) { speed -= 34; feel.play('bounce', 1, x / W + 0.2, { big: u.uLevel.value / ROWS }) },
     step({ dt, time, at, look }) {
       // it shows the prices one after another once, and then waits for a pointer. On a phone it follows the row in the middle of the screen
       if (steps < values.length) { wait -= dt; if (wait <= 0) { pick(steps++); wait = 0.62 } }
       else if (touch) { let best = 0, d = 1e9; rows.forEach((r, i) => { const b = r.getBoundingClientRect(), q = Math.abs(b.top + b.height / 2 - innerHeight * 0.62); if (q < d) { d = q; best = i } }); pick(best) }
       const h = Math.min(dt, 0.034) / 2; for (let i = 0; i < 2; i++) { speed += ((goal - u.uLevel.value) * 24 - speed * 8.6) * h; u.uLevel.value += speed * h }
-      const now = Math.floor(u.uLevel.value / 2); if (now !== last) { last = now; feel.play('block', 0.45, 0.4) }
+      const now = Math.floor(u.uLevel.value / 2); if (now !== last) { feel.play('stack', 1, 0.4, { big: u.uLevel.value / ROWS, way: now > last ? 1 : -1 }); last = now }
       u.uTime.value = time; const inside = at && Math.abs(at.x) < W / 2 && Math.abs(at.y) < H / 2; if (at) { u.uHand.value.x = at.x; u.uHand.value.y = at.y - turn.position.y } u.uHand.value.z += ((inside ? H * 0.1 : 0) - u.uHand.value.z) * (1 - Math.exp(-dt * 5))
       turn.rotation.set(0.16 - look.y * 0.05, 0.62 + look.x * 0.22 + Math.sin(time * 0.25) * 0.08, 0)
       return true

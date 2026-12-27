@@ -4,7 +4,7 @@
  */
 const win = window, on = EventTarget.prototype.addEventListener
 export const raw = {
-  timeout: win.setTimeout.bind(win), every: win.setInterval.bind(win),
+  timeout: win.setTimeout.bind(win), every: win.setInterval.bind(win), frame: win.requestAnimationFrame.bind(win),
   on: (t: EventTarget, type: string, f: (e: never) => void, o?: AddEventListenerOptions) => on.call(t, type, f as EventListener, o),
 }
 let end = new AbortController(), n = 0, clocks: number[] = [], eyes: { disconnect: () => void }[] = []

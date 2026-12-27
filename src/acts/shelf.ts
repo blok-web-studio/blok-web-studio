@@ -48,9 +48,9 @@ const shelf: MakeAct = ({ el, env, phone, renderer, wake }) => {
   const group = new THREE.Group(), turn = new THREE.Group(), set = instanced(env, u, PLACE, 0.5), words = print(env, u, ink); turn.add(set.mesh, words.mesh); group.add(turn)
   interface Book { x: number; y: number; w: number; h: number; d: number; lean: number; foot: number; s: number; v: number; k: number }
   let list: Book[] = [], W = 1, H = 1, inn = 0, over = -1, told = -1, held = -1
-  const pick = (i: number) => { if (i === held) return; held = i; if (i >= 0) feel.play('block', 0.5, list[i].x / W); wake() }
+  const pick = (i: number) => { if (i === held) return; const how = (b: Book, phase: 'over' | 'out') => feel.play('book', 1, b.x / W, { phase, big: Math.min(1, b.w / 60), y: b.h / H }); if (held >= 0 && i < 0) how(list[held], 'out'); held = i; if (i >= 0) how(list[i], 'over'); wake() }
   for (const a of links) { const i = Number(a.dataset.book); for (const e of ['pointerenter', 'focus']) a.addEventListener(e, () => { told = i; wake() }); for (const e of ['pointerleave', 'blur']) a.addEventListener(e, () => { if (told === i) told = -1; wake() }) }
-  el.addEventListener('click', () => { const i = over; if (i < 0 || i === out) return; if (phone && told !== i) { told = i; wake(); return } const a = document.createElement('a'); a.href = books[i][3]; a.hidden = true; document.body.append(a); a.click(); a.remove() })
+  el.addEventListener('click', () => { const i = over; if (i < 0 || i === out) return; if (phone && told !== i) { told = i; wake(); return } { const b = list[i]; feel.play('book', 1, b.x / W, { phase: 'down', big: Math.min(1, b.w / 60), y: b.h / H }) } const a = document.createElement('a'); a.href = books[i][3]; a.hidden = true; document.body.append(a); a.click(); a.remove() })
 
   /** Draws every title once, spines standing and covers lying, packed into one picture. */
   function letters() {

@@ -2,6 +2,8 @@
 import { START_PARTS, tierFor, type PartId, type Tier } from '../../site/config'
 import type { Content } from '../../site/content/en'
 import { feel } from './feel'
+import { mark } from './marks'
+import { MARKS } from './touch'
 import { showPrice } from './offers'
 
 const ARROW = (up: boolean) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${up ? 'M5 15l7-7 7 7' : 'M5 9l7 7 7-7'}"/></svg>`
@@ -32,7 +34,7 @@ export function setupBuilder(c: Content, changed: (parts: PartId[]) => void) {
         b.setAttribute('aria-label', d < 0 ? c.build.up(n) : c.build.down(n))
         b.addEventListener('click', () => {
           const next = [...parts]; [next[i], next[i + d]] = [next[i + d], next[i]]; parts = next
-          draw(); changed(parts); feel.play('drop', 1, 0.3)
+          draw(); changed(parts); feel.play('shift', 1, 0.3, { n: i + d, of: parts.length, way: -d })
           const row = list.children[i + d]?.querySelectorAll('button'), same = row?.[d < 0 ? 0 : 1]
           ;(same && !same.disabled ? same : row?.[d < 0 ? 1 : 0])?.focus()
         })
@@ -54,13 +56,13 @@ export function setupBuilder(c: Content, changed: (parts: PartId[]) => void) {
     const p = b.dataset.part as PartId, on = parts.includes(p)
     parts = on ? parts.filter((x) => x !== p) : [...parts, p]
     status.textContent = on ? c.build.removed(c.build.parts[p]) : c.build.added(c.build.parts[p])
-    draw(); changed(parts); feel.play(on ? 'close' : 'drop', on ? 0.5 : 1, 0.3)
+    draw(); changed(parts); feel.play('chip', 1, 0, { name: p, n: parts.length, way: on ? -1 : 1 }); { const r = b.getBoundingClientRect(); mark(on ? 'gather' : MARKS[p], r.left + r.width / 2, r.top + r.height / 2, 1, b) }
   })
   mix.addEventListener('click', () => {
     const old = parts
     do { parts = [...old]; for (let i = parts.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [parts[i], parts[j]] = [parts[j], parts[i]] } } while (parts.every((p, i) => p === old[i]))
     status.textContent = c.build.shuffled
-    draw(); changed(parts); feel.play('drop')
+    draw(); changed(parts); feel.play('shuffle', 1, 0.2, { of: parts.length })
   })
   draw()
   return { parts: () => parts, tier, price: () => showPrice($('.quote-price'), c, tier()), names: () => parts.map((p) => c.build.parts[p]) }

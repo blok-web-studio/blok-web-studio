@@ -2,6 +2,7 @@
 import { TIER_TO_TYPE, type Tier } from '../../site/config'
 import type { Content } from '../../site/content/en'
 import { feel } from './feel'
+import { mark as trace } from './marks'
 import { loop, move, reduced, spring, type Spring } from './glide'
 
 type Field = 'name' | 'email' | 'company' | 'projectType' | 'budget' | 'message' | 'social' | 'code'
@@ -92,6 +93,7 @@ export function setupBrief(c: Content, answered: (n: number) => void, finished: 
   /** Marks what is missing in a question and moves to the first gap. */
   const check = (i: number) => {
     const bad = STEPS[i].filter((f) => { const b = !ok(f); mark(f, b); return b })
+    if (bad.length) feel.play('no', 1, 0, { of: bad.length })
     if (bad.length) (boxes(bad[0]).find((b) => b.checked) ?? boxes(bad[0])[0]).focus()
     return !bad.length
   }
@@ -101,7 +103,7 @@ export function setupBrief(c: Content, answered: (n: number) => void, finished: 
     const full = STEPS.map((s, i) => s.every(ok) && (i < reached || (i === 3 && reached === 3)))
     let n = 0; while (n < 4 && full[n]) n++
     letters.forEach((b, i) => { b.classList.toggle('done-q', full[i]); b.toggleAttribute('aria-current', i === at); b.disabled = i > reached })
-    for (const f of FIELDS) boxes(f)[0].closest('.line, .q')!.classList.toggle('filled', !!value(f) && ok(f))
+    for (const [i, f] of FIELDS.entries()) { const line = boxes(f)[0].closest('.line, .q')!, full = !!value(f) && ok(f); if (full && one && !line.classList.contains('filled') && f !== 'projectType' && f !== 'budget') feel.play('good', 1, 0, { n: i % 4 }); line.classList.toggle('filled', full) }
     answered(n)
   }
   function show(i: number, focus = true) {
@@ -114,7 +116,7 @@ export function setupBrief(c: Content, answered: (n: number) => void, finished: 
         if (on) { const fresh = s.hidden; s.hidden = false; if (!still) enter(pieces(s), fresh ? side : 0, fresh ? 0.07 : 0) }
         else if (!s.hidden) { if (still || reduced) s.hidden = true; else leave(pieces(s), side, () => { if (at !== k) s.hidden = true }) }
       }))
-      if (!still) feel.play('go', 0.25)
+      if (!still) feel.play('question', 1, 0, { n: i, way: side })
       back.hidden = i === 0; say(i === 3 ? c.brief.send : c.brief.next)
       if (focus) { const f = STEPS[i][0], el = boxes(f).find((b) => b.checked) ?? boxes(f)[0]; el.focus({ preventScroll: true }) }
     }
@@ -175,7 +177,7 @@ export function setupBrief(c: Content, answered: (n: number) => void, finished: 
       const out = await res.json().catch(() => ({})) as { ok?: boolean; error?: string }
       if (res.ok && out.ok) {
         const draft = { ...sent, token: '', unsent: true, until: Date.now() + DRAFT_MS }
-        closeUndo(); keep(draft); putBack(draft); finished(false, true); show(0); unsentNote.textContent = c.brief.unsent
+        closeUndo(); keep(draft); putBack(draft); finished(false, true); show(0); feel.play('rewind'); unsentNote.textContent = c.brief.unsent
       } else if (['not_found', 'too_late', 'in_progress'].includes(out.error ?? '')) {
         closeUndo(); keep(null); undoNote.textContent = c.brief.unsendErrors.gone; again.focus({ preventScroll: true })
       } else undoNote.textContent = res.status === 429 ? c.brief.unsendErrors.rate : c.brief.unsendErrors.down
@@ -191,22 +193,22 @@ export function setupBrief(c: Content, answered: (n: number) => void, finished: 
     const gap = STEPS.findIndex((s) => !s.every(ok))
     if (gap >= 0) { if (one && gap !== at) show(gap, false); for (const [i] of STEPS.entries()) if (i !== gap && !one) for (const f of STEPS[i]) mark(f, !ok(f)); check(gap); return }
     const data = Object.fromEntries(new FormData(form)) as Record<string, string>
-    sending = go.disabled = true; go.classList.add('busy'); say(c.brief.sending)
+    sending = go.disabled = true; go.classList.add('busy'); say(c.brief.sending); feel.play('sending')
     try {
       const res = await fetch('/api/brief', { method: 'POST', signal: AbortSignal.timeout(20000), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...data, lang: c.lang }) })
       const out = await res.json().catch(() => ({})) as { ok?: boolean; id?: string | null; unsend?: { token: string; seconds: number }; fields?: Record<string, string> }
       if (res.ok && out.ok) {
         const answers = Object.fromEntries(FIELDS.map((f) => [f, data[f] ?? '']))
         keep(out.id && out.unsend ? { id: out.id, token: out.unsend.token, until: Date.now() + out.unsend.seconds * 1000, answers, layoutLine } : null)
-        showDone(answers, kept); done.focus({ preventScroll: true }); finished(true, true)
+        showDone(answers, kept); done.focus({ preventScroll: true }); finished(true, true); feel.play('sent'); { const r = done.getBoundingClientRect(); trace('slips', r.left + 60, r.top + 40); trace('crumbs', r.left + 60, r.top + 40) }
       } else if (out.fields) {
         const names = FIELDS.filter((f) => out.fields![f])
         if (names.length) { const s = STEPS.findIndex((q) => q.includes(names[0])); if (one) show(s, false); if (names.includes('code')) askCode(true); names.forEach((f) => mark(f, true)); boxes(names[0])[0].focus() } else note.textContent = e.down
-      } else note.textContent = res.status === 429 ? e.rate : e.down
-    } catch { note.textContent = e.down }
+      } else { note.textContent = res.status === 429 ? e.rate : e.down; feel.play('fail') }
+    } catch { note.textContent = e.down; feel.play('fail') }
     sending = go.disabled = false; go.classList.remove('busy'); say(one && at < 3 ? c.brief.next : c.brief.send)
   })
-  again.addEventListener('click', startAgain)
+  again.addEventListener('click', () => { feel.play('fresh'); startAgain() })
 
   // back on the page within the hour, or with a brief that was unsent and not sent again
   const earlier = recall()

@@ -20,8 +20,8 @@ function count(box: HTMLElement, from: number, to: number, show: (n: number) => 
   const frame = (t: number) => {
     if (runs.get(box) !== mine) return
     const p = Math.min(1, Math.max(0, (t - began) / ms)), e = 1 - (1 - p) ** 3.2, n = p < 1 ? Math.round((from + (to - from) * e) / step) * step : to
-    if (n !== last) { last = n; show(n); box.dataset.shown = String(n); if (t - tick > 45) { tick = t; feel.play('tick', 0.7) } }
-    if (p < 1) requestAnimationFrame(frame); else delete box.dataset.shown
+    if (n !== last) { last = n; show(n); box.dataset.shown = String(n); if (t - tick > 45) { tick = t; feel.play('count', 0.8, 0.2, { big: Math.min(0.99, n / 3500), way: Math.sign(to - from) }) } }
+    if (p < 1) requestAnimationFrame(frame); else { delete box.dataset.shown; feel.play('count', 1, 0.2, { phase: 'up', big: 1 }) }
   }
   show(from); requestAnimationFrame(frame)
 }

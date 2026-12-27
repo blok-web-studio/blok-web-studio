@@ -4,6 +4,7 @@ import { raw } from './era'
 import { flip } from './flip'
 import { loop, move, spring } from './glide'
 import { scramble } from './scramble'
+import { pageOf } from './touch'
 import { ahead, turn } from './turn'
 
 const root = document.documentElement
@@ -65,7 +66,7 @@ export function setupMenu() {
   function set(to: boolean) {
     if (open === to) return
     open = to; root.classList.toggle('menu-open', open); button.setAttribute('aria-expanded', String(open)); word.textContent = open ? word.dataset.close! : word.dataset.open!
-    feel.play(open ? 'open' : 'close', open ? 1 : 0.6)
+    feel.play(open ? 'menuOpen' : 'menuShut', 1, 0.4, { of: links.length })
     if (open) {
       openAt = scrollY; const fresh = !menu.style.clipPath; measure(); menu.style.visibility = 'visible'
       if (fresh) { left.x = W - B; right.x = far.x = B; left.v = right.v = far.v = 0 }
@@ -101,7 +102,7 @@ export function setupPassage(nameOf: (path: string) => string) {
     const a = (e.target as Element).closest?.('a')
     if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !inside(a)) return
     e.preventDefault(); if (going) return
-    going = true; feel.play('go', 1)
+    going = true; feel.play('go', 1, 0, { name: pageOf(a.pathname) })
     const r = a.getBoundingClientRect(), name = nameOf(a.pathname), [el, sign] = cover('closing')
     el.style.setProperty('--x', (e.clientX || r.left + r.width / 2) + 'px'); el.style.setProperty('--y', (e.clientY || r.top + r.height / 2) + 'px'); setTimeout(() => flip(sign, name), 120)
     try { sessionStorage.setItem(KEY, '1'); sessionStorage.setItem(KEY_NAME, name) } catch { /* no storage: the next page simply opens */ }
@@ -119,5 +120,5 @@ export function arrive() {
   if (!root.classList.contains('arriving')) return
   const [el, sign] = cover('opening'), d = document.querySelector('.logo .dot')?.getBoundingClientRect(); sign.textContent = name
   if (d) { el.style.setProperty('--x', d.left + d.width / 2 + 'px'); el.style.setProperty('--y', d.top + d.height / 2 + 'px') }
-  root.classList.remove('arriving'); setTimeout(() => el.remove(), 1100)
+  root.classList.remove('arriving'); feel.play('land', 1, 0, { name: pageOf(location.pathname) }); setTimeout(() => el.remove(), 1100)
 }

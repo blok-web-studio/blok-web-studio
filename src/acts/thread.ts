@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three'
 import type { MakeAct } from '../stage'
+import { feel } from '../ui/feel'
 
 type P = [number, number, number?]
 const N = 4096, SEG = 520, R = 12, T = Math.PI * 2
@@ -24,14 +25,16 @@ const GLOBE = [...arc(0.9, 0.9, T * 0.25, T * 1.75), ...arc(0.42, 0.9, T * 0.75,
 
 const thread: MakeAct = ({ env, el, phone }) => {
   const group = new THREE.Group(), path = new Float32Array(N * 4), tex = new THREE.DataTexture(path, N, 1, THREE.RGBAFormat, THREE.FloatType)
-  const u = { tPath: { value: tex }, uTail: { value: 0 }, uHead: { value: 0 }, uFat: { value: 10 }, uTime: { value: 0 }, uLean: { value: new THREE.Vector2() }, uLetter: { value: new THREE.Vector4() } }
+  const u = { tPath: { value: tex }, uTail: { value: 0 }, uHead: { value: 0 }, uFat: { value: 10 }, uTime: { value: 0 }, uLean: { value: new THREE.Vector2() }, uLetter: { value: new THREE.Vector4() }, uPluck: { value: new THREE.Vector4(0, 0, 9, 1) }, uSwing: { value: new THREE.Vector3() } }
   const LINE = /* glsl */ `
-    uniform sampler2D tPath; uniform float uTail,uHead,uFat,uTime; uniform vec2 uLean; uniform vec4 uLetter;
+    uniform sampler2D tPath; uniform float uTail,uHead,uFat,uTime; uniform vec2 uLean; uniform vec4 uLetter, uPluck; uniform vec3 uSwing;
     vec3 on(float t){ float x = clamp(t,0.,1.)*${N - 1}.; int i = int(floor(x)); return mix(texelFetch(tPath, ivec2(i,0),0).xyz, texelFetch(tPath, ivec2(min(i+1,${N - 1}),0),0).xyz, fract(x)); }
     vec3 at(float t){ float s = mix(uTail,uHead,t); vec3 p = (on(s-.0004)+on(s)+on(s+.0004))/3.;
       // the envelope leans with the pointer, the line below it breathes a little
       float k = 1.-smoothstep(uLetter.w*.8,uLetter.w,s); vec3 d = p-uLetter.xyz; d.z += (d.x*uLean.x+d.y*uLean.y)*.5; d.x *= 1.-abs(uLean.x)*.12; p = mix(p, uLetter.xyz+d, k);
-      p.x += sin(uTime*.7+p.y*.004)*uFat*.35*(1.-k); return p; }
+      p.x += sin(uTime*.7+p.y*.004)*uFat*.35*(1.-k);
+      // a string that was plucked swings where it was hit, and the swing runs along it as it dies away
+      float o = (s-uPluck.x)/uPluck.w; p.xy += uSwing.xy*uPluck.y*exp(-o*o*.5/(1.+uPluck.z*3.))*cos(o*2.2)*sin(uPluck.z*34.+.9)*exp(-uPluck.z*2.6); return p; }
     void tube(out vec3 P, out vec3 Q){
       float t = position.x, e = 1./640.; vec3 a = at(t), d = normalize(at(min(1.,t+e))-at(max(0.,t-e))+vec3(0.,1e-4,0.));
       vec3 side = normalize(cross(d, vec3(0.,0.,1.)+d.yzx*.05)), up = cross(side,d); float w = position.y;
@@ -45,7 +48,7 @@ const thread: MakeAct = ({ env, el, phone }) => {
   const mat = new THREE.MeshPhysicalMaterial({ color: '#f6f1ea', roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.04, envMap: env })
   mat.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + LINE).replace('#include <beginnormal_vertex>', 'vec3 wP,wN; tube(wP,wN); vec3 objectNormal = wN;').replace('#include <begin_vertex>', 'vec3 transformed = wP;') }
   const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; group.add(mesh)
-  let H = 1, first = 0, head = 0
+  let H = 1, first = 0, head = 0, wx = NaN, wy = 0, long = 1
   function lay(w: number, h: number) {
     H = h; const box = el.getBoundingClientRect(), vh = innerHeight, all: THREE.Vector3[] = []
     const px = (x: number, y: number, z = 0) => new THREE.Vector3((x - 0.5) * w, h / 2 - y, z)
@@ -65,13 +68,13 @@ const gut = i % 2 ? 0.545 : 0.448; route.push(px(i % 2 ? 0.2 : 0.8, top - vh * 0
     const globe = GLOBE.map((p) => p.clone().multiplyScalar(G).add(gc)); route.push(globe[0].clone().add(new THREE.Vector3(-G * 0.9, G * 0.34, 0)), globe[0])
     all.pop(); all.push(...new THREE.CatmullRomCurve3(route, false, 'centripetal').getPoints(route.length * 26).slice(1), ...globe.slice(1))
     const dist = [0]; for (let i = 1; i < all.length; i++) dist.push(dist[i - 1] + all[i].distanceTo(all[i - 1]))
-    const len = dist[dist.length - 1]; let k = 0; first = dist[n0 - 2] / len
+    const len = long = dist[dist.length - 1]; let k = 0; first = dist[n0 - 2] / len
     for (let i = 0; i < N; i++) { const d = (i / (N - 1)) * len; while (k < dist.length - 2 && dist[k + 1] < d) k++; const p = all[k].clone().lerp(all[k + 1], Math.min(1, (d - dist[k]) / Math.max(1e-6, dist[k + 1] - dist[k]))); path.set([p.x, p.y, p.z, 1], i * 4) }
     tex.needsUpdate = true; u.uFat.value = Math.max(phone ? 4 : 7, S * 0.046); u.uLetter.value.set(c.x, c.y, 0, first)
   }
   return {
     group, size: lay,
-    step({ dt, time, look }) {
+    step({ dt, time, look, at }) {
       const vh = innerHeight, top = -el.getBoundingClientRect().top, yOf = (i: number) => H / 2 - path[i * 4 + 1], line = top + vh * 0.66
       let last = 0, a = N - 1, b = 0
       for (let i = 0; i < N; i += 4) { const y = yOf(i); if (y <= line) last = i; if (y > top - 160 && y < top + vh + 160) { if (i < a) a = i; b = i } }
@@ -79,6 +82,18 @@ const gut = i % 2 ? 0.545 : 0.448; route.push(px(i % 2 ? 0.2 : 0.8, top - vh * 0
       const goal = Math.max(first, last / (N - 1)); head += (goal - head) * (1 - Math.exp(-dt * 3.4)); if (Math.abs(goal - head) < 1e-5) head = goal
       const to = Math.min(head, (b + 4) / (N - 1)), from = Math.max(0, (a - 4) / (N - 1)); group.visible = to > from
       u.uTail.value = from; u.uHead.value = Math.max(from + 1e-4, to); u.uTime.value = time; u.uLean.value.set(look.x * 0.5, look.y * 0.4)
+      const pl = u.uPluck.value; pl.z += dt
+      if (at && !Number.isNaN(wx)) {
+        // has the pointer crossed it since the last frame?
+        const dx = at.x - wx, dy = at.y - wy, far = Math.hypot(dx, dy), i0 = Math.max(0, a - 4), i1 = Math.min(N - 9, Math.floor(head * (N - 1)) - 8, b + 4)
+        if (far > 1.5 && far < 700) for (let i = i0; i < i1; i += 8) {
+          const x = path[i * 4], y = path[i * 4 + 1], ex = path[i * 4 + 32] - x, ey = path[i * 4 + 33] - y, d = dx * ey - dy * ex; if (Math.abs(d) < 1e-6) continue
+          const q = ((x - wx) * ey - (y - wy) * ex) / d, r = ((x - wx) * dy - (y - wy) * dx) / d; if (q < 0 || q > 1 || r < 0 || r > 1) continue
+          const fast = Math.min(1, far / Math.max(0.008, dt) / 2600); pl.set(i / (N - 1), 9 + fast * 26, 0, 150 / long); u.uSwing.value.set(dx / far, dy / far, 0)
+          feel.play('pluck', 1, (at.x / innerWidth) * 1.4, { fast, high: 1 - (yOf(i) - top) / vh }); break
+        }
+      }
+      if (at) { wx = at.x; wy = at.y } else wx = NaN
       return true
     },
   }

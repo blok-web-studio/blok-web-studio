@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { dice } from '../blocks/cube'
 import { instanced } from '../blocks/instanced'
 import type { MakeAct } from '../stage'
+import { feel } from '../ui/feel'
 
 const PLACE = /* glsl */ `
   attribute vec4 aAt; attribute vec4 aMore; uniform float uIn, uTime; uniform vec3 uHand;
@@ -18,7 +19,7 @@ const PLACE = /* glsl */ `
 const towers: MakeAct = ({ el, env, phone }) => {
   const group = new THREE.Group(), turn = new THREE.Group(), values = (el.dataset.values ?? '8,25,79').split(',').map(Number)
   const u = { uIn: { value: 0 }, uTime: { value: 0 }, uHand: { value: new THREE.Vector3(0, 0, 0) } }, set = instanced(env, u, PLACE, 0.26); turn.add(set.mesh); group.add(turn)
-  let W = 1, H = 1, inn = 0
+  let W = 1, H = 1, inn = 0, over = -1, ring = 0
   return {
     group,
     size(w, h) {
@@ -38,10 +39,12 @@ const towers: MakeAct = ({ el, env, phone }) => {
       set.fill({ aAt: [at, 4], aMore: [more, 4] })
     },
     shadow: () => Math.max(W, H) * 0.62,
+    press(x, y) { ring = 1; feel.play('tower', 1, x / W, { phase: 'down', n: Math.floor((x / W + 0.5) * values.length), y: y / (H / 2) }) },
     step({ dt, time, at, look, pass }) {
       if (pass > 0.16) inn = Math.min(1, inn + dt / 2.4); u.uIn.value = inn; u.uTime.value = time
-      turn.rotation.set(0.2 - look.y * 0.05, -0.12 + look.x * 0.1, 0); const on = at && Math.abs(at.x) < W / 2 && Math.abs(at.y) < H / 2
-      if (at) u.uHand.value.set(at.x, at.y, u.uHand.value.z); u.uHand.value.z += ((on ? H * 0.17 : 0) - u.uHand.value.z) * (1 - Math.exp(-dt * 5))
+      turn.rotation.set(0.2 - look.y * 0.05, -0.12 + look.x * 0.1, 0); const on = at && Math.abs(at.x) < W / 2 && Math.abs(at.y) < H / 2; ring *= Math.exp(-dt * 3.5)
+      if (on && at) { const n = Math.floor((at.x / W + 0.5) * values.length), c = n * 100 + Math.floor((at.y / H + 0.5) * 9); if (c !== over) { over = c; feel.play('tower', 1, at.x / W, { phase: 'over', n, y: at.y / (H / 2) }) } } else over = -1
+      if (at) u.uHand.value.set(at.x, at.y, u.uHand.value.z); u.uHand.value.z += ((on ? H * (0.17 + ring * 0.3) : 0) - u.uHand.value.z) * (1 - Math.exp(-dt * 5))
       return true
     },
   }

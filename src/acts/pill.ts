@@ -26,13 +26,15 @@ const LOOKS: Record<string, string> = {
       vec2 lift = -normalize(to+.01)*close*cell*.07; float d = seg(vP-m-lift, -dir*len, dir*len) - cell*(.08+.035*close+.03*ring), f = fwidth(vP.x)*1.2;
       vec3 back = mix(vec3(.72,.09,.16), vec3(.88,.15,.22), smoothstep(-.5,.5,vP.y/H)) + .1*close; vec3 c = mix(back, mix(vec3(.96,.72,.72), vec3(1.,.97,.93), clamp(close*1.5+ring+.25,0.,1.)), 1.-smoothstep(-f*.5,f*.5,d)); c += vec3(.14)*smoothstep(-H*.05,0.,edge)*smoothstep(-.1,.6,vP.y/H); gl_FragColor = vec4(c, 1.-smoothstep(-w,w*.3,edge)); }`,
 }
+/** Where a place in it is on the screen, from left to right. */
+const side = (el: HTMLElement, x: number) => { const r = el.getBoundingClientRect(); return ((r.left + r.width / 2 + x) / innerWidth) * 1.4 - 0.7 }
 const pill: MakeAct = ({ el }) => {
   const group = new THREE.Group(), u = { uSize: { value: new THREE.Vector2(1, 1) }, uAt: { value: new THREE.Vector2() }, uTime: { value: 0 }, uHit: { value: 0 }, uHitAt: { value: new THREE.Vector2() }, uNear: { value: 0 } }
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthTest: false, depthWrite: false, vertexShader: 'uniform vec2 uSize; varying vec2 vP; void main(){ vP = position.xy*uSize; gl_Position = projectionMatrix*modelViewMatrix*vec4(vP,0.,1.); }', fragmentShader: HEAD + LOOKS[el.dataset.look ?? 'liquid'] })); mesh.frustumCulled = false; mesh.renderOrder = 50; group.add(mesh)
-  const go = new THREE.Vector2(); const hitAt = new THREE.Vector2(); let inside = false, swell = 0, push = 0
+  const go = new THREE.Vector2(), last = new THREE.Vector2(); const hitAt = new THREE.Vector2(); let inside = false, swell = 0, push = 0
   return {
     group, size(w, h) { u.uSize.value.set(Math.max(1, w), Math.max(1, h)); mesh.visible = w > 4 },
-    press(x, y) { hitAt.set(x, y); if (el.dataset.look === 'field') { u.uHit.value = 1; u.uHitAt.value.copy(hitAt) } else { if (u.uHit.value < 0.08) u.uHitAt.value.copy(hitAt); push = Math.min(34, push + 26) } feel.play('drop', 1, 0.1) },
+    press(x, y) { const where = side(el, x); hitAt.set(x, y); if (el.dataset.look === 'field') { u.uHit.value = 1; u.uHitAt.value.copy(hitAt) } else { if (u.uHit.value < 0.08) u.uHitAt.value.copy(hitAt); push = Math.min(34, push + 26) } feel.play(el.dataset.look === 'field' ? 'reeds' : 'splash', 1, where, { phase: 'down', big: Math.min(1, Math.max(0, push - 26) / 10 + u.uHit.value * 0.4), x: x / (u.uSize.value.x / 2), y: y / (u.uSize.value.y / 2) }) },
     step({ dt, time, at }) {
       const w = u.uSize.value.x / 2, h = u.uSize.value.y / 2, reach = innerWidth * 0.55, d = at ? Math.hypot(at.x, at.y) : 1e9, liquid = el.dataset.look !== 'field'
       // the liquid can only follow as far as its glass goes
@@ -41,7 +43,9 @@ const pill: MakeAct = ({ el }) => {
         // a click sets off a swell: it gathers, rises and runs out, and a second click only adds to it
         u.uHitAt.value.lerp(hitAt, 1 - Math.exp(-dt * 5)); const h = dt / 2; for (let i = 0; i < 2; i++) { push *= Math.exp(-h * 6); swell += (push - u.uHit.value * 13 - swell * 6.4) * h; u.uHit.value = Math.max(0, u.uHit.value + swell * h) }
       } else u.uHit.value = Math.max(0, u.uHit.value - dt / 1.5)
-      const on = !!at && Math.abs(at.x) < w && Math.abs(at.y) < h; if (on !== inside) { inside = on; if (on) feel.play('block', 0.8, 0.1) }
+      const on = !!at && Math.abs(at.x) < w && Math.abs(at.y) < h; const kind = liquid ? 'wet' : 'reeds'; if (on !== inside) { inside = on; if (on || liquid) feel.play(kind, 1, side(el, at?.x ?? 0), { phase: on ? 'over' : 'out', y: at ? at.y / h : 0 }); if (at) last.set(at.x, at.y) }
+      // moving about inside stirs it
+      else if (on && at) { const far = Math.hypot(at.x - last.x, at.y - last.y); if (far > h * (liquid ? 0.8 : 0.36)) { feel.play(kind, 1, side(el, at.x), { x: at.x / w, y: at.y / h, fast: Math.min(1, far / Math.max(0.008, dt) / 2600) }); last.set(at.x, at.y) } }
       return true
     },
   }

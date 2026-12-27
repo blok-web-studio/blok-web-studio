@@ -40,7 +40,7 @@ export function flip(el: HTMLElement, text = el.textContent ?? '', wait = 0, { w
     const a = drum.animate(steps, { duration: ms, delay, fill: 'both' }); if (ms + delay > longest) { longest = ms + delay; last = a }
   }
   const end = () => { if (running.get(el) === turn) { el.textContent = text; el.dispatchEvent(new Event('flipped', { bubbles: true })) } }
-  for (let i = 0; i < Math.min(9, drums.length + 3); i++) setTimeout(() => feel.play('tick', 0.55), wait + 90 + i * (longest - wait) / 11)
+  for (let i = 0; i < Math.min(9, drums.length + 3); i++) setTimeout(() => { const r = el.getBoundingClientRect(); feel.play('drum', 1, ((r.left + r.width / 2) / innerWidth) * 1.4 - 0.7, { big: i / (Math.min(9, drums.length + 3) - 1) }) }, wait + 90 + i * (longest - wait) / 11)
   if (last) last.onfinish = end; else end()
 }
 

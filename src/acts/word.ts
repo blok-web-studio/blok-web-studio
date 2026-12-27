@@ -31,6 +31,8 @@ const PLACE = /* glsl */ `
 const word: MakeAct = ({ env, phone, el }) => {
   const group = new THREE.Group(), u = { uIn: { value: 0 }, uTime: { value: 0 }, uStop: { value: 0 }, uWide: { value: 1 }, uHand: { value: new THREE.Vector3() }, uRing: { value: new THREE.Vector4() }, uBurst: { value: 0 }, uInk: { value: Number('ink' in el.dataset) } }, glass = !u.uInk.value, set = instanced(env, u, PLACE, 0.1, { glass }), crumbs = instanced(env, u, PLACE, 0.12, { glass, plain: true }); set.mesh.castShadow = set.mesh.receiveShadow = crumbs.mesh.castShadow = crumbs.mesh.receiveShadow = false; group.add(set.mesh, crumbs.mesh)
   let W = 1, H = 1, burst = 0, inn = 0, over = 0, sent = 'full' in el.dataset
+  // where each letter ends, so that every one can have its own note
+  let ends: number[] = [], dot = -1; const glyph = (x: number) => { const v = x + u.uWide.value / 2; return v < 0 || v > u.uWide.value ? (x < 0 ? 0 : ends.length - 1) : ends.findIndex((e) => v <= e) }
   return {
     group,
     tell(what, v) { if (what === 'finish') sent = !!v },
@@ -58,15 +60,15 @@ const word: MakeAct = ({ env, phone, el }) => {
         }
         x0 += g.w
       }
-      u.uWide.value = wide * S; set.fill({ aAt: [at, 4], aMore: [more, 2] }); crumbs.fill({ aAt: [at2, 4], aMore: [more2, 2] })
+      u.uWide.value = wide * S; { let e = 0; ends = [...text].map((ch) => (e += GLYPHS[ch].w * S)); dot = red } set.fill({ aAt: [at, 4], aMore: [more, 2] }); crumbs.fill({ aAt: [at2, 4], aMore: [more2, 2] })
     },
-    press(x, y) { u.uRing.value.set(x, y, 0, 1); burst = 1; feel.play('drop', 1, x / W) },
+    press(x, y) { u.uRing.value.set(x, y, 0, 1); burst = 1; const g = glyph(x); feel.play('burst', 1, (x / W) * 1.4, { n: g, name: g === dot ? 'dot' : undefined }) },
     step({ dt, time, at, look, pass }) {
       if (pass > 0.12) inn = Math.min(1, inn + dt / 2.2); u.uIn.value = inn; u.uTime.value = time; u.uStop.value = Math.max(0, Math.min(1, u.uStop.value + (sent && inn > 0.7 ? dt / 1.1 : -dt * 2)))
       group.rotation.set(-0.05 - look.y * 0.08, look.x * 0.09, 0); const on = at && Math.abs(at.x) < W / 2 && Math.abs(at.y) < H / 2, a = u.uHand.value, big = H * 0.26
       // out at once, back slowly
       burst = Math.max(0, burst - dt / 1.9); const q = 1 - burst; u.uBurst.value = burst ? (q < 0.16 ? Math.sin((q / 0.16) * Math.PI / 2) : (1 - (q - 0.16) / 0.84) ** 2.4) : 0
-      if (on && at) { const c = Math.floor(at.x / 26) + Math.floor(at.y / 26) * 999; if (c !== over) { over = c; feel.play('block', 0.5, at.x / W) } }
+      if (on && at) { const c = Math.floor(at.x / 26) + Math.floor(at.y / 26) * 999; if (c !== over) { over = c; const g = glyph(at.x); if (g >= 0) feel.play('glyph', 1, (at.x / W) * 1.4, { n: g, name: g === dot ? 'dot' : undefined, y: at.y / (H / 2) }) } }
       const g = u.uRing.value; if (g.w > 0) { g.z += dt * W * 0.62; g.w = Math.max(0, g.w - dt / 1.7) }
       if (at) { const k = 1 - Math.exp(-dt * 7); a.x += (at.x - a.x) * k; a.y += (at.y - a.y) * k }
       a.z += ((on ? big : 0) - a.z) * (1 - Math.exp(-dt * 5));

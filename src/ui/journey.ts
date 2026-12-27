@@ -2,6 +2,8 @@
  * The process page. In the first part every step has a picture that swings in from its own side and tells a small part of its own story.
  * In the second, our own work, one site stays on the screen while the steps travel past it sideways and leave it a little more finished.
  */
+import { feel } from './feel'
+
 export function setupJourney() {
   const pics = [...document.querySelectorAll<HTMLElement>('.step-pic')], making = document.querySelector<HTMLElement>('.making'); if (!pics.length && !making) return
   const note = document.querySelector<HTMLElement>('.step-pic .note-text'), text = note?.textContent ?? '', rest = document.createElement('span'), said = document.createElement('span'), stops = [...(making?.querySelectorAll<HTMLElement>('[data-make]') ?? [])], rail = [...(making?.querySelectorAll<HTMLElement>('.rail span') ?? [])]
@@ -25,7 +27,7 @@ export function setupJourney() {
       making.style.setProperty('--s', s.toFixed(4)); for (let n = 1; n < 4; n++) making.style.setProperty('--r' + n, clamp(s - n + 1).toFixed(4))
       // the site leans to the side its words are not on
       const j = Math.min(stops.length - 2, Math.floor(s)), f = s - j; making.style.setProperty('--side', ((j % 2 ? -1 : 1) * (1 - 2 * f)).toFixed(4))
-      const on = Math.round(s); if (on !== here) { here = on; rail.forEach((r, n) => r.classList.toggle('on', n === on)); stops.forEach((r, n) => r.classList.toggle('on', n === on)) }
+      const on = Math.round(s); if (on !== here) { if (here >= 0) feel.play('stage', 1, 0, { n: on, way: on > here ? 1 : -1 }); here = on; rail.forEach((r, n) => r.classList.toggle('on', n === on)); stops.forEach((r, n) => r.classList.toggle('on', n === on)) }
     }
     if (more) raf = requestAnimationFrame(draw)
   }

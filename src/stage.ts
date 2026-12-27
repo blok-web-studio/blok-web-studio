@@ -100,15 +100,21 @@ export async function createStage(host: HTMLElement): Promise<Stage> {
     wake()
   }
 
+  feel.tap = (x, y, k) => { paper.tap((x - vw / 2) * 1.115, (vh / 2 - y) * 1.115, k); wake() }
   let at: { x: number; y: number } | null = null, lx = 0, ly = 0, speed = 0, lastY = scrollY, running = false, prev = 0, time = 0, ms = 16, slow = 0, drawn = 0, shadeAt = 0
   addEventListener('pointermove', (e) => { at = { x: e.clientX, y: e.clientY }; wake() }, { passive: true })
   document.documentElement.addEventListener('pointerleave', () => { at = null; wake() })
   for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => { if ((e as PointerEvent).pointerType === 'touch') { at = null; wake() } })
-  addEventListener('pointerdown', (e) => {
-    at = { x: e.clientX, y: e.clientY }
-    for (const k of held) if (k.act?.press && k.act.group.visible) { const r = k.el.getBoundingClientRect(); if (e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) k.act.press(e.clientX - r.left - r.width / 2, r.top + r.height / 2 - e.clientY) }
-    wake()
-  }, { passive: true })
+  // a finger that comes down may only want to scroll, so on glass it is the tap that counts
+  let finger = false
+  addEventListener('pointerdown', (e) => { finger = e.pointerType === 'touch'; if (!finger) press(e) }, { passive: true }); addEventListener('click', (e) => { if (finger && e.detail) press(e) })
+  function press(e: MouseEvent) {
+    at = { x: e.clientX, y: e.clientY }; const on = e.target as Element, thing = on.closest('a, button, label, summary, input, textarea'); let hit = false
+    // a button that lies on a scene is what was meant, and not the scene under it
+    for (const k of held) if (k.act?.press && (!thing || thing.contains(k.el) || k.el.contains(on)) && k.act.group.visible) { const r = k.el.getBoundingClientRect(); if (e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) { hit = true; k.act.press(e.clientX - r.left - r.width / 2, r.top + r.height / 2 - e.clientY) } }
+    if (!hit && !thing && !e.button) { feel.play('ground', 1, (e.clientX / vw) * 1.4 - 0.7, { high: 1 - e.clientY / vh, name: on.closest('.foot, .making, .dark main') ? 'stone' : on.closest('.p-process main') ? 'red' : 'paper' }); feel.tap(e.clientX, e.clientY, 0.55) }
+    wake(); if (finger) at = null
+  }
 
   /** Scenes come to rest when nobody has touched the page for this long, in ms. */
   const REST = 20000; let touched = performance.now()

@@ -71,7 +71,7 @@ const terrain: MakeAct = ({ env, phone, el }) => {
   /** Everything that depends on where things stand on the page. */
   const settle = () => { if (!way.there) return; way.lay(innerWidth, innerHeight); const b = el.getBoundingClientRect(); u.uOff.value.set(innerWidth / 2 - b.left - b.width / 2, b.top + scrollY - feel.pull + b.height / 2); u.uFat.value = Math.max(12, innerWidth * 0.021) }
 
-  let W = 1, H = 1, bx = 0, by = 0, qx = 0, qy = 0, ringOn = 0, inn = 0, over = -1
+  let W = 1, H = 1, bx = 0, by = 0, qx = 0, qy = 0, ringOn = 0, inn = 0, over = -1, px = 0, py = 0, pt = 0
   function deal(w: number, h: number) {
     const r = dice(17), at: number[] = [], more: number[] = [], at2: number[] = [], more2: number[] = [], cell = phone ? 32 : Math.max(32, w / 46), nx = Math.ceil((w * 1.3) / cell / 2), ny = Math.ceil((h * 1.35) / cell / 2)
     // 1 in the middle, 0 at the rim, with a rim that is nowhere straight
@@ -97,11 +97,12 @@ const terrain: MakeAct = ({ env, phone, el }) => {
     size(w, h) { W = w; H = h / Math.cos(LEAN) * 0.93; deal(W, H); u.uHigh.value = Math.min(190, Math.max(96, h * 0.34)); u.uBall.value.z = Math.max(130, w * 0.15); u.uTail.value.z = u.uBall.value.z * 0.8; tilt.position.y = -h * 0.06; u.uLift.value = tilt.position.y; settle() },
     settle, always: way.there,
     shadow: () => (u.uPour.value < 0.75 ? Math.max(W, 700) * 0.62 : 0),
-    press(x, y) { const p = onField(x, y); if (p) { u.uRing.value.set(p.x, p.y, 0, 1); ringOn = 1; feel.play('drop', 1, x / W) } },
+    press(x, y) { const p = onField(x, y); if (p) { u.uRing.value.set(p.x, p.y, 0, 1); ringOn = 1; feel.play('wave', 1, x / W, { high: 0.5 + y / H }) } },
     step({ dt, time, at, look, speed }) {
       // it takes a good screen and a half of scrolling, and never less than two seconds, however fast the page goes by. Far below it is simply done
       const deep = scrollY / innerHeight, goal = Math.min(1, Math.max(0, (deep - 0.04) / 1.55)), was = u.uPour.value, most = dt * (deep > 3.2 || deep < 0.02 ? 1.6 : 0.5); u.uPour.value += Math.max(-most * 1.6, Math.min(most, (goal - was) * (1 - Math.exp(-dt * 3.2)))); if (Math.abs(goal - u.uPour.value) < 0.0005) u.uPour.value = goal
       if (!way.there) u.uPour.value = 0
+      if (inn >= 1 && was < 0.12 && u.uPour.value >= 0.12) feel.play('pour', 1, 0, { way: 1 }); else if (was > 0.8 && u.uPour.value <= 0.8) feel.play('pour', 0.8, 0, { way: -1 })
       const q0 = way.seen(scrollY); group.visible = u.uPour.value < 0.999 || !!q0; if (q0) u.uFrom.value = q0[0]
       // the page carries the stream along: it runs faster with the scroll and is held back against it
       u.uFlow.value += dt * 38 + speed * 0.55; u.uRush.value += (Math.max(-1.6, Math.min(1.6, speed / 26)) - u.uRush.value) * (1 - Math.exp(-dt * 5)); u.uPull.value = Math.max(0, feel.pull)
@@ -110,7 +111,7 @@ const terrain: MakeAct = ({ env, phone, el }) => {
       tilt.rotation.set(LEAN - look.y * 0.05, 0, look.x * 0.045)
       tilt.updateMatrix(); u.uTilt.value.setFromMatrix4(tilt.matrix)
       const p = at && Math.abs(at.x) < W * 0.5 && Math.abs(at.y) < H * 0.32 ? onField(at.x, at.y) : null
-      if (p && u.uPour.value < 0.4) { const c = Math.floor(p.x / 40) + Math.floor(p.y / 40) * 1000; if (c !== over) { if (over !== -1) feel.play('block', Math.min(1, 0.25 + 0.75 * Math.max(0, u.uHigh.value ? Math.exp(-((p.x - bx) ** 2 + (p.y - by) ** 2) / 40000) : 0)), at!.x / W); over = c } } else over = -1
+      if (p && u.uPour.value < 0.4) { const c = Math.floor(p.x / 40) + Math.floor(p.y / 40) * 1000; if (c !== over) { if (over !== -1) { const now = performance.now(), v = Math.min(1, Math.hypot(p.x - px, p.y - py) / Math.max(8, now - pt) / 3); feel.play('cube', 1, at!.x / W, { high: 0.5 + p.y / H, big: Math.exp(-((p.x - bx) ** 2 + (p.y - by) ** 2) / 40000), fast: v }); px = p.x; py = p.y; pt = now }; over = c } } else over = -1
       const gx = p ? p.x : Math.sin(time * 0.23) * W * 0.27, gy = p ? p.y : Math.sin(time * 0.31 + 1) * H * 0.17, k = 1 - Math.exp(-dt * (p ? 2.6 : 0.9)), q = 1 - Math.exp(-dt * 1.5)
       bx += (gx - bx) * k; by += (gy - by) * k; qx += (bx - qx) * q; qy += (by - qy) * q
       u.uBall.value.x = bx; u.uBall.value.y = by; u.uTail.value.x = qx; u.uTail.value.y = qy
