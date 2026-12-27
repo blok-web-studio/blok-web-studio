@@ -162,8 +162,9 @@ ${list([
 ])}
 <h2>If you say no</h2>
 <p>Then you pay nothing. One line about what was wrong helps us, and you do not owe us that either.</p>
+<p>The design and code stay with us. We may turn them into a demo for our own site, without your name, text, photos or logo. The same happens if we hear nothing for 30 days, unless you told us that you will be back.</p>
 <h2>If you say yes</h2>
-<p>We agree on the price and on what still has to change, in writing, and finish the site. Prices <a href="/pricing/">start at ${money(T.page)}</a>. The first year of hosting is free.</p>`,
+<p>We send you the price and what still has to change, in writing, and finish the site. You pay when it is finished, before it goes live. Paying means that you accept what we sent. If you change your mind before it is live, you get all of your money back. Prices <a href="/pricing/">start at ${money(T.page)}</a>. The first year of hosting is free.</p>`,
     next: ['what-we-do-not-do', 'how-to-write-a-website-brief', 'how-long-does-a-website-take'],
   },
   {
@@ -210,10 +211,10 @@ ${list([
     body: `
 <h2>Where each one starts</h2>
 ${table('BLOK. starting prices', ['Site', 'What is in it', 'From'], [
-  ['One-page site', 'Up to six sections, a contact form, the basics for search', money(T.page)],
+  ['One-page site', 'Up to six sections, a contact form, the basics for search, one round of changes', money(T.page)],
   ['Business site', 'Up to six pages, your Google Business profile, two rounds of changes', money(T.business)],
-  ['Interactive 3D', 'A 3D scene people can turn, open or scroll through, with a lighter version for phones', money(T.interactive)],
-  ['Shop or web app', 'Orders, bookings, dashboards or accounts, quoted for the job', money(T.custom)],
+  ['Interactive 3D', 'A 3D scene people can turn, open or scroll through, with a lighter version for phones, two rounds of changes', money(T.interactive)],
+  ['Shop or web app', 'Orders, bookings, dashboards or accounts, two rounds of changes, quoted for the job', money(T.custom)],
 ])}
 <p>All of them begin with a free demo, and all of them have a free first year of hosting.</p>
 <h2>What makes yours higher</h2>
@@ -257,7 +258,7 @@ ${list([
   'Anything at all, if your browser sends Do Not Track or Global Privacy Control',
 ])}
 <h2>When you send a brief</h2>
-<p>We keep what you typed, so that we can answer. You can take it back for an hour, unless we have already started on it, and that deletes it from our database. After that, write to us and we will delete it.</p>
+<p>We keep what you typed, so that we can answer. You can take it back for an hour, unless we have already started on it, and that deletes it from our database. After that, write to us and we will delete it. If you do not become a client, it is deleted a year after we last worked on it.</p>
 <h2>Check it yourself</h2>
 <ol><li>Open this site and press F12, or right-click and choose Inspect.</li><li>Under Application or Storage, look at Cookies. The list is empty.</li><li>Under Network, load the page again. Everything comes from this address.</li></ol>
 <p>Do the same on other sites. It is an education.</p>

@@ -64,10 +64,10 @@ export const tr: Content = {
     was: 'Normal fiyat',
   },
   services: [
-    { tier: 'page', name: 'Tek sayfalık site', text: 'Bulunması ve kolayca ulaşılması gereken işletmeler için. En fazla altı bölüm, iletişim formu ve arama motorları için temel ayarlar.' },
+    { tier: 'page', name: 'Tek sayfalık site', text: 'Bulunması ve kolayca ulaşılması gereken işletmeler için. En fazla altı bölüm, iletişim formu, arama motorları için temel ayarlar ve bir tur değişiklik.' },
     { tier: 'business', name: 'Kurumsal site', text: 'En fazla altı sayfa, Google İşletme Profili kurulumu ve iki tur değişiklik.' },
-    { tier: 'interactive', name: 'Etkileşimli 3D', text: 'Ziyaretçilerinizin çevirebildiği, açabildiği ya da kaydırarak gezdiği bir 3D sahne. Telefonlar için daha hafif bir sürümü de var.' },
-    { tier: 'custom', name: 'Mağazalar ve web uygulamaları', text: 'Online mağaza, randevu, yönetim paneli ve müşteri hesapları. Ne yapması gerektiğini öğrenince fiyat veriyoruz.' },
+    { tier: 'interactive', name: 'Etkileşimli 3D', text: 'Ziyaretçilerinizin çevirebildiği, açabildiği ya da kaydırarak gezdiği bir 3D sahne. Telefonlar için daha hafif bir sürümü de var. İki tur değişiklik dahil.' },
+    { tier: 'custom', name: 'Mağazalar ve web uygulamaları', text: 'Online mağaza, randevu, yönetim paneli ve müşteri hesapları. Ne yapması gerektiğini öğrenince fiyat veriyoruz. İki tur değişiklik dahil.' },
   ],
   sections: {
     demos: { title: 'Demo siteler', text: 'DEWEN ve Wrenfield bizim uydurduğumuz şirketler. Siteleri ise gerçek. Açın ve her şeyi deneyin. Sizin ücretsiz demonuz da böyle başlıyor.' },
@@ -98,7 +98,7 @@ export const tr: Content = {
     steps: [
       { name: 'Bize yazın', big: '1-4 saat', small: 'içinde yanıt', you: '<b>Siz</b> işletmeniz ve siteniz hakkında dört soruyu yanıtlarsınız. Vazgeçerseniz mesajınızı bir saat içinde geri alabilirsiniz.', we: '<b>Biz</b> okur, e-posta adresinize yazarız.' },
       { name: 'Ücretsiz demonuzu alın', big: '1-2 hafta', small: 'içinde açıp gezin', you: '<b>Siz</b> hiçbir şey yapmaz, hiçbir şey ödemezsiniz.', we: '<b>Biz</b> sitenizin çalışan bir sürümünü kurarız.' },
-      { name: 'Karar verin', big: '$0', small: 'hayır derseniz', you: '<b>Siz</b> demoyu tarayıcınızda denersiniz. Beğenin, değiştirin ya da vazgeçin.', we: '<b>Biz</b> değişiklikleri yaparız. Kurumsal sitede iki tur değişiklik var.' },
+      { name: 'Karar verin', big: '$0', small: 'hayır derseniz', you: '<b>Siz</b> demoyu tarayıcınızda denersiniz. Beğenin, değiştirin ya da vazgeçin.', we: '<b>Biz</b> değişiklikleri yaparız. Tek sayfalık sitede bir, diğerlerinde iki tur değişiklik var.' },
       { name: 'Yayına alın', big: '1 yıl', small: 'ücretsiz barındırma', you: '<b>Siz</b> herkesin açabildiği bir site sahibi olursunuz.', we: '<b>Biz</b> siteyi tamamlayıp yayınlarız. İlk yıldan sonra <a href="/tr/fiyatlar/#care">bir plan seçer</a> ya da siteyi başka yere taşırsınız.' },
     ],
     ask: 'Mobilya yapıyoruz. İnsanlar bir parçayı almadan önce odada görebilmeli.',

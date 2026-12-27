@@ -51,7 +51,7 @@ ${list([
   'Whether you can take the site with you if you leave',
 ])}
 <h2>What ours includes</h2>
-<p>A one-page site from us starts at ${money(T.page)} and has up to six sections, a contact form and the basics search engines look for. A business site starts at ${money(T.business)} and has up to six pages, your Google Business profile set up and two rounds of changes. Both come with a free working demo before you decide, and a free first year of hosting.</p>`,
+<p>A one-page site from us starts at ${money(T.page)} and has up to six sections, a contact form, the basics search engines look for and one round of changes. A business site starts at ${money(T.business)} and has up to six pages, your Google Business profile set up and two rounds of changes. Both come with a free working demo before you decide, and a free first year of hosting.</p>`,
     sources: [S.inline, S.clearday, S.charlotte, S.light, S.wix, S.squarespace],
     next: ['website-running-costs', 'website-builder-or-custom', 'how-to-choose-a-web-studio'],
   },
@@ -346,7 +346,8 @@ ${list([
   'If that fails, the registrar will tell you what proof it needs.',
 ])}
 <h2>How it works with us</h2>
-<p>You are not tied to our hosting. The first year is free, and after that you can pay for a plan or move the site elsewhere. Ask us about anything on this list before you decide, and we will answer in writing.</p>`,
+<p>You are not tied to our hosting. The first year is free, and after that you can pay for a plan or move the site elsewhere.</p>
+<p>Once you have paid and the site is live, the design and code made for you are yours. The parts that we use in every project stay ours, and you may use them on your site for as long as you like. Your text, photos and logo were always yours. We may show the site in our portfolio unless you tell us not to. <a href="/terms.html">Our terms</a> have the full text.</p>`,
     sources: [['https://www.icann.org/en/contracted-parties/accredited-registrars/resources/domain-name-transfers/policy', 'ICANN, transfer policy'], ['https://www.icann.org/resources/pages/benefits-2013-09-16-en', 'ICANN, rights of domain owners']],
     next: ['how-to-choose-a-web-studio', 'website-redesign-checklist', 'website-running-costs'],
   },

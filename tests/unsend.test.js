@@ -34,7 +34,7 @@ async function setup({ onRedis = () => {} } = {}) {
     const res = await handle(new Request(`https://blok.test/api${path}`, {
       method, headers: { ...(body && { 'content-type': 'application/json' }), ...(token && { authorization: `Bearer ${token}` }) }, body: body && JSON.stringify(body),
     }), { ip });
-    return { status: res.status, headers: res.headers, body: await res.json() };
+    return { status: res.status, headers: res.headers, body: res.status === 204 ? null : await res.json() };
   }
   const { token } = (await call('POST', '/auth/login', { username: 'tester', password: 'only-for-tests-1234', client: 'app', device: 'Phone' })).body;
   const admin = (method, path, body) => call(method, path, body, { token });
@@ -160,4 +160,24 @@ test('tries are limited per network, and only POST is taken', async () => {
   assert.equal(res.status, 429);
   assert.ok(Number(res.headers.get('retry-after')) > 0);
   assert.equal((await unsend(brief, { ip: '198.51.100.1' })).status, 200);
+});
+
+test('a brief is deleted a year after the last work on it, unless its sender became a client', async () => {
+  const { clock, redis, call, admin, send } = await setup();
+  const DAY = 24 * 3600e3;
+  const quiet = await send(), client = await send({ email: 'b@example.com' }), paid = await send({ email: 'c@example.com' }), worked = await send({ email: 'd@example.com' });
+  await admin('PATCH', `/briefs/${client.id}`, { status: 'live' });
+  await admin('PATCH', `/briefs/${paid.id}`, { order: { price: 400, paid: 400 }, status: 'closed' });
+  clock.at += 200 * DAY;
+  const { body } = await call('POST', '/auth/login', { username: 'tester', password: 'only-for-tests-1234', client: 'app', device: 'Phone' });
+  await call('POST', `/briefs/${worked.id}/notes`, { text: 'Called them.' }, { token: body.token });
+  clock.at += 164 * DAY;
+  await call('POST', '/visit', { path: '/' });
+  assert.ok(redis.run(['GET', `brief:${quiet.id}`]), 'still there after 364 days');
+  clock.at += 2 * DAY;
+  await call('POST', '/visit', { path: '/' });
+  assert.equal(redis.run(['GET', `brief:${quiet.id}`]), null);
+  const again = (await call('POST', '/auth/login', { username: 'tester', password: 'only-for-tests-1234', client: 'app', device: 'Phone' })).body.token;
+  const left = (await call('GET', '/briefs', undefined, { token: again })).body.briefs.map((b) => b.id).sort();
+  assert.deepEqual(left, [client.id, paid.id, worked.id].sort());
 });

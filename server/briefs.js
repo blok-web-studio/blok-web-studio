@@ -15,6 +15,9 @@ const CHUNK = 200;
 
 export const REWARDS = Object.freeze(['care', 'discount']);
 const CLIENT = ['ordered', 'live'];
+/** How long a brief stays after the last work on it when nobody became a client. The privacy page promises this. */
+export const KEEP_DAYS = 365;
+const DAY = 24 * 3600e3;
 
 const keyOf = (id) => `brief:${id}`;
 const text = (v) => (typeof v === 'string' ? v.trim() : '');
@@ -133,8 +136,21 @@ export function createBriefs({ store, now, offers }) {
     throw new HttpError(409, 'conflict', 'This brief is being changed somewhere else. Try again.');
   }
 
+  let tidied = null;
   return {
     all,
+
+    /** Deletes briefs that are past their year. Clients and anyone who has paid stay. Runs once a day, whichever server gets there first. */
+    async tidy() {
+      const day = stampNow().slice(0, 10), key = `tidy:${day}`;
+      if (tidied === day) return 0;
+      const [first] = await store.pipe([['INCR', key], ['EXPIRE', key, 2 * 24 * 3600]]);
+      tidied = day;
+      if (first !== 1) return 0;
+      const old = (await all()).filter((b) => !CLIENT.includes(b.status) && !b.order?.paid && now() - Date.parse(b.updatedAt || b.createdAt) > KEEP_DAYS * DAY);
+      if (old.length) await store.multi([...old.flatMap((b) => [['DEL', keyOf(b.id)], ['ZREM', INDEX_KEY, b.id]]), bump('briefs')]);
+      return old.length;
+    },
 
     async list(params) {
       const errors = {};

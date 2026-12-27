@@ -66,10 +66,10 @@ export const en = {
     was: 'Normal price',
   },
   services: [
-    { tier: 'page', name: 'One-page site', text: 'For a business people need to find and contact. Up to six sections, a contact form and the basics search engines look for.' },
+    { tier: 'page', name: 'One-page site', text: 'For a business people need to find and contact. Up to six sections, a contact form, the basics search engines look for, and one round of changes.' },
     { tier: 'business', name: 'Business site', text: 'Up to six pages, your Google Business profile set up, and two rounds of changes.' },
-    { tier: 'interactive', name: 'Interactive 3D', text: 'A 3D scene your visitors can turn, open or scroll through, with a lighter version for phones.' },
-    { tier: 'custom', name: 'Shops and web apps', text: 'Online stores, bookings, dashboards and customer accounts. We quote once we know what it has to do.' },
+    { tier: 'interactive', name: 'Interactive 3D', text: 'A 3D scene your visitors can turn, open or scroll through, with a lighter version for phones. Two rounds of changes.' },
+    { tier: 'custom', name: 'Shops and web apps', text: 'Online stores, bookings, dashboards and customer accounts. Two rounds of changes. We quote once we know what it has to do.' },
   ],
   sections: {
     demos: { title: 'Demo sites', text: 'DEWEN and Wrenfield are companies we made up. Their sites are real, so open them and try everything. A free demo of yours starts the same way.' },
@@ -107,7 +107,7 @@ export const en = {
     steps: [
       { name: 'Send a brief', big: '1 to 4 hours', small: 'until we write back', you: '<b>You</b> answer four questions about your business and your site. Changed your mind? You can unsend it for an hour.', we: '<b>We</b> read it and write to your email address.' },
       { name: 'Get a free demo', big: '1 to 2 weeks', small: 'until you can click through it', you: '<b>You</b> have nothing to do and nothing to pay.', we: '<b>We</b> build a working version of your site.' },
-      { name: 'Decide', big: '$0', small: 'if you say no', you: '<b>You</b> try the demo in your browser. Keep it, change it or walk away.', we: '<b>We</b> make the changes. A business site comes with two rounds of them.' },
+      { name: 'Decide', big: '$0', small: 'if you say no', you: '<b>You</b> try the demo in your browser. Keep it, change it or walk away.', we: '<b>We</b> make the changes. A one-page site comes with one round of them, every other site with two.' },
       { name: 'Go live', big: '1 year', small: 'of hosting, free', you: '<b>You</b> have a site that people can open.', we: '<b>We</b> finish it and put it online. After the first year, you <a href="/pricing/#care">pick a plan</a> or move the site elsewhere.' },
     ],
     /** The message in the example, and what it is an example of. */

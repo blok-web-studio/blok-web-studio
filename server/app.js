@@ -54,6 +54,11 @@ export function createApp({ env = process.env, fetchImpl = fetch, now = () => Da
     notify: (brief) => tell(push.briefWithdrawn(brief), fcm.briefWithdrawn(brief), webhook && webhook({ id: brief.id }, 'brief.withdrawn')),
   });
 
+  /** Old briefs go by themselves. If it fails, the request it came with still gets its answer. */
+  async function tidy() {
+    try { await briefs.tidy(); } catch (err) { log.error('[tidy]', err.message); }
+  }
+
   function setup() {
     const checks = [
       { name: 'Database', ok: true, detail: 'Connected.' },
@@ -73,7 +78,7 @@ export function createApp({ env = process.env, fetchImpl = fetch, now = () => Da
     ['POST', /^\/auth\/logout$/, (r, c) => auth.logout(r, c.session)],
     ['GET', /^\/auth\/sessions$/, (_, c) => auth.list(c.session)],
     ['DELETE', /^\/auth\/sessions\/([a-f0-9]{16})$/, (_, c) => auth.remove(c.params[0])],
-    ['GET', /^\/briefs$/, (_, c) => briefs.list(c.query)],
+    ['GET', /^\/briefs$/, async (_, c) => { await tidy(); return briefs.list(c.query); }],
     ['POST', /^\/briefs$/, (r) => briefs.add(r)],
     ['GET', /^\/briefs\/(\w+)$/, (_, c) => briefs.get(c.params[0])],
     ['PATCH', /^\/briefs\/(\w+)$/, (r, c) => briefs.patch(c.params[0], r)],
@@ -127,6 +132,7 @@ export function createApp({ env = process.env, fetchImpl = fetch, now = () => Da
         } catch (err) {
           if (!(err instanceof HttpError)) log.error('[visit]', err.message);
         }
+        await tidy();
       }
       return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
     }
