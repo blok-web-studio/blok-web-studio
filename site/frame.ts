@@ -54,7 +54,7 @@ export function footer(c: Content, pages: { path: string; name: string }[], othe
   const r = ROUTES[c.lang], line = Array.from({ length: 4 }, () => `<span>${esc(c.nav.brief)}</span><i></i>`).join('')
   return `<footer class="foot">
   ${here === 'brief' ? '' : `<a class="run" href="${r.brief}"><span class="sr">${esc(c.nav.brief)}</span><span class="run-row" aria-hidden="true">${line}${line}</span></a>`}
-  <div class="foot-in"><ul class="foot-big"><li><a href="mailto:${LINKS.email}">${LINKS.email}</a></li><li><a href="${LINKS.whatsapp}" target="_blank" rel="noopener">WhatsApp ${LINKS.whatsappLabel}</a></li></ul>
+  <div class="foot-in"><ul class="foot-big"><li><a href="mailto:${LINKS.email}">${LINKS.email}</a></li><li><a href="${LINKS.whatsapp}" target="_blank" rel="noopener">WhatsApp</a></li></ul>
   <div class="foot-cols"><ul>${(['services', 'work', 'process', 'build', 'pricing', 'brief'] as const).map((k) => `<li><a href="${r[k]}">${esc(c.nav[k])}</a></li>`).join('')}</ul>
   <ul>${pages.map((p) => `<li><a href="${p.path}">${esc(p.name)}</a></li>`).join('')}<li><a href="${r.brief}#faq">${esc(c.footer.questions)}</a></li>${LAW[c.lang].map(([href, name]) => `<li><a href="${href}">${name}</a></li>`).join('')}</ul>
   <ul><li><a href="${LINKS.instagram}" target="_blank" rel="noopener">Instagram</a></li><li><a href="${LINKS.fiverr}" target="_blank" rel="noopener">Fiverr</a></li><li><a href="${other}" hreflang="${c.lang === 'en' ? 'tr' : 'en'}" lang="${c.lang === 'en' ? 'tr' : 'en'}">${c.lang === 'en' ? 'Türkçe' : 'English'}</a></li><li>${esc(c.footer.place)}</li></ul></div></div>

@@ -5,6 +5,8 @@
 import { setupJourney } from './journey'
 
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+/** A finger scrolls directly, so what glides after it keeps closer. */
+const close = matchMedia('(hover: none)').matches ? 2.4 : 1
 type Kind = 'up' | 'side' | 'zoom' | 'leave'
 /** What moves how. The first match counts. */
 const WHAT: [Kind, string][] = [
@@ -32,7 +34,7 @@ export function setupMotion() {
       // the last things on a page have less way left to come up
       else { const way = Math.max(1, Math.min(vh * 0.5, (end + vh - m.top) * 0.9)); goal = Math.min(1, Math.max(0, (y + vh - m.top - way * m.late) / (way * (1 - m.late * 0.6)))) }
       if (m.p < 0) m.p = goal
-      const d = goal - m.p; if (Math.abs(d) < 0.0006) m.p = goal; else { m.p += d * (1 - Math.exp(-dt * 6.2)); more = true }
+      const d = goal - m.p; if (Math.abs(d) < 0.0006) m.p = goal; else { m.p += d * (1 - Math.exp(-dt * 6.2 * close)); more = true }
       const p = m.p, e = 1 - (1 - p) ** 2; let t: string
       if (m.kind === 'up') t = p >= 1 ? '' : `translate3d(0,${((1 - e) * vh * 0.17).toFixed(1)}px,0) rotate(${((1 - e) * 2.4).toFixed(2)}deg)`
       else if (m.kind === 'side') t = p >= 1 ? '' : `translate3d(${((e - 1) * vw * 0.16).toFixed(1)}px,${((1 - e) * vh * 0.08).toFixed(1)}px,0)`

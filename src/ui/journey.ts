@@ -14,7 +14,7 @@ export function setupJourney() {
   const clamp = (x: number) => Math.min(1, Math.max(0, x)), soft = (x: number) => { const t = clamp(x); return t * t * t * (t * (t * 6 - 15) + 10) }
   function measure() { vh = innerHeight; for (const a of all) { a.top = topOf(a.el); a.h = a.el.offsetHeight } if (making) { from = topOf(making); long = Math.max(1, making.offsetHeight - vh) } go() }
   function draw(t: number) {
-    raf = 0; const dt = Math.min(0.05, (t - was) / 1000), k = 1 - Math.exp(-dt * 5.5); was = t; let more = false
+    raf = 0; const dt = Math.min(0.05, (t - was) / 1000), k = 1 - Math.exp(-dt * (matchMedia('(hover: none)').matches ? 12 : 5.5)); was = t; let more = false
     const near = (now: number, goal: number) => { const n = now + (goal - now) * k; if (Math.abs(goal - n) < 0.0006) return goal; more = true; return n }
     for (const [i, a] of all.entries()) {
       const p = near(a.p, clamp((scrollY + vh - a.top) / (vh * 0.72))), q = near(a.q, clamp((scrollY + vh * 0.62 - a.top - a.h * 0.5) / (vh * 0.3)))

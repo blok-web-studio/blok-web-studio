@@ -29,8 +29,19 @@ export function setupMenu() {
     column = under.top > b.bottom - 4; near = column ? W - B - (under.top - b.bottom) : W
     for (const l of links) { const r = l.a.getBoundingClientRect(); l.x = r.left - m.left; l.y = r.top - m.top }
   }
+  /** Where the buttons stand in a row: down from the button first, then out under the others, which stay outside. */
+  function underRow() {
+    const x = clamp(left.x, 0, W - B), y = Math.max(B, right.x), h = B / 2, gap = 8, top = B + gap, f = (v: number) => v.toFixed(1)
+    const arc = (r: number, X: number, Y: number, inner = false) => `A${f(r)} ${f(r)} 0 0 ${inner ? 0 : 1} ${f(X)} ${f(Y)}`
+    const wide = W - B - x, tall = y - top, head = `M${f(W - h)} 0${arc(h, W, h)}`
+    // still only the button, drawn out downwards
+    if (wide < 1 || tall < 2) return `${head}L${f(W)} ${f(y - h)}${arc(h, W - h, y)}${arc(h, W - B, y - h)}L${f(W - B)} ${f(h)}${arc(h, W - h, 0)}Z`
+    const R = Math.min(26, y / 2), ri = Math.min(gap, wide / 2), ro = Math.min(26, wide - ri, tall / 2), sag = clamp(right.v * 0.02, -18, 30)
+    return `${head}L${f(W)} ${f(y - R)}${arc(R, W - R, y)}C${f(W - (W - x) * 0.3)} ${f(y + sag)} ${f(x + (W - x) * 0.3)} ${f(y + sag)} ${f(x + ro)} ${f(y)}${arc(ro, x, y - ro)}L${f(x)} ${f(top + ro)}${arc(ro, x + ro, top)}L${f(W - B - ri)} ${f(top)}${arc(ri, W - B, top - ri, true)}L${f(W - B)} ${f(h)}${arc(h, W - h, 0)}Z`
+  }
   /** One closed outline, drawn clockwise from the upper left. */
   function outline() {
+    if (!column) return underRow()
     const x = clamp(left.x, 0, W - B), h = B / 2, wide = near - x, give = Math.max(column ? 1.4 : 1, (H - B) / Math.max(1, near - edge)), R = Math.min(B * 0.5, 26), f = (v: number) => v.toFixed(1)
     // there is only as much of the lower part as there is room beside the buttons
     const drop = clamp(right.x - B, 0, Math.max(0, wide * give)), yr = B + drop, yl = B + clamp(far.x - B, 0, Math.max(0, wide * give)), sag = clamp(right.v * 0.03 + (right.x - far.x) * 0.1, -34, 52)
@@ -42,7 +53,6 @@ export function setupMenu() {
     const left_ = `${arc(rl, x, yl - rl)}Q${f(x + bulge)} ${f((yl - rl + rt) / 2)} ${f(x)} ${f(rt)}${arc(rt, x + rt, 0)}Z`
     if (drop < 0.6) return `${head}${arc(h, W - h, B)}L${f(x + rl)} ${f(yl)}${left_}`
     const low = (X: number, r: number) => `L${f(X)} ${f(yr - r)}${arc(r, X - r, yr)}C${f(X - r - (X - x) * 0.3)} ${f(yr + sag)} ${f(x + rl + (X - x) * 0.3)} ${f(yl + sag)} ${f(x + rl)} ${f(yl)}`
-    if (!column) return `${head}${low(W, Math.min(R, yr / 2))}${left_}`
     // inside, the edge follows the round head of the next button and gives a little when the panel swings
     const gap = W - B - near, want = h + gap + clamp(right.v * 0.012, -9, 14), ri = Math.min(want, drop * 0.62), ro = Math.min(R, drop - ri, Math.max(0, wide / 2))
     return `${head}${arc(h, W - h, B)}L${f(near + ri)} ${f(B)}${arc(ri, near, B + ri, true)}${low(near, ro)}${left_}`
@@ -51,7 +61,8 @@ export function setupMenu() {
   const go = loop((dt) => {
     const span = W - B - edge, run = clamp((W - B - left.x) / span, 0, 1), fall = clamp((right.x - B) / (H - B), 0, 1)
     // the height sets off while the width is still on its way, and the width goes back once the panel is half up
-    if (open) { left.to = edge; right.to = run > 0.24 ? H : B } else { right.to = B; left.to = fall < 0.5 ? W - B : left.to }
+    if (!column) { if (open) { right.to = H; left.to = right.x > B + 24 ? edge : W - B } else { left.to = W - B; right.to = run < 0.5 ? B : right.to } }
+    else if (open) { left.to = edge; right.to = run > 0.24 ? H : B } else { right.to = B; left.to = fall < 0.5 ? W - B : left.to }
     far.to = right.x
     const a = move(left, dt, 0.2), b = move(right, dt, 0.2), c = move(far, dt, 0.2)
     menu.style.clipPath = `path('${outline()}')`

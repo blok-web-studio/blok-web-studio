@@ -10,7 +10,7 @@ const OWNER = 'Musa Murad'
 const DATE = { en: '27 December 2026', tr: '27 Aralık 2026' }
 const mail = `<a href="mailto:${LINKS.email}">${LINKS.email}</a>`, ul = (items: string[]) => `<ul>${items.map((x) => `<li>${x}</li>`).join('')}</ul>`
 const link = (href: string, label: string) => `<a href="${href}" target="_blank" rel="noopener">${label}</a>`
-const who = (place: string, name = '') => ['BLOK. WebDev Studio', name, place, mail, `<a href="${LINKS.whatsapp}">WhatsApp ${LINKS.whatsappLabel}</a>`].filter(Boolean).join('<br>')
+const who = (place: string, name = '') => ['BLOK. WebDev Studio', name, place, mail, `<a href="${LINKS.whatsapp}">WhatsApp</a>`].filter(Boolean).join('<br>')
 
 interface Doc { lang: 'en' | 'tr'; path: string; pair: string; title: string; text: string; body: string }
 export const LEGAL: Doc[] = [

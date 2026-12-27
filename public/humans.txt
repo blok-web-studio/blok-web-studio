@@ -1,7 +1,7 @@
 /* TEAM */
 Studio: BLOK. WebDev Studio
 Contact: blok@muvex.dev
-WhatsApp: +90 506 781 46 86
+WhatsApp: https://wa.me/905067814686
 Instagram: @blok.webdev
 Location: Istanbul, Turkey
 Site: https://blok.muvex.dev
