@@ -12,8 +12,10 @@ export function voices(c: BaseAudioContext, dry: AudioNode, room: AudioNode, cho
   const hiss = c.createBuffer(1, c.sampleRate, c.sampleRate); { const h = hiss.getChannelData(0); for (let i = 0; i < h.length; i++) h[i] = Math.random() * 2 - 1 }
   let live = 0
   const rnd = (a: number, b: number) => a + Math.random() * (b - a), any = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)]
-  /** The i-th note of the chord. Octave 2 begins at 587 Hz. */
-  const note = (i: number, oct = 2) => { const s = chord(), n = Math.round(i), k = ((n % s.length) + s.length) % s.length; return 146.83 * 2 ** ((s[k] + 12 * (Math.floor(n / s.length) + oct)) / 12) }
+  /** Everything is played this much lower than it is written. Notes step down inside the chord instead, so that they stay in tune. */
+  const DEEP = 0.78
+  /** The i-th note of the chord, as it has to be written. */
+  const note = (i: number, oct = 2) => { const s = chord(), n = Math.round(i) - 2, k = ((n % s.length) + s.length) % s.length; return 146.83 * 2 ** ((s[k] + 12 * (Math.floor(n / s.length) + oct)) / 12) / DEEP }
 
   /* ---------- the parts every sound is made of ---------- */
   function out(src: AudioScheduledSourceNode, g: GainNode, end: number, pan: number, wet: number) {
@@ -25,11 +27,11 @@ export function voices(c: BaseAudioContext, dry: AudioNode, room: AudioNode, cho
   const full = () => live > 72
   function tone(type: OscillatorType, from: number, to: number, t: number, up: number, peak: number, down: number, pan = 0, wet = 0) {
     if (full() || peak < 0.0008) return
-    const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(from, t); if (from !== to) o.frequency.exponentialRampToValueAtTime(to, t + up + down); env(g, t, up, peak, down); o.connect(g); o.start(t); out(o, g, t + up + down + 0.02, pan, wet)
+    const o = c.createOscillator(), g = c.createGain(); from *= DEEP; to *= DEEP; o.type = type; o.frequency.setValueAtTime(from, t); if (from !== to) o.frequency.exponentialRampToValueAtTime(to, t + up + down); env(g, t, up, peak, down); o.connect(g); o.start(t); out(o, g, t + up + down + 0.02, pan, wet)
   }
   function noise(type: BiquadFilterType, from: number, to: number, q: number, t: number, up: number, peak: number, down: number, pan = 0, wet = 0) {
     if (full() || peak < 0.0008) return
-    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = hiss; s.loop = true; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + up + down); env(g, t, up, peak, down); s.connect(f).connect(g); s.start(t, Math.random() * 0.9); out(s, g, t + up + down + 0.02, pan, wet)
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); from *= DEEP; to *= DEEP; s.buffer = hiss; s.loop = true; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + up + down); env(g, t, up, peak, down); s.connect(f).connect(g); s.start(t, Math.random() * 0.9); out(s, g, t + up + down + 0.02, pan, wet)
   }
 
   /* ---------- materials ---------- */
@@ -227,12 +229,12 @@ export function voices(c: BaseAudioContext, dry: AudioNode, room: AudioNode, cho
     drawer: (t, k, p, h) => { const f = 1.25 - (h.n ?? 0) * 0.05; if (over(h)) wood(t, 420 * f, 0.34 * k, p, 0.5); else if (h.phase === 'down') wood(t, 300 * f, 0.6 * k, p, 0.7); else { const out_ = (h.way ?? 1) > 0; noise('bandpass', (out_ ? 300 : 700) * f, (out_ ? 760 : 280) * f, 1.8, t, 0.09, 0.22 * k, out_ ? 0.2 : 0.12, p, 0.1); if (out_) paper(t + 0.2, 0.7 * k, p, 0.08); else thock(t + 0.17, 0.6 * k, p, 0.8 * f) } },
 
     /* the scenes */
-    // blocks of glass under the pointer: higher places sing higher, the red hill is struck harder
-    cube: (t, k, p, h, r) => { const heat = h.big ?? 0, f = note(1 + (h.high ?? 0.5) * 7 + r * 0.8, 1 + Number(heat > 0.55)); k *= 0.5 - (h.fast ?? 0) * 0.16; glass(t, f, (0.3 + heat * 0.5) * k, p, 0.1 + heat * 0.16, 0.35 + heat * 0.5); thock(t, (0.13 + heat * 0.2) * k, p, 1.2 - heat * 0.35) },
-    // a wave runs out from the place that was hit, and is longer where there is more room
-    wave: (t, k, p, h) => { thock(t, 0.85 * k, p, 0.66); const n = 9; for (let i = 1; i <= n; i++) for (const s of [-1, 1]) if (Math.abs(p + s * i * 0.16) < 1.15) glass(t + i * 0.055 * rnd(0.9, 1.1), note(7 - i * 0.7 + (h.high ?? 0.5) * 3, 2), (0.5 - i * 0.042) * k, p + s * i * 0.16, 0.2, 0.4) },
+    // the blocks are the keys of a good keyboard: soft on the plain, full and deep on the red hill, and each row a little different
+    cube: (t, k, p, h, r) => { const heat = h.big ?? 0; thock(t, (0.13 + heat * 0.17) * k * (1 - (h.fast ?? 0) * 0.3), p, 1.1 - heat * 0.2 + ((h.high ?? 0.5) - 0.5) * 0.22 + r * 0.05) },
+    // all fingers come down at once, and the keys around them follow outwards
+    wave: (t, k, p, h) => { const low = 0.92 + (h.high ?? 0.5) * 0.16; thock(t, 0.85 * k, p, 0.74); for (let i = 1; i <= 7; i++) for (const s of [-1, 1]) if (Math.abs(p + s * i * 0.18) < 1.1) thock(t + i * 0.052 * rnd(0.88, 1.12), (0.4 - i * 0.045) * k, p + s * i * 0.18, low + i * 0.035) },
     // the field lets go and becomes a stream, or comes back to stand
-    pour: (t, k, _p, h) => { const down = (h.way ?? 1) > 0; noise('bandpass', down ? 420 : 900, down ? 950 : 380, 0.7, t, 0.7, 0.09 * k, 1.3, 0, 0.5); run(9, 0.13, (i, at) => glass(at, note(down ? 9 - i : i, 1), 0.16 * k, Math.sin(i * 1.7) * 0.6, 0.3, 0.15), t, 0.8); if (!down) thock(t + 1.15, 0.45 * k, 0, 0.7) },
+    pour: (t, k, _p, h) => { const down = (h.way ?? 1) > 0; noise('bandpass', down ? 420 : 900, down ? 950 : 380, 0.7, t, 0.7, 0.09 * k, 1.3, 0, 0.5); run(10, 0.12, (i, at) => thock(at, (0.2 - i * 0.012) * k, Math.sin(i * 1.7) * 0.6, down ? 1.15 - i * 0.035 : 0.8 + i * 0.03), t, 0.8); if (!down) thock(t + 1.15, 0.45 * k, 0, 0.78) },
     wet: (t, k, p, h) => (h.phase === 'over' ? (drop(t, note(1, 1), 0.7 * k, p, 0.11, 0.7), noise('lowpass', 500, 900, 1.2, t, 0.03, 0.07 * k, 0.08, p)) : h.phase === 'out' ? drop(t, note(2, 1), 0.45 * k, p, 0.09, 1.7) : drop(t, note(2 + (h.x ?? 0) * 3 + rnd(-1, 1), 2), (0.22 + (h.fast ?? 0) * 0.3) * k, p, rnd(0.035, 0.08), rnd(1.5, 2.3))),
     // a splash, deeper and wetter the more is already in motion
     splash: (t, k, p, h) => { const b = h.big ?? 0; drop(t, note(0, 1) * (1 - b * 0.3), (1 + b * 0.4) * k, p, 0.16 + b * 0.1, 0.6); noise('lowpass', 1900, 420, 0.9, t, 0.006, (0.16 + b * 0.12) * k, 0.2 + b * 0.12, p, 0.3); run(4 + Math.round(b * 5), 0.045, (_, at) => drop(at + 0.09, note(rnd(2, 9), 2), rnd(0.18, 0.42) * k, p + rnd(-0.45, 0.45), rnd(0.03, 0.08), rnd(1.5, 2.2)), t, 1) },

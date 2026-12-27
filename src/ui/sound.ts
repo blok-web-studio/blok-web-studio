@@ -22,7 +22,7 @@ export function setupSound() {
     ctx = new AudioContext({ latencyHint: 'interactive' }); const c = ctx
     const limit = c.createDynamicsCompressor(); limit.threshold.value = -14; limit.ratio.value = 6; limit.connect(c.destination)
     out = c.createGain(); out.gain.value = 0; out.connect(limit)
-    fx = c.createGain(); fx.gain.value = 1.9; fx.connect(out)
+    fx = c.createGain(); fx.gain.value = 1.9; const warm = c.createBiquadFilter(); warm.type = 'highshelf'; warm.frequency.value = 3200; warm.gain.value = -3.5; fx.connect(warm).connect(out)
     const tail = c.createBuffer(2, c.sampleRate * 2.6, c.sampleRate); for (let k = 0; k < 2; k++) { const d = tail.getChannelData(k); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3.2 }
     room = c.createConvolver(); room.buffer = tail; const wet = c.createGain(); wet.gain.value = 0.5; room.connect(wet).connect(out)
     music = c.createGain(); music.gain.value = 0.24; music.connect(out); music.connect(room)
