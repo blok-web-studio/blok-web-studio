@@ -1,4 +1,4 @@
-/* The sound button: a drop of red liquid that wobbles while there is music and stirs at a sound. Switched off, it draws in to a small bead that hardly moves. */
+/* The sound button: a drop of red liquid that wobbles while there is music and stirs at a sound. Switched off, it draws in to a small gray bead that hardly moves. */
 import { feel } from './feel'
 
 const SIZE = 48, N = 48, BEAD = 0.42
@@ -14,7 +14,7 @@ export function setupDrop() {
     if (full > 0.02) { const a = t * 1.4, d = (9 + 6 * life * (0.55 + 0.45 * Math.sin(t * 1.1)) + stir * 1.5) * full; g.beginPath(); g.arc(24 + Math.cos(a) * d, 24 + Math.sin(a) * d, (1.7 + 0.5 * Math.sin(t * 3)) * full, 0, 7); g.fill() }
     g.beginPath(); g.ellipse(24 - 3.6 * size, 24 + (-4.4 + Math.sin(t * 2) * 0.6 * life) * size, 2.5 * size, 1.35 * size, -0.6, 0, 7); g.globalAlpha = 0.6; g.fillStyle = '#fff'; g.fill(); g.globalAlpha = 1
   }
-  if (still) { const set = () => { size = off() ? BEAD : 1; draw() }; set(); new MutationObserver(set).observe(button, { attributes: true, attributeFilter: ['aria-pressed'] }); return }
+  if (still) { cv.style.transition = 'none'; const set = () => { size = off() ? BEAD : 1; draw() }; set(); new MutationObserver(set).observe(button, { attributes: true, attributeFilter: ['aria-pressed'] }); return }
   function frame(now: number) {
     const dt = Math.min(0.04, (now - was) / 1000), on = !off(), h = dt / 2; was = now
     kick = Math.min(1, kick + (on ? feel.kick * 0.7 : 0)); feel.kick = 0
