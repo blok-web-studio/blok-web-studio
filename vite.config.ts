@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { existsSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { defineConfig, type Plugin } from 'vite'
@@ -21,7 +21,7 @@ function files(): Plugin {
   const lost = (req: IncomingMessage, res: ServerResponse, next: () => void) => {
     const path = decodeURIComponent((req.url ?? '/').split('?')[0])
     if (['', '.html', '/index.html'].some((end) => { const f = join(import.meta.dirname, 'dist', path + end); return existsSync(f) && statSync(f).isFile() })) return next()
-    res.statusCode = 404; res.setHeader('content-type', 'text/html; charset=utf-8'); res.end(FILES['404.html'])
+    res.statusCode = 404; res.setHeader('content-type', 'text/html; charset=utf-8'); res.end(readFileSync(join(import.meta.dirname, 'dist/404.html')))
   }
   return {
     name: 'blok-files',
@@ -41,8 +41,10 @@ function morePages(): Plugin {
     load: (id) => (id in made ? PAGE_FILES[made[id]] : undefined),
     configureServer(s) {
       s.middlewares.use((req, res, next) => {
-        const url = (req.url ?? '').split('?')[0], html = PAGE_FILES[url.slice(1) + 'index.html']
-        if (!html || !url.endsWith('/')) return next()
+        const url = (req.url ?? '').split('?')[0], page = req.headers.accept?.includes('text/html') && !/^\/(admin|api|trial|scripts|tr)\/?$|\.\w+$|^\/(admin|api|trial|scripts)\//.test(url)
+        const html = PAGE_FILES[url.slice(1) + (url.endsWith('/') ? 'index.html' : '')] ?? (page && url !== '/' ? PAGE_FILES['404.html'] : undefined)
+        if (!html) return next()
+        if (html === PAGE_FILES['404.html']) res.statusCode = 404
         s.transformIndexHtml(url, html).then((out) => { res.setHeader('content-type', 'text/html; charset=utf-8'); res.end(out) }, next)
       })
     },

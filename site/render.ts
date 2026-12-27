@@ -2,7 +2,7 @@
 import { BUDGETS, LINKS, PARTS, PRICES, PROJECT_TYPES, SITE, START_PARTS, UPDATED, WORK_URLS, money, tierFor, type Tier, type WorkId } from './config'
 import type { Content } from './content/en'
 import { CONTENT, act, esc, file, footer, header, headEnd, roll, sheet, social, wordmark } from './frame'
-import { GUIDES } from './pages'
+import { FOOT } from './pages'
 import { DIVE, LENGTH } from './dive'
 import { KEYS, ROUTES, moved, type Key, type Where } from './routes'
 export { CONTENT } from './frame'
@@ -160,7 +160,7 @@ ${header(c, k, other(c, k))}
 <div class="world" id="world" aria-hidden="true"></div>
 ${k === 'home' ? `<div class="loader" id="loader" role="progressbar" aria-label="${esc(c.loading)}" aria-valuemin="0" aria-valuemax="100"><div class="loader-mark">${wordmark('loader-back')}<div class="loader-mask"><div>${wordmark('loader-front')}</div></div></div><p class="loader-count" aria-hidden="true"><span class="loader-reel">${Array.from({ length: 101 }, (_, i) => `<span>${i}</span>`).join('')}</span></p></div>` : ''}
 ${mains(c)[k]}
-${footer(c, c.lang === 'en' ? GUIDES : [], other(c, k), k)}`
+${footer(c, FOOT[c.lang], other(c, k), k)}`
 }
 
 export function renderHead(c: Content, k: Where = 'home') {

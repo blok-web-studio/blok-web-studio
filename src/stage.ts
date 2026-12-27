@@ -42,7 +42,7 @@ export type MakeAct = (k: Kit) => Act | Promise<Act>
 
 const ACTS: Record<string, () => Promise<{ default: MakeAct }>> = {
   terrain: () => import('./acts/terrain'), skeleton: () => import('./acts/skeleton'), thread: () => import('./acts/thread'),
-  dive: () => import('./acts/dive'), picture: () => import('./acts/picture'), towers: () => import('./acts/towers'), column: () => import('./acts/column'), word: () => import('./acts/word'), pill: () => import('./acts/pill'), rubik: () => import('./acts/rubik'),
+  dive: () => import('./acts/dive'), picture: () => import('./acts/picture'), towers: () => import('./acts/towers'), column: () => import('./acts/column'), word: () => import('./acts/word'), pill: () => import('./acts/pill'), rubik: () => import('./acts/rubik'), shelf: () => import('./acts/shelf'),
 }
 const FOV = 26
 

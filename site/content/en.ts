@@ -93,6 +93,8 @@ export const en = {
     'w-dewen': 'A bottle from the DEWEN site seen through drops of water',
     'w-wrenfield': 'The Wrenfield site on tall wooden slats',
     'word': 'The word BLOK built from small ivory blocks',
+    'guides': 'A shelf of books in red, black, ivory and sand, one for each guide',
+    'lost': 'The number 404 built from small glass blocks, with a red zero',
     'brief': 'A puzzle cube with its colours mixed up',
   } as Record<string, string>,
   noWebgl: 'This browser cannot draw the 3D version, so you see pictures of it. Turning on hardware acceleration in the browser settings usually brings it back.',

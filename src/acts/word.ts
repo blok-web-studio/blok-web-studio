@@ -10,7 +10,7 @@ import type { MakeAct } from '../stage'
 import { feel } from '../ui/feel'
 
 const PLACE = /* glsl */ `
-  attribute vec4 aAt; attribute vec2 aMore; uniform float uIn, uTime, uStop, uWide; uniform vec3 uHand; uniform vec4 uRing; uniform float uBurst;
+  attribute vec4 aAt; attribute vec2 aMore; uniform float uIn, uTime, uStop, uWide; uniform vec3 uHand; uniform vec4 uRing; uniform float uBurst, uInk;
   void place(out vec3 P, out vec3 N){
     vec2 at = aAt.xy; float side = aAt.z, seed = aAt.w, dot_ = aMore.x, rim = aMore.y;
     float k = clamp(uIn*2.1-(at.x/uWide+.5)*.8-seed*.3,0.,1.); k = 1.-pow(1.-k,3.); if (dot_>.5){ k = clamp(uStop*1.5-seed*.4,0.,1.); k = k*k; }
@@ -26,24 +26,24 @@ const PLACE = /* glsl */ `
     float a = n*(seed-.5)*2.2 + lift*.06 + rim*(sin(uTime*.4+seed*20.)*.8+seed*3.), c = cos(a), s = sin(a), z = side*mix(.95,.86,rim)*(dot_>.5?step(.001,k):smoothstep(0.,.4,k)), e = z*.17;
     vec3 q = corner*(z*.5-e)+position*e, m = normal; q.xy = mat2(c,-s,s,c)*q.xy; m.xy = mat2(c,-s,s,c)*m.xy; q.yz = mat2(c,-s,s,c)*q.yz; m.yz = mat2(c,-s,s,c)*m.yz; P = p+q; N = m;
     // the letters are plain ivory. Only where they come apart the pieces take on red, more of it the further out they are, like embers
-    float ember = clamp(smoothstep(.04,.6,rim)+(seed-.5)*.35*step(.01,rim),0.,1.); vTint = dot_>.5 ? vec3(.67,.0135,.03) : mix(vec3(2.5,2.36,2.16), vec3(.9,.02,.045), ember); vLow = .3+.3*corner.y;
+    float ember = clamp(smoothstep(.04,.6,rim)+(seed-.5)*.35*step(.01,rim),0.,1.); vTint = dot_>.5 ? vec3(.67,.0135,.03) : mix(mix(vec3(2.5,2.36,2.16), vec3(.0095,.0095,.0115), uInk), vec3(.9,.02,.045), ember); vLow = mix(.3+.3*corner.y, 1., uInk);
   }`
 const word: MakeAct = ({ env, phone, el }) => {
-  const group = new THREE.Group(), u = { uIn: { value: 0 }, uTime: { value: 0 }, uStop: { value: 0 }, uWide: { value: 1 }, uHand: { value: new THREE.Vector3() }, uRing: { value: new THREE.Vector4() }, uBurst: { value: 0 } }, set = instanced(env, u, PLACE, 0.1, { glass: true }), crumbs = instanced(env, u, PLACE, 0.12, { glass: true, plain: true }); set.mesh.castShadow = set.mesh.receiveShadow = crumbs.mesh.castShadow = crumbs.mesh.receiveShadow = false; group.add(set.mesh, crumbs.mesh)
+  const group = new THREE.Group(), u = { uIn: { value: 0 }, uTime: { value: 0 }, uStop: { value: 0 }, uWide: { value: 1 }, uHand: { value: new THREE.Vector3() }, uRing: { value: new THREE.Vector4() }, uBurst: { value: 0 }, uInk: { value: Number('ink' in el.dataset) } }, glass = !u.uInk.value, set = instanced(env, u, PLACE, 0.1, { glass }), crumbs = instanced(env, u, PLACE, 0.12, { glass, plain: true }); set.mesh.castShadow = set.mesh.receiveShadow = crumbs.mesh.castShadow = crumbs.mesh.receiveShadow = false; group.add(set.mesh, crumbs.mesh)
   let W = 1, H = 1, burst = 0, inn = 0, over = 0, sent = 'full' in el.dataset
   return {
     group,
     tell(what, v) { if (what === 'finish') sent = !!v },
     size(w, h) {
-      W = w; H = h; const text = 'BLOK.', wide = [...text].reduce((a, ch) => a + GLYPHS[ch].w, 0), S = Math.min((w * 0.93) / wide, h * 0.72), cell = Math.max(phone ? 6 : 9, S / (phone ? 15 : 21)), k = 4
+      W = w; H = h; const text = el.dataset.text ?? 'BLOK.', red = Number(el.dataset.red ?? text.indexOf('.')), wide = [...text].reduce((a, ch) => a + GLYPHS[ch].w, 0), S = Math.min((w * 0.93) / wide, h * 0.72), cell = Math.max(phone ? 6 : 9, S / (phone ? 15 : 21)), k = 4
       // the letters as pixels, a few for each block
       const cv = document.createElement('canvas'), c2 = cv.getContext('2d', { willReadFrequently: true })!; cv.width = Math.ceil(((wide * S) / cell) * k); cv.height = Math.ceil((S * 1.1 / cell) * k)
       const at: number[] = [], more: number[] = [], at2: number[] = [], more2: number[] = [], r = dice(9); let x0 = 0; const px = (S / cell) * k
-      for (const ch of text) {
+      for (const [spot, ch] of [...text].entries()) {
         const g = GLYPHS[ch], f = standing(ch); c2.clearRect(0, 0, cv.width, cv.height); c2.beginPath()
         for (const [op, ...n] of g.d) { const q = n.map((v, i) => (i % 2 ? cv.height - (v * f.k + f.y) * px - 1 : (v * f.k + f.x + x0) * px)); if (op === 'M') c2.moveTo(q[0], q[1]); else if (op === 'L') c2.lineTo(q[0], q[1]); else if (op === 'Q') c2.quadraticCurveTo(q[0], q[1], q[2], q[3]); else if (op === 'C') c2.bezierCurveTo(q[0], q[1], q[2], q[3], q[4], q[5]); else c2.closePath() }
         c2.fill('evenodd'); const im = c2.getImageData(0, 0, cv.width, cv.height).data, full = (X: number, Y: number) => X >= 0 && Y >= 0 && X < cv.width && Y < cv.height && im[(Math.floor(Y) * cv.width + Math.floor(X)) * 4 + 3] > 120
-        const put = (X: number, Y: number, s: number, rim: number) => { const tiny = s < cell * 0.4; (tiny ? at2 : at).push((X / k) * cell - (wide * S) / 2, S / 2 - ((Y - (cv.height - px)) / k) * cell, s, r()); (tiny ? more2 : more).push(ch === '.' ? 1 : 0, rim) }
+        const put = (X: number, Y: number, s: number, rim: number) => { const tiny = s < cell * 0.4; (tiny ? at2 : at).push((X / k) * cell - (wide * S) / 2, S / 2 - ((Y - (cv.height - px)) / k) * cell, s, r()); (tiny ? more2 : more).push(spot === red ? 1 : 0, rim) }
         // how much of the letter is around a place, which falls off softly across its edge
         const near = (X: number, Y: number, R: number) => { let n = 0; for (let q = 0; q < 12; q++) { const a = q * 2.618, d = R * Math.sqrt((q + 0.5) / 12); n += +full(X + Math.cos(a) * d, Y + Math.sin(a) * d) } return n / 12 }
         const pad = 3; for (let j = -pad; j < cv.height / k + pad; j++) for (let i = -pad; i < cv.width / k + pad; i++) {

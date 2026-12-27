@@ -30,10 +30,10 @@ export const sheet = (c: Content, src: string, alt: string, cls = '') => act(c, 
 /** A label that rolls over to a copy of itself under the pointer. */
 export const roll = (text: string) => `<span class="roll" data-t="${esc(text)}"><span>${esc(text)}</span></span>`
 
-export function header(c: Content, here: Where | '', other: string) {
-  const r = ROUTES[c.lang], cur = (k: Where) => (k === here ? ' aria-current="page"' : '')
+export function header(c: Content, here: Where | 'guides' | '', other: string) {
+  const r = ROUTES[c.lang], cur = (k: Where | 'guides') => (k === here ? ' aria-current="page"' : '')
   const langs = [en, tr].map((l) => l.lang === c.lang ? `<span lang="${l.lang}" aria-current="true">${l.lang === 'en' ? 'English' : 'Türkçe'}</span>` : `<a href="${other}" hreflang="${l.lang}" lang="${l.lang}">${l.lang === 'en' ? 'English' : 'Türkçe'}</a>`).join('')
-  const links = (['home', 'services', 'work', 'process', 'build', 'pricing'] as const).map((k) => `<a href="${r[k]}"${cur(k)}><span class="menu-name">${esc(k === 'home' ? c.home : c.nav[k])}</span></a>`).join('')
+  const links = (['home', 'services', 'work', 'process', 'build', 'pricing'] as const).map((k) => `<a href="${r[k]}"${cur(k)}><span class="menu-name">${esc(k === 'home' ? c.home : c.nav[k])}</span></a>`).join('') + (c.lang === 'en' ? `<a href="/guides/"${cur('guides')}><span class="menu-name">Guides</span></a>` : '')
   return `<header class="top">
   <a class="logo" href="${r.home}" aria-label="BLOK."${cur('home')}>${wordmark('logo-svg')}</a>
   <div class="side"><button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-word" data-open="${esc(c.menu)}" data-close="${esc(c.close)}">${esc(c.menu)}</span><i aria-hidden="true"></i></button>

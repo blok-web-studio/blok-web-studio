@@ -44,10 +44,10 @@ const LEAN = -1.02, VERT = /* glsl */ `
     vec3 q = corner*(size*.5-e)+position*e; vec3 n = normal;
     q.xz = mat2(c,-s,s,c)*q.xz; n.xz = mat2(c,-s,s,c)*n.xz;
     q = uTilt*q; n = uTilt*n; vec3 home = uTilt*vec3(at,z); home.y += uLift; float run = 0.;
-    float go = uPour*1.62 - length(at*vec2(.55,1.)-vec2(0.,-uFar))/(uFar*2.4)*.5 - seed*.14;
+    float go = uPour*2.1 - length(at*vec2(.55,1.)-vec2(0.,-uFar))/(uFar*2.4)*.5 - seed*.14;
     if (go > 0.) {
       // its place among the others down there, and how long the way to it is: over the edge of the field, then along the stream
-      float slot = uFrom + mod(fract(seed*61.7)*uSpan + uFlow*(.82+.36*seed) - uFrom, uSpan), a0 = fract(seed*17.3)*6.283, wide = sqrt(fract(seed*37.1))*mix(1.,1.9,uTiny); go = min(1., go/.62); go = go*go*(3.-2.*go);
+      float slot = uFrom + mod(fract(seed*61.7)*uSpan + uFlow*(.82+.36*seed) - uFrom, uSpan), a0 = fract(seed*17.3)*6.283, wide = sqrt(fract(seed*37.1))*mix(1.,1.9,uTiny); go = min(1., go/1.1); go = go*go*(3.-2.*go);
       vec3 in_ = swim(0.,a0,wide,seed); float fall = distance(home,in_)*1.08, way = go*(fall+slot-0.); run = smoothstep(0.,1.,way/(fall+90.)); vec3 to;
       if (way < fall) { float f = way/fall; vec3 bend = vec3(mix(in_.x,home.x,.3), mix(in_.y,home.y,.42), 40.+120.*seed); to = mix(mix(home,bend,f), mix(bend,in_,f), f); } else to = swim(way-fall,a0,wide,seed);
       float s = max(0.,way-fall), small = mix(5.+seed*seed*seed*21., 2.4+seed*3.6, uTiny)*mix(.42,1.,smoothstep(uLen,uLen-640.,s))*smoothstep(uLen,uLen-70.,s)*mix(1.,smoothstep(0.,520.,s+seed*160.),smoothstep(.82,1.,uPour)); vec3 sq = vec3(small)*vec3(1.,.75+.5*fract(seed*3.),.75+.5*fract(seed*5.)); float se = small*.15, w = run*(seed*6.283*2. + s*.002 + sin(uTime*.35+seed*30.)*.7);
@@ -99,7 +99,8 @@ const terrain: MakeAct = ({ env, phone, el }) => {
     shadow: () => (u.uPour.value < 0.75 ? Math.max(W, 700) * 0.62 : 0),
     press(x, y) { const p = onField(x, y); if (p) { u.uRing.value.set(p.x, p.y, 0, 1); ringOn = 1; feel.play('drop', 1, x / W) } },
     step({ dt, time, at, look, speed }) {
-      const goal = Math.min(1, Math.max(0, (scrollY / innerHeight - 0.05) / 0.85)), was = u.uPour.value; u.uPour.value += (goal - was) * (1 - Math.exp(-dt * 5)); if (Math.abs(goal - u.uPour.value) < 0.0005) u.uPour.value = goal
+      // it takes a good screen and a half of scrolling, and never less than two seconds, however fast the page goes by. Far below it is simply done
+      const deep = scrollY / innerHeight, goal = Math.min(1, Math.max(0, (deep - 0.04) / 1.55)), was = u.uPour.value, most = dt * (deep > 3.2 || deep < 0.02 ? 1.6 : 0.5); u.uPour.value += Math.max(-most * 1.6, Math.min(most, (goal - was) * (1 - Math.exp(-dt * 3.2)))); if (Math.abs(goal - u.uPour.value) < 0.0005) u.uPour.value = goal
       if (!way.there) u.uPour.value = 0
       const q0 = way.seen(scrollY); group.visible = u.uPour.value < 0.999 || !!q0; if (q0) u.uFrom.value = q0[0]
       // the page carries the stream along: it runs faster with the scroll and is held back against it

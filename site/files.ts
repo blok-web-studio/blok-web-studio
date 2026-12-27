@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { LINKS, PRICES, SITE, UPDATED, WORK_URLS, money, type Tier, type WorkId } from './config'
 import { en } from './content/en'
 import { errorPage } from './errors'
-import { PAGES } from './pages'
+import { LISTED } from './pages'
 import { KEYS, ROUTES, type Where } from './routes'
 
 const PRIVATE = ['/admin', '/api/', '/trial/']
@@ -24,8 +24,9 @@ ${rules}
 Sitemap: ${SITE}/sitemap.xml
 `
 
-const alternates = (k: Where) => ([['en', ROUTES.en[k]], ['tr', ROUTES.tr[k]], ['x-default', ROUTES.en[k]]]).map(([l, path]) => `
+const pairs = (en: string, tr: string) => ([['en', en], ['tr', tr], ['x-default', en]]).map(([l, path]) => `
     <xhtml:link rel="alternate" hreflang="${l}" href="${SITE}${path}"/>`).join('')
+const alternates = (k: Where) => pairs(ROUTES.en[k], ROUTES.tr[k])
 const entry = (path: string, more = '') => `  <url>
     <loc>${SITE}${path}</loc>
     <lastmod>${UPDATED}</lastmod>${more}
@@ -33,7 +34,7 @@ const entry = (path: string, more = '') => `  <url>
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${(['home', ...KEYS] as const).flatMap((k) => [entry(ROUTES.en[k], alternates(k)), entry(ROUTES.tr[k], alternates(k))]).join('\n')}
-${PAGES.map((p) => entry(p.path)).join('\n')}
+${LISTED.map((p) => entry(p.path, p.pair ? pairs(p.lang === 'tr' ? p.pair : p.path, p.lang === 'tr' ? p.path : p.pair) : '')).join('\n')}
 ${entry('/privacy.html')}
 </urlset>
 `
@@ -69,7 +70,7 @@ ${en.work.map((w) => `- [${w.name}](${WORK_URLS[w.id as WorkId]}) (${w.kind.toLo
 - [English](${SITE}/)
 - [Turkish](${SITE}/tr/)
 ${KEYS.map((k) => `- [${en.nav[k]}](${SITE}${ROUTES.en[k]}): ${en.pages[k].description}`).join('\n')}
-${PAGES.map((p) => `- [${p.name}](${SITE}${p.path}): ${p.description}`).join('\n')}
+${LISTED.map((p) => `- [${p.name}](${SITE}${p.path}): ${p.description}`).join('\n')}
 - [Privacy](${SITE}/privacy.html)
 
 ## Contact
@@ -98,7 +99,7 @@ addEventListener('fetch', (e) => {
 })
 `
 
-const pages = { '404.html': errorPage('lost'), '500.html': errorPage('down'), 'offline.html': errorPage('offline') }
+const pages = { '500.html': errorPage('down'), 'offline.html': errorPage('offline') }
 export const FILES: Record<string, string> = {
   'robots.txt': robots, 'sitemap.xml': sitemap, 'llms.txt': llms, ...pages,
   'sw.js': worker(createHash('sha256').update(pages['offline.html'] + UPDATED).digest('hex').slice(0, 8)),

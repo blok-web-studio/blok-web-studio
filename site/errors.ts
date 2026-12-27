@@ -1,25 +1,21 @@
 /*
- * The 404, 500 and offline pages. Each file holds both languages, because a static host serves one file for every address:
+ * The 500 and offline pages. They have to work without the rest of the site, and the 404 page is an ordinary page in pages.ts. Each file holds both languages, because a static host serves one file for every address:
  * a few lines of script keep the language of the address (or of the browser), and without script both are shown.
  */
 import { LINKS } from './config'
 import { wordmark } from './frame'
 
-type Kind = 'lost' | 'down' | 'offline'
+type Kind = 'down' | 'offline'
 interface Words { title: string; text: string; alt: string; actions: [string, string][] }
 const mail = 'mailto:' + LINKS.email
 const PAGES: Record<Kind, { en: Words; tr: Words }> = {
-  lost: {
-    en: { title: 'There is no page here', text: 'The address may be mistyped, or the page has moved.', alt: 'The number 404 built from blocks, with part of the red zero fallen to the floor', actions: [['Go to the home page', '/'], ['Send a brief', '/brief/']] },
-    tr: { title: 'Burada bir sayfa yok', text: 'Adres yanlış yazılmış ya da sayfa taşınmış olabilir.', alt: 'Bloklardan kurulmuş 404 sayısı, kırmızı sıfırın bir parçası yere düşmüş', actions: [['Ana sayfaya gidin', '/tr/'], ['Bize yazın', '/tr/bize-yazin/']] },
-  },
   down: {
-    en: { title: 'The page failed to load', text: 'The problem is on our side. Try again in a minute, and email us if it keeps happening.', alt: 'The number 500 built from blocks, with the last zero collapsed into a heap', actions: [['Load the page again', ''], ['Email BLOK.', mail]] },
-    tr: { title: 'Sayfa yüklenemedi', text: 'Sorun bizim tarafımızda. Bir dakika sonra tekrar deneyin, sürerse bize e-posta yazın.', alt: 'Bloklardan kurulmuş 500 sayısı, son sıfır yıkılıp yığın olmuş', actions: [['Sayfayı yeniden yükleyin', ''], ['BLOK.’a e-posta yazın', mail]] },
+    en: { title: 'The page failed to load', text: 'The problem is on our side. Try again in a minute, and email us if it keeps happening.', alt: 'The word BLOK built from small black blocks, coming apart at its last letter', actions: [['Load the page again', ''], ['Email BLOK.', mail]] },
+    tr: { title: 'Sayfa yüklenemedi', text: 'Sorun bizim tarafımızda. Bir dakika sonra tekrar deneyin, sürerse bize e-posta yazın.', alt: 'Küçük siyah bloklardan kurulmuş BLOK yazısı, son harfi dağılıyor', actions: [['Sayfayı yeniden yükleyin', ''], ['BLOK.’a e-posta yazın', mail]] },
   },
   offline: {
-    en: { title: 'No connection', text: 'This page could not be reached. Check your internet connection. The page loads by itself once you are back online.', alt: 'A bar of blocks broken in the middle', actions: [['Load the page again', '']] },
-    tr: { title: 'Bağlantı yok', text: 'Bu sayfaya ulaşılamadı. İnternet bağlantınızı kontrol edin. Bağlantı gelince sayfa kendiliğinden yüklenir.', alt: 'Ortasından kopmuş, bloklardan bir çubuk', actions: [['Sayfayı yeniden yükleyin', '']] },
+    en: { title: 'No connection', text: 'This page could not be reached. Check your internet connection. The page loads by itself once you are back online.', alt: 'The word BLOK built from small black blocks, coming apart in the middle', actions: [['Load the page again', '']] },
+    tr: { title: 'Bağlantı yok', text: 'Bu sayfaya ulaşılamadı. İnternet bağlantınızı kontrol edin. Bağlantı gelince sayfa kendiliğinden yüklenir.', alt: 'Küçük siyah bloklardan kurulmuş, ortasından dağılan BLOK yazısı', actions: [['Sayfayı yeniden yükleyin', '']] },
   },
 }
 

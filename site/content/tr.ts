@@ -86,6 +86,7 @@ export const tr: Content = {
     'build': 'Her bölüm için bir paneli olan site iskeleti',
     'prices': 'Her başlangıç fiyatı için ayrı renkte, cam bloklardan tek bir sütun',
     'word': 'Küçük fildişi bloklardan kurulmuş BLOK yazısı',
+    'lost': 'Küçük cam bloklardan kurulmuş, sıfırı kırmızı 404 sayısı',
     'brief': 'Renkleri karışmış bir zeka küpü',
   },
   noWebgl: 'Bu tarayıcı 3D sürümü çizemiyor, bu yüzden resimlerini görüyorsunuz. Tarayıcı ayarlarından donanım hızlandırmayı açmak genellikle sorunu çözer.',

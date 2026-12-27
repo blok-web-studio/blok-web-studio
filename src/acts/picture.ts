@@ -5,16 +5,21 @@
 import * as THREE from 'three'
 import type { MakeAct } from '../stage'
 
-const HEAD = /* glsl */ `uniform sampler2D t; uniform vec2 size, at; uniform float uIn, near, time, pull; varying vec2 vUv;
+const HEAD = /* glsl */ `uniform sampler2D t; uniform vec2 size, at; uniform float uIn, near, time, pull; uniform vec4 cut; varying vec2 vUv, vAt;
   float card(vec2 p, vec2 s, float r){ vec2 q = abs(p)-s+r; return length(max(q,0.))+min(max(q.x,q.y),0.)-r; }
   vec3 pic(vec2 p){ float ra = size.x/size.y; vec2 uv = p/size; if (ra>1.6) uv.y *= 1.6/ra; else uv.x *= ra/1.6; return texture2D(t, uv+.5).rgb; }
   vec3 haze(vec2 p){ vec3 c = vec3(0.); float ra = size.x/size.y; for (int j=-1;j<=1;j++) for (int i=-1;i<=1;i++){ vec2 uv = (p+vec2(i,j)*size.y*.007)/size; if (ra>1.6) uv.y *= 1.6/ra; else uv.x *= ra/1.6; c += texture2D(t, uv+.5, 2.6).rgb; } return c/9.; }
   float edge(float d){ float w = fwidth(d); return 1.-smoothstep(-w,w*.5,d); }
+  /** The corner that is left open for a name: cut is its width and height, the turn of its own corner and that of the two beside it. */
+  float open(vec2 p){ if (cut.x < 1.) return -1e4; vec2 q = p+size*.5, k = q-cut.xy+cut.z; float d = -(length(max(k,0.))+min(max(k.x,k.y),0.)-cut.z), r = cut.w;
+    if (q.x<r && q.y>cut.y-2.) d = max(d, q.y<cut.y+r ? length(q-vec2(r,cut.y+r))-r : -1e4); if (q.y<r && q.x>cut.x-2.) d = max(d, q.x<cut.x+r ? length(q-vec2(cut.x+r,r))-r : -1e4);
+    // the sheet bends and the name does not, so nothing of the sheet may show under it either
+    vec2 f = vAt+size*.5; return max(d, min(cut.x-f.x, cut.y-cut.z-f.y)); }
   float hash(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
   vec2 hash2(vec2 p){ return vec2(hash(p),hash(p+17.3)); }`
 const LOOKS: Record<string, string> = {
   bend: `void main(){ vec2 p = (vUv-.5)*size; vec2 d = p-at; float l = length(d), k = exp(-l*l/(size.y*size.y*.05))*near; vec2 o = -d*k*.16;
-    vec2 s = d/max(l,1.)*k*5.; vec3 c = vec3(pic(p+o+s).r, pic(p+o).g, pic(p+o-s).b); gl_FragColor = vec4(c, edge(card(p,size*.5*mix(.86,1.,uIn),28.))*uIn);
+    vec2 s = d/max(l,1.)*k*5.; vec3 c = vec3(pic(p+o+s).r, pic(p+o).g, pic(p+o-s).b); gl_FragColor = vec4(c, edge(max(card(p,size*.5*mix(.86,1.,uIn),28.),open(p)))*uIn);
     #include <colorspace_fragment>
   }`,
   dots: `void main(){ vec2 p = (vUv-.5)*size; float cell = clamp(size.x/118.,7.,13.); vec2 id = floor(p/cell), m = (id+.5)*cell, f = p-m;
@@ -48,15 +53,16 @@ const LOOKS: Record<string, string> = {
 }
 const picture: MakeAct = async ({ el, load }) => {
   const look = el.dataset.look ?? 'bend', group = new THREE.Group()
-  const u = { t: { value: await load(el.dataset.src!) }, size: { value: new THREE.Vector2(1, 1) }, at: { value: new THREE.Vector2() }, uIn: { value: 0 }, near: { value: 0 }, time: { value: 0 }, pull: { value: 0 } }
+  const u = { t: { value: await load(el.dataset.src!) }, size: { value: new THREE.Vector2(1, 1) }, at: { value: new THREE.Vector2() }, uIn: { value: 0 }, near: { value: 0 }, time: { value: 0 }, pull: { value: 0 }, cut: { value: new THREE.Vector4() } }, tag = el.parentElement?.querySelector<HTMLElement>(':scope > .tag'), rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 32, 20), new THREE.ShaderMaterial({
     uniforms: u, transparent: true, depthWrite: false, depthTest: false, fragmentShader: HEAD + LOOKS[look],
-    vertexShader: `uniform vec2 size; uniform float pull,uIn; varying vec2 vUv; void main(){ vUv = uv; vec3 p = vec3(position.xy*size,0.); float c = cos(position.x*3.14159); p.y += pull*c*size.y*.09; p.z -= abs(pull)*(1.-c)*size.x*.16; p.y -= (1.-uIn)*60.; gl_Position = projectionMatrix*modelViewMatrix*vec4(p,1.); }`,
+    vertexShader: `uniform vec2 size; uniform float pull,uIn; varying vec2 vUv, vAt; void main(){ vUv = uv; vec3 p = vec3(position.xy*size,0.); float c = cos(position.x*3.14159); p.y += pull*c*size.y*.09; p.z -= abs(pull)*(1.-c)*size.x*.16; p.y -= (1.-uIn)*60.; vAt = p.xy; gl_Position = projectionMatrix*modelViewMatrix*vec4(p,1.); }`,
   })); mesh.frustumCulled = false; group.add(mesh)
   const alive = look !== 'bend'; let inn = 0
   return {
     group, size(w, h) { u.size.value.set(w, h) },
     step({ dt, time, at, pass, speed }) {
+      if (tag) u.cut.value.set(tag.offsetWidth, tag.offsetHeight, 1.9 * rem, 1.4 * rem)
       const W = u.size.value.x / 2, H = u.size.value.y / 2, on = at && Math.abs(at.x) < W && Math.abs(at.y) < H
       if (pass > 0.1) inn = Math.min(1, inn + dt / (alive ? 1.9 : 0.9)); u.uIn.value = 1 - (1 - inn) ** 3; u.time.value = time
       if (at) { const k = 1 - Math.exp(-dt * 7); u.at.value.x += (at.x - u.at.value.x) * k; u.at.value.y += (at.y - u.at.value.y) * k }

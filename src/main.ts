@@ -43,6 +43,7 @@ function boot() {
   /** The name of a page of this site, shown on the way there. */
   setupPassage((path) => {
     for (const [lang, r] of Object.entries(ROUTES)) for (const [k, p] of Object.entries(r)) if (p === path) { const c = lang === 'tr' ? tr : en; return k === 'home' ? 'BLOK.' : c.nav[k as keyof typeof c.nav] }
+    if (path.startsWith('/guides/')) return 'Guides'
     return content.work.find((x) => path === `/work/${x.id}/`)?.name ?? ''
   })
   const menu = setupMenu()
