@@ -25,16 +25,16 @@ const GLOBE = [...arc(0.9, 0.9, T * 0.25, T * 1.75), ...arc(0.42, 0.9, T * 0.75,
 
 const thread: MakeAct = ({ env, el, phone }) => {
   const group = new THREE.Group(), path = new Float32Array(N * 4), tex = new THREE.DataTexture(path, N, 1, THREE.RGBAFormat, THREE.FloatType)
-  const u = { tPath: { value: tex }, uTail: { value: 0 }, uHead: { value: 0 }, uFat: { value: 10 }, uTime: { value: 0 }, uLean: { value: new THREE.Vector2() }, uLetter: { value: new THREE.Vector4() }, uPluck: { value: new THREE.Vector4(0, 0, 9, 1) }, uSwing: { value: new THREE.Vector3() } }
+  const u = { tPath: { value: tex }, uTail: { value: 0 }, uHead: { value: 0 }, uFat: { value: 10 }, uTime: { value: 0 }, uLean: { value: new THREE.Vector2() }, uLetter: { value: new THREE.Vector4() }, uPluck: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 9, 1)) }, uSwing: { value: [0, 1, 2].map(() => new THREE.Vector3()) } }
   const LINE = /* glsl */ `
-    uniform sampler2D tPath; uniform float uTail,uHead,uFat,uTime; uniform vec2 uLean; uniform vec4 uLetter, uPluck; uniform vec3 uSwing;
+    uniform sampler2D tPath; uniform float uTail,uHead,uFat,uTime; uniform vec2 uLean; uniform vec4 uLetter, uPluck[3]; uniform vec3 uSwing[3];
     vec3 on(float t){ float x = clamp(t,0.,1.)*${N - 1}.; int i = int(floor(x)); return mix(texelFetch(tPath, ivec2(i,0),0).xyz, texelFetch(tPath, ivec2(min(i+1,${N - 1}),0),0).xyz, fract(x)); }
     vec3 at(float t){ float s = mix(uTail,uHead,t); vec3 p = (on(s-.0004)+on(s)+on(s+.0004))/3.;
       // the envelope leans with the pointer, the line below it breathes a little
       float k = 1.-smoothstep(uLetter.w*.8,uLetter.w,s); vec3 d = p-uLetter.xyz; d.z += (d.x*uLean.x+d.y*uLean.y)*.5; d.x *= 1.-abs(uLean.x)*.12; p = mix(p, uLetter.xyz+d, k);
       p.x += sin(uTime*.7+p.y*.004)*uFat*.35*(1.-k);
       // a string that was plucked swings where it was hit, and the swing runs along it as it dies away
-      float o = (s-uPluck.x)/uPluck.w; p.xy += uSwing.xy*uPluck.y*exp(-o*o*.5/(1.+uPluck.z*3.))*cos(o*2.2)*sin(uPluck.z*34.+.9)*exp(-uPluck.z*2.6); return p; }
+      for (int i=0;i<3;i++) if (uPluck[i].z<2.4) { vec4 q = uPluck[i]; float o = (s-q.x)/q.w; p.xy += uSwing[i].xy*q.y*exp(-o*o*.5/(1.+q.z*3.))*cos(o*2.2)*sin(q.z*34.)*exp(-q.z*2.6); } return p; }
     void tube(out vec3 P, out vec3 Q){
       float t = position.x, e = 1./640.; vec3 a = at(t), d = normalize(at(min(1.,t+e))-at(max(0.,t-e))+vec3(0.,1e-4,0.));
       vec3 side = normalize(cross(d, vec3(0.,0.,1.)+d.yzx*.05)), up = cross(side,d); float w = position.y;
@@ -82,14 +82,14 @@ const gut = i % 2 ? 0.545 : 0.448; route.push(px(i % 2 ? 0.2 : 0.8, top - vh * 0
       const goal = Math.max(first, last / (N - 1)); head += (goal - head) * (1 - Math.exp(-dt * 3.4)); if (Math.abs(goal - head) < 1e-5) head = goal
       const to = Math.min(head, (b + 4) / (N - 1)), from = Math.max(0, (a - 4) / (N - 1)); group.visible = to > from
       u.uTail.value = from; u.uHead.value = Math.max(from + 1e-4, to); u.uTime.value = time; u.uLean.value.set(look.x * 0.5, look.y * 0.4)
-      const pl = u.uPluck.value; pl.z += dt
+      const swings = u.uPluck.value; for (const q of swings) q.z += dt
       if (at && !Number.isNaN(wx)) {
         // has the pointer crossed it since the last frame?
         const dx = at.x - wx, dy = at.y - wy, far = Math.hypot(dx, dy), i0 = Math.max(0, a - 4), i1 = Math.min(N - 9, Math.floor(head * (N - 1)) - 8, b + 4)
         if (far > 1.5 && far < 700) for (let i = i0; i < i1; i += 8) {
           const x = path[i * 4], y = path[i * 4 + 1], ex = path[i * 4 + 32] - x, ey = path[i * 4 + 33] - y, d = dx * ey - dy * ex; if (Math.abs(d) < 1e-6) continue
           const q = ((x - wx) * ey - (y - wy) * ex) / d, r = ((x - wx) * dy - (y - wy) * dx) / d; if (q < 0 || q > 1 || r < 0 || r > 1) continue
-          const fast = Math.min(1, far / Math.max(0.008, dt) / 2600); pl.set(i / (N - 1), 9 + fast * 26, 0, 150 / long); u.uSwing.value.set(dx / far, dy / far, 0)
+          const fast = Math.min(1, far / Math.max(0.008, dt) / 2600); { const n = swings.reduce((a, q, k) => (q.z > swings[a].z ? k : a), 0); if (swings[n].z > 0.8) { swings[n].set(i / (N - 1), 9 + fast * 26, 0, 150 / long); u.uSwing.value[n].set(dx / far, dy / far, 0) } }
           feel.play('pluck', 1, (at.x / innerWidth) * 1.4, { fast, high: 1 - (yOf(i) - top) / vh }); break
         }
       }

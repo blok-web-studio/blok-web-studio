@@ -22,3 +22,4 @@ a { color: inherit; text-underline-offset: 0.2em; }
 .error h1 { margin: 0 0 1rem; }
 .words { display: grid; gap: 2.5rem; }
 @media (max-width: 560px) { .error img { width: calc(100% + 2.2rem); margin-inline: -1.1rem; } }
+.last { margin-top: 2.25rem; }

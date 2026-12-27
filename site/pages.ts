@@ -3,7 +3,7 @@
  * Ordinary HTML with a scene of its own at the top. Prices come from config.ts, so they cannot disagree with the home page.
  * Only facts that can be checked go in here. A demo is always called a demo.
  */
-import { LINKS, LIRA, PRICES, SITE, UPDATED, WORK_URLS, lira, money, type WorkId } from './config'
+import { LINKS, LIRA, PRICES, SITE, WORK_URLS, dateOf, lira, money, type WorkId } from './config'
 import { en, type Content } from './content/en'
 import { tr } from './content/tr'
 import { act, file, footer, header, headEnd, roll, sheet, social } from './frame'
@@ -49,7 +49,7 @@ export const PAGES: Page[] = [
     path: '/interactive-3d-websites/',
     pair: '/tr/3d-web-sitesi/',
     name: 'Interactive 3D websites',
-    title: 'Interactive 3D website design and development | BLOK.',
+    title: 'Interactive 3D website design, with live examples | BLOK.',
     description: `BLOK. designs and builds websites with 3D products and scenes your visitors can turn, open and scroll through. From ${money(T.interactive)}, with a free working demo first.`,
     h1: 'Interactive 3D websites',
     lead: 'We design and build sites where people can turn a product, open it, or walk through a room. You see a working demo before you pay anything.',
@@ -59,7 +59,7 @@ export const PAGES: Page[] = [
     body: `
 <h2>When 3D is worth paying for</h2>
 <p>3D earns its cost when a photo leaves out something the buyer needs to know. Furniture is one case, because size, material and how pieces fit together decide the sale. Packaging, devices and anything with moving parts are others. So is a product that has to be remembered after one visit.</p>
-<p>If good photos already answer the buyer's questions, spend the money on photos. We will tell you that when we read your brief.</p>
+<p>If good photos already answer the buyer's questions, spend the money on photos. <a href="/guides/is-a-3d-website-worth-it/">Is a 3D website worth it?</a> has a test you can do yourself, and <a href="/guides/3d-website-builders/">3D website builders compared</a> covers doing it without us. We will tell you that when we read your brief.</p>
 <h2>What we can build</h2>
 <ul>
 <li><strong>A product people can turn.</strong> In ${out(WORK_URLS.dewen, 'DEWEN')}, our demo skincare store, you drag a bottle to turn it and click to open it.</li>
@@ -69,6 +69,10 @@ export const PAGES: Page[] = [
 </ul>
 <figure>${shot('wrenfield', 0, 'The opening of the Wrenfield demo: a furnished living room in 3D beside the words Rooms we would like to live in')}<figcaption>Wrenfield is a demo concept. The company is made up, the site works.</figcaption></figure>
 <h2>Keeping it fast</h2>
+${table('Weight of our 3D demo sites', ['Site', 'What is in 3D', 'Loaded in the first seconds'], [
+  [out(WORK_URLS.glyphix, 'Glyphix'), 'Shapes made by code', '0.24 MB'], [out(WORK_URLS.dewen, 'DEWEN'), 'Skincare bottles made by code', '0.61 MB'], [out(WORK_URLS.wrenfield, 'Wrenfield'), 'Rooms of modelled furniture, 3.1 MB of it models', '3.9 MB'],
+])}
+<p>We measured these on 27 December 2026, on a laptop and at phone size. The middle home page on the web weighs 2.9 MB on a computer, as <a href="/guides/does-3d-slow-a-website/">our guide on 3D and speed</a> shows.</p>
 <p>We model in Blender and compress the files. The 3D code of our own home page is under 200 KB, and the page can be read while it loads.</p>
 <p>The words, prices and links are ordinary HTML, so search engines and screen readers get them without drawing the scene. A browser that cannot show 3D, or a visitor who asked for less motion, gets still pictures instead.</p>
 <h2>What it costs</h2>
@@ -98,7 +102,7 @@ ${faq([
 <p>Few studios print their prices. We read these on their own pages on 26 December 2026. The studios sell different things, so compare what is included before you compare the numbers.</p>
 ${table('Published 3D website prices', ['Who', 'What', 'Published price'], [
   ['BLOK. (us)', 'Site with an interactive 3D scene', `From ${money(T.interactive)}`],
-  [out('https://causeandeffectsp.pages.dev/blog/3d-website-design-cost/', 'Cause &amp; Effect'), 'Adding basic 3D to an existing site', '$5,000 to $25,000'],
+  [out('https://causeandeffectsp.pages.dev/blog/3d-website-design-cost/', 'Cause &amp; Effect'), 'Adding basic 3D to an existing site, by that studio’s own estimate', '$5,000 to $25,000'],
   [out('https://dribbble.com/riotters/services', 'Riotters'), 'Three.js or WebGL website, 8 weeks', 'From $15,000'],
   [out('https://www.utsubo.com/blog/premium-website-cost-budget-guide', 'Utsubo'), 'Site with a focused 3D opening scene', '$20,000 to $50,000'],
   [out('https://www.utsubo.com/blog/premium-website-cost-budget-guide', 'Utsubo'), 'Full 3D world', '$100,000 to $200,000'],
@@ -122,6 +126,7 @@ ${table('Published 3D website prices', ['Who', 'What', 'Published price'], [
 <h2>Costs after launch</h2>
 <p>Ask any studio what hosting, updates and small changes cost before you sign. With us the first year of hosting is free, then it is ${money(PRICES.care.hosting)} a month, and other work is ${money(PRICES.hourly.rate)} an hour. The <a href="/pricing/">price list</a> has the rest.</p>
 <h2>Questions to ask before you choose a studio</h2>
+<p><a href="/guides/hire-a-threejs-developer/">How to hire a Three.js developer</a> has the hourly rates and seven checks. These are the short version.</p>
 <ul>
 <li>Can I open something you built on my own phone, now?</li>
 <li>What does a visitor see if 3D does not load?</li>
@@ -163,6 +168,7 @@ ${table('Published configurator prices', ['Who', 'What', 'Published price'], [
 <p>Ready made configurator apps charge every month and are quicker to start. Take one if your shop runs on a platform it supports and your options are simple, such as colour and size.</p>
 <p>Have one built when your product has rules the app cannot follow, when it has to look like your brand, or when you do not want a monthly fee for as long as you use it.</p>
 <h2>What to prepare</h2>
+<p><a href="/guides/what-to-send-for-a-3d-model/">What to send for a 3D model</a> has the details. In short:</p>
 <ul>
 <li>A list of the options, and which ones cannot be combined</li>
 <li>How each option changes the price</li>
@@ -351,7 +357,7 @@ export const CASE_IDS: WorkId[] = ['glyphix', 'dewen', 'wrenfield']
 export const SHELF = shelve(PAGES.filter((p) => p.topic).map((p) => ({ ...p, topic: p.topic! })))
 const entry = (path: string): Entry => { const e = SHELF.find((x) => x.path === path) ?? PAGES.find((x) => x.path === path); if (!e) throw new Error('No page at ' + path); return e as Entry }
 PAGES.push(...GUIDES.map((g): Page => ({
-  path: pathOf(g.slug), guide: g, topic: g.topic, name: g.name, title: g.title, description: g.description, h1: g.h1, lead: g.lead, body: g.body, parent: '/guides/', about: { '@type': 'Thing', name: g.name },
+  path: pathOf(g.slug), guide: g, topic: g.topic, name: g.name, title: g.title.length > 60 ? g.title.replace(' | BLOK.', '') : g.title, description: g.description, h1: g.h1, lead: g.lead, body: g.body, parent: '/guides/', about: { '@type': 'Thing', name: g.name },
   scene: { act: 'shelf', attrs: open(pathOf(g.slug)), still: 'guides' },
 })))
 /** The shelf beside a guide: its own topic, with this one taken out. It stands last, where it hides none of the others. */
@@ -366,18 +372,18 @@ export const FOOT: Record<string, { path: string; name: string }[]> = { en: [IND
 /** Every page made here, for the sitemap and llms.txt. */
 export const LISTED: { path: string; name: string; description: string; lang?: 'tr'; pair?: string }[] = [...PAGES.filter((p) => !p.guide), INDEX, ...PAGES.filter((p) => p.guide)]
 const TRAIL: Record<string, { name: string; path: string }> = { '/work/': { name: en.nav.work, path: '/work/' }, '/interactive-3d-websites/': PAGES[0], '/guides/': INDEX }
-const day = new Date(UPDATED).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+const day = (path: string) => new Date(dateOf(path)).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
 
 const ORG = { '@id': SITE + '/#organization' }
-function head(p: Omit<Page, 'scene' | 'body' | 'about'> & { still: string; about?: object; list?: Entry[] }) {
+function head(p: Omit<Page, 'scene' | 'body' | 'about'> & { still: string; cites?: string[]; about?: object; list?: Entry[] }) {
   const url = SITE + p.path, lang = p.lang ?? 'en', trail = [{ name: 'BLOK.', path: lang === 'tr' ? '/tr/' : '/' }, ...(p.parent ? [TRAIL[p.parent]] : []), p], article = !!p.guide || p.path === '/3d-website-cost/'
   const ld = {
     '@context': 'https://schema.org',
     '@graph': [
       { '@type': 'ProfessionalService', ...ORG, name: 'BLOK. WebDev Studio', url: SITE + '/', email: LINKS.email, address: { '@type': 'PostalAddress', addressLocality: 'Istanbul', addressCountry: 'TR' } },
       {
-        '@type': article ? 'Article' : p.list ? 'CollectionPage' : 'WebPage', '@id': url + '#page', url, name: p.title, description: p.description, inLanguage: lang, image: `${SITE}/stills/${p.still}.webp`, dateModified: UPDATED, about: p.about,
-        ...(article ? { headline: p.h1, author: ORG, publisher: ORG, datePublished: p.guide ? '2026-12-27' : '2026-12-26', mainEntityOfPage: url, citation: p.guide?.sources?.map(([u]) => u) } : { isPartOf: { '@id': SITE + '/#website' } }),
+        '@type': article ? 'Article' : p.list ? 'CollectionPage' : 'WebPage', '@id': url + '#page', url, name: p.title, description: p.description, inLanguage: lang, image: `${SITE}/stills/${p.still}.webp`, dateModified: dateOf(p.path), about: p.about,
+        ...(article ? { headline: p.h1, author: ORG, publisher: ORG, datePublished: p.guide ? '2026-12-27' : '2026-12-26', mainEntityOfPage: url, citation: p.guide ? p.guide.sources?.map(([u]) => u) : p.cites } : { isPartOf: { '@id': SITE + '/#website' } }),
         ...(p.list ? { mainEntity: { '@type': 'ItemList', itemListElement: p.list.map((g, i) => ({ '@type': 'ListItem', position: i + 1, name: g.h1, url: SITE + g.path })) } } : {}),
       },
       { '@type': 'BreadcrumbList', itemListElement: trail.map((t, i) => ({ '@type': 'ListItem', position: i + 1, name: t.name, item: SITE + t.path })) },
@@ -418,9 +424,9 @@ function render(p: Page) {
   const titles = [...p.body.matchAll(/<h2>([\s\S]*?)<\/h2>/g)].map((m) => m[1])
   const toc = g ? `<nav class="part toc" aria-label="On this page"><h2>On this page</h2><ol>${titles.map((t) => `<li><a href="#${slug(t)}">${t}</a></li>`).join('')}</ol></nav>` : ''
   const sources = g?.sources ? `<section class="part" id="sources"><h2 data-rise>Sources</h2><div class="part-copy"><p>We read all of these on 27 December 2026. Prices change, so check them before you decide.</p><ul>${g.sources.map(([u, t]) => `<li>${out(u, t)}</li>`).join('')}</ul></div></section>` : ''
-  return file({ lang: c.lang, cls: id ? `p-case p-${id}` : 'p-guide', dark: p.dark, paper: p.paper, head: head({ ...p, still: p.scene.still }), end: headEnd(false), body: page(c, id ? 'work' : g ? 'guides' : '', other, FOOT[c.lang].filter((x) => x.path !== p.path), `<section class="${id ? 'case' : 'guide'}${g ? ' long' : ''}">
+  return file({ lang: c.lang, cls: id ? `p-case p-${id}` : 'p-guide', dark: p.dark, paper: p.paper, head: head({ ...p, still: p.scene.still, cites: [...new Set([...p.body.matchAll(/href="(https:[^"]+)"/g)].map((m) => m[1]))] }), end: headEnd(false), body: page(c, id ? 'work' : g ? 'guides' : '', other, FOOT[c.lang].filter((x) => x.path !== p.path), `<section class="${id ? 'case' : 'guide'}${g ? ' long' : ''}">
   <h1 data-near>${p.h1}</h1><div class="case-side" data-in><p>${p.lead}</p>
-  ${g ? `<p class="when"><a href="/guides/#${g.topic}">${TOPICS[g.topic]}</a><time datetime="${UPDATED}">Updated ${day}</time></p>` : `<div class="row">${button}</div>`}</div>
+  ${g ? `<p class="when"><a href="/guides/#${g.topic}">${TOPICS[g.topic]}</a><time datetime="${dateOf(p.path)}">Updated ${day(p.path)}</time></p>` : `<div class="row">${button}</div>`}</div>
   ${act(c, p.scene.act, p.scene.still, 'case-act', p.scene.attrs)}
 </section>
 ${toc}${compose(p.body, c)}${sources}

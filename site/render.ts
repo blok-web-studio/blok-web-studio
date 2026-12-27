@@ -1,5 +1,5 @@
 /* The seven main pages, in both languages, from the content files. Runs at build time and in the dev server. */
-import { BUDGETS, LINKS, PARTS, PRICES, PROJECT_TYPES, SITE, START_PARTS, UPDATED, WORK_URLS, money, tierFor, type Tier, type WorkId } from './config'
+import { BUDGETS, LINKS, PARTS, PRICES, PROJECT_TYPES, SITE, START_PARTS, WORK_URLS, dateOf, money, tierFor, type Tier, type WorkId } from './config'
 import type { Content } from './content/en'
 import { CONTENT, act, esc, file, footer, header, headEnd, roll, sheet, social, wordmark } from './frame'
 import { FOOT } from './pages'
@@ -136,9 +136,10 @@ ${journey(c)}
       ${line('email', b.email, 'type="email" inputmode="email" autocomplete="email" maxlength="254" required')}
       ${line('social', b.social, 'autocapitalize="none" autocomplete="url" spellcheck="false" maxlength="200"', b.optional)}
       <button class="have-code" type="button">${esc(b.haveCode)}</button>
-      ${line('code', b.code, 'autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="24"').replace('class="line"', 'class="line code-line" hidden')}</fieldset></div>
+      ${line('code', b.code, 'autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="24"').replace('class="line"', 'class="line code-line" hidden')}
+      <p class="form-legal">${b.legal}</p></fieldset></div>
     <div class="trap" aria-hidden="true"><label for="f-website">Website</label><input id="f-website" name="website" tabindex="-1" autocomplete="off"></div>
-    <div class="send"><button class="pill big q-back" type="button" hidden>${esc(b.back)}</button><button class="pill red big q-go" type="submit"><span>${esc(b.send)}</span></button>
+    <div class="send"><button class="pill red big q-go" type="submit"><span class="q-words"><span>${esc(b.send)}</span></span><svg class="q-arrow" viewBox="0 0 24 24" aria-hidden="true"><path class="shaft" pathLength="1" d="M2 12h19"/><path d="M14 5l7 7-7 7"/></svg></button><button class="pill big q-back" type="button" hidden>${esc(b.back)}</button>
       <div class="marks" hidden>${[b.type, b.budget, b.message, b.who].map((q, i) => `<button type="button" data-go="${i}" aria-label="${esc(b.question(i + 1, q))}">${wordmark('mark', 'BLOK'[i])}${wordmark('mark full', 'BLOK'[i])}</button>`).join('')}</div></div>
     <p class="form-note" role="alert"></p>
   </form>
@@ -185,7 +186,7 @@ export function renderHead(c: Content, k: Where = 'home') {
     ...(k === 'home' || k === 'services' || k === 'pricing' ? { hasOfferCatalog: { '@type': 'OfferCatalog', name: c.nav.services, itemListElement: offers } } : {}),
   }]
   if (k === 'home') graph.push({ '@type': 'WebSite', '@id': SITE + '/#website', url: SITE + '/', name: 'BLOK. WebDev Studio', alternateName: 'BLOK.', publisher: org, inLanguage: ['en', 'tr'] })
-  graph.push({ '@type': 'WebPage', '@id': url + '#page', url, name: title, description, inLanguage: c.lang, isPartOf: { '@id': SITE + '/#website' }, about: org, primaryImageOfPage: SITE + '/og-image.png', dateModified: UPDATED })
+  graph.push({ '@type': 'WebPage', '@id': url + '#page', url, name: title, description, inLanguage: c.lang, isPartOf: { '@id': SITE + '/#website' }, about: org, primaryImageOfPage: SITE + '/og-image.png', dateModified: dateOf(r[k]) })
   if (k !== 'home') graph.push({ '@type': 'BreadcrumbList', itemListElement: [{ name: 'BLOK.', path: r.home }, { name: c.nav[k], path: r[k] }].map((t, i) => ({ '@type': 'ListItem', position: i + 1, name: t.name, item: SITE + t.path })) })
   if (k === 'brief') graph.push({ '@type': 'FAQPage', '@id': url + '#faq', url: url + '#faq', inLanguage: c.lang, isPartOf: { '@id': url + '#page' }, mainEntity: c.faq.items.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) })
   return `<title>${esc(title)}</title>

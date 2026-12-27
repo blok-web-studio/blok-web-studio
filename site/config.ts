@@ -4,8 +4,14 @@
  * Musa approved these prices on 23 December 2026.
  */
 export const SITE = 'https://blok.muvex.dev'
-/** The day the public text last changed. Goes into the sitemap. */
+/** The day the public text last changed. */
 export const UPDATED = '2026-12-27'
+/**
+ * The day a page's own text last changed in a way a reader would notice. It shows on the guides and goes into the sitemap.
+ * Add a page here when you rewrite it, and leave the others alone: a new date on an old text misleads people.
+ */
+const DATES: Record<string, string> = {}
+export const dateOf = (path: string) => DATES[path] ?? '2026-12-27'
 
 export const PRICES = {
   currency: '$',

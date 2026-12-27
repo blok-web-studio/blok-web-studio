@@ -39,7 +39,7 @@ const rubik: MakeAct = ({ env }) => {
   // it is built from the bottom up and from the inside out, as anyone would
   ;[...pieces].sort((a, b) => a.at.y - b.at.y + (a.at.lengthSq() - b.at.lengthSq()) * 0.25 + (a.seed - b.seed) * 0.5).forEach((p, i) => { p.n = i })
   const order = [...pieces]
-  let S = 1, W = 1, H = 1, answers = 0, now: Turn | null = null, taking = false, k = 1, own = 0, done = false, hop = 0, ry = 0.6, kick = 0, nudge = 0, calm = 0
+  let S = 1, W = 1, H = 1, answers = 0, now: Turn | null = null, taking = false, k = 1, own = 0, done = false, hop = 0, ry = 0.6, kick = 0, nudge = 0, poke = 0, calm = 0
   /** Lets pieces in or sends them back, one shortly after the other. */
   const call = () => { const want = done ? 27 : THERE[answers]; let i = 0; for (const p of [...pieces].sort((a, b) => a.n - b.n)) { const go = p.n < want; if (go !== p.in) { p.in = go; p.wait = i++ * 0.075 } } }
   call()
@@ -48,7 +48,7 @@ const rubik: MakeAct = ({ env }) => {
     size(w, h) { W = w; H = h; S = Math.min(w * 0.2, h * 0.205) },
     tell(what, v) { if (what === 'step') { answers = Math.min(4, v as number); call() } if (what === 'finish') { if (v && !done) hop = 1; done = !!v; call() } },
     press(x, y) {
-      kick = 1; if (now || pieces.some((p) => p.k < 1)) { nudge = 1; feel.play('stuck', 1, 0.4); return }
+      kick = 1; if (now || pieces.some((p) => p.k < 1)) { poke = 1; feel.play('stuck', 1, 0.4); return }
       // the row or the column that was touched turns
       const row = Math.max(-1, Math.min(1, Math.round(y / (S * 1.05)))) as -1 | 0 | 1, col = Math.max(-1, Math.min(1, Math.round(x / (S * 1.05)))) as -1 | 0 | 1, flat = Math.abs(x) > Math.abs(y)
       now = flat ? [1, row, x > 0 ? 1 : -1] : [col && Math.random() < 0.5 ? 0 : 2, col, y > 0 ? -1 : 1]; made.push(now); taking = false; k = 0; own = 2.6; feel.play('face', 1, 0.35, { n: now[0], y: now[1], way: now[2] })
@@ -63,7 +63,7 @@ const rubik: MakeAct = ({ env }) => {
       calm += (Number(!made.length && !now && built) - calm) * (1 - Math.exp(-dt * 1.6))
       let ang = 0
       if (now) { k = Math.min(1, k + dt / (taking && made.length - want > 1 ? 0.36 : 0.52)); ang = (snap(k) * now[2] * Math.PI) / 2; if (k >= 1) { apply(now); now = null; if (taking && !made.length && answers === 4) { hop = 1; feel.play('solved') } } }
-      kick *= Math.exp(-dt * 3); nudge *= Math.exp(-dt * 5); hop = Math.max(0, hop - dt / 1.6); const j = hop > 0 ? Math.sin((1 - hop) * Math.PI) : 0; ry += dt * (0.16 + j * 5 + kick * 0.7)
+      kick *= Math.exp(-dt * 3); poke *= Math.exp(-dt * 9); nudge += (poke * 1.9 - nudge) * (1 - Math.exp(-dt * 14)); hop = Math.max(0, hop - dt / 1.6); const j = hop > 0 ? Math.sin((1 - hop) * Math.PI) : 0; ry += dt * (0.16 + j * 5 + kick * 0.7)
       turn.scale.setScalar(S * (1 + j * 0.08 - nudge * 0.05)); turn.position.y = Math.sin(time * 0.8) * S * 0.07 + j * H * 0.1; turn.rotation.set(0.5 - look.y * 0.35, ry + look.x * 0.7, 0)
       undo.setFromEuler(turn.rotation).invert()
       for (const p of pieces) {

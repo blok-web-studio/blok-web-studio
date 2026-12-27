@@ -20,7 +20,7 @@ export const COST: Guide[] = [
     title: 'Small business website cost in 2026, with real prices | BLOK.',
     description: `What small studios publish for a small business website in 2026, from ${money(T.page)} to $4,000, what a site builder costs instead, and what moves the price.`,
     h1: 'What does a small business website cost?',
-    lead: `Small studios that print their prices ask between ${money(T.page)} and $4,000 for a site of one to ten pages. A site builder costs from about $17 a month and your own time. Agencies usually ask for more.`,
+    lead: `Small studios that print their prices ask between ${money(T.page)} and $4,000 for a site of one to ten pages. A site builder costs from about $17 a month and your own time.`,
     body: `
 <h2>Prices small studios publish</h2>
 <p>We read these on the studios' own pages on 27 December 2026. They are examples and not an average. Most studios publish nothing, and the ones that do tend to be small, like us.</p>
@@ -218,6 +218,7 @@ ${list([
 <p>You rent them. If you stop paying, the site goes, and moving out mostly means starting again. Before you begin, look up what the builder lets you export. Text and pictures usually come out. The design usually does not.</p>
 <h2>What nobody tells you about custom sites</h2>
 <p>You depend on whoever made it. If they disappear, someone else has to learn how it works. So ask what it is built with, where the code is, and whether another developer could take over. <a href="/guides/who-owns-your-website/">Who owns your website</a> has the full list.</p>
+<p>If it is 3D you are after, <a href="/guides/3d-website-builders/">3D website builders compared</a> shows which builders can do it.</p>
 <h2>A middle way</h2>
 <p>Start with a builder and one good page. When you know what people ask for, have the real one made, and send the studio the questions your customers keep asking. That is a better brief than most.</p>`,
     sources: [['https://wordpress.com/pricing/', 'WordPress.com, plans'], ['https://webflow.com/pricing', 'Webflow, site plans'], S.wix, S.squarespace],
@@ -236,6 +237,14 @@ ${table('Freelancers, studios and agencies compared', ['Who', 'Good at', 'Watch 
   ['Small studio', 'Design and code from the same people, with one contact', 'Limited capacity. Ask when they can start'],
   ['Agency', 'Large projects, research, many stakeholders', 'You may meet a senior and get a junior. Small jobs wait'],
 ])}
+<h2>What they charge</h2>
+<p>Rates for ordinary sites are in <a href="/guides/small-business-website-cost/">what a small business website costs</a>. For 3D and other special work, these are published figures from sellers of it, read on 27 December 2026.</p>
+${table('Published rates for special web work', ['Who', 'Published figure', 'Where'], [
+  ['Freelancer', '$50 to $120 an hour', out('https://lemon.io/hire/three-js-developers/', 'Lemon.io')],
+  ['Agency', '$150 to $250 an hour', out('https://lemon.io/hire/three-js-developers/', 'Lemon.io')],
+  ['BLOK. (us), small studio', `${money(PRICES.hourly.rate)} an hour, or a fixed price for a whole site`, '<a href="/pricing/">Our prices</a>'],
+])}
+<p><a href="/guides/hire-a-threejs-developer/">How to hire a Three.js developer</a> goes into 3D work.</p>
 <h2>Choose a freelancer if</h2>
 <p>You can describe the job in two sentences. Fix this layout, set up this shop, translate these pages. You know what a good result looks like, and you can judge it yourself.</p>
 <h2>Choose an agency if</h2>
@@ -253,6 +262,7 @@ ${list([
   'What would you advise me not to buy?',
 ])}
 <p>The last one is the best. Someone who cannot think of an answer is selling, not advising.</p>`,
+    sources: [['https://lemon.io/hire/three-js-developers/', 'Lemon.io, rates of freelancers and agencies']],
     next: ['how-to-choose-a-web-studio', 'how-to-write-a-website-brief', 'what-we-do-not-do'],
   },
   {

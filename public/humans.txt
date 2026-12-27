@@ -7,7 +7,7 @@ Location: Istanbul, Turkey
 Site: https://blok.muvex.dev
 
 /* SITE */
-Last update: 2026-12-23
+Last update: 2026-12-27
 Languages: English, Turkish
 Stack: TypeScript, three.js, Lenis, Vite
-Fonts: Lot, Gabarito
+Fonts: Lot, Host Grotesk

@@ -165,6 +165,7 @@ export const tr: Content = {
     company: 'İşletmemin adı',
     social: 'Sosyal medya sayfam',
     optional: 'isteğe bağlı',
+    legal: 'Gönderdiklerinizi nasıl kullandığımız <a href="/tr/gizlilik.html" target="_blank">aydınlatma metninde</a> yazıyor. Gerisi <a href="/tr/kosullar.html" target="_blank">koşullarda</a>.',
     haveCode: 'Kodunuz var mı?',
     code: 'İndirim kodum',
     type: 'Neye ihtiyacınız var?',
@@ -218,5 +219,5 @@ export const tr: Content = {
       { q: 'Nasıl başlıyoruz?', a: 'Bu sayfadaki formu doldurun ya da bize e-posta veya WhatsApp ile Türkçe ya da İngilizce yazın. 1-4 saat içinde yanıt veriyoruz.' },
     ],
   },
-  footer: { direct: 'Bize doğrudan yazın', place: 'BLOK. WebDev Studio, İstanbul', questions: 'Sık sorulan sorular', privacy: 'Gizlilik (İngilizce)' },
+  footer: { direct: 'Bize doğrudan yazın', place: 'BLOK. WebDev Studio, İstanbul', questions: 'Sık sorulan sorular' },
 }

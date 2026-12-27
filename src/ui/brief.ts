@@ -26,7 +26,7 @@ function recall() {
 export function setupBrief(c: Content, answered: (n: number) => void, finished: (done: boolean, scroll: boolean) => void) {
   const form = document.querySelector<HTMLFormElement>('#brief-form')!, copy = form.parentElement!
   const $ = <T extends HTMLElement>(s: string) => form.querySelector<T>(s)!
-  const go = $<HTMLButtonElement>('.q-go'), back = $<HTMLButtonElement>('.q-back'), note = $('.form-note'), unsentNote = $('.unsent-note'), marks = $('.marks')
+  const go = $<HTMLButtonElement>('.q-go'), words = $<HTMLElement>('.q-words'), back = $<HTMLButtonElement>('.q-back'), note = $('.form-note'), unsentNote = $('.unsent-note'), marks = $('.marks')
   const box = $('.qs'), steps = [...form.querySelectorAll<HTMLElement>('.q')], letters = [...marks.querySelectorAll('button')]
   const done = document.querySelector<HTMLElement>('.done')!, doneText = done.querySelector('p')!
   const undoText = done.querySelector<HTMLElement>('.undo-text')!, undo = done.querySelector<HTMLButtonElement>('.undo')!, again = done.querySelector<HTMLButtonElement>('.again')!, undoNote = done.querySelector<HTMLElement>('.form-note')!
@@ -78,18 +78,18 @@ export function setupBrief(c: Content, answered: (n: number) => void, finished: 
   const pieces = (q: HTMLElement) => [...q.querySelectorAll<HTMLElement>(':scope > legend, :scope > .ask, :scope > textarea, .pick, .line:not([hidden]), .have-code:not([hidden])')]
   /** A new word on the button rolls in, and the button takes its width. */
   function say(text: string) {
-    const old = go.firstElementChild as HTMLElement | null
+    const old = words.querySelector<HTMLElement>(':scope > span:not(.was)')
     if (old?.textContent === text) return
     const span = document.createElement('span'); span.textContent = text
-    if (!old || reduced || !one) { go.replaceChildren(span); return }
-    const was = go.offsetWidth; go.replaceChildren(span); const now = go.offsetWidth; go.append(old); old.className = 'was'; old.setAttribute('aria-hidden', 'true')
+    if (!old || reduced || !one) { words.replaceChildren(span); return }
+    const was = words.offsetWidth; for (const a of words.getAnimations()) a.cancel(); words.replaceChildren(span); const now = words.offsetWidth; words.append(old); old.className = 'was'; old.setAttribute('aria-hidden', 'true')
     const how = { duration: 520, easing: 'cubic-bezier(.2,.9,.25,1)' }
-    go.animate([{ width: was + 'px' }, { width: now + 'px' }], how); span.animate([{ transform: 'translateY(130%)' }, { transform: 'none' }], how)
+    words.animate([{ width: was + 'px' }, { width: now + 'px' }], how); span.animate([{ transform: 'translateY(130%)' }, { transform: 'none' }], how)
     old.animate([{ transform: 'none' }, { transform: 'translateY(-130%)' }], { ...how, fill: 'forwards' }).onfinish = () => old.remove()
   }
   const mark = (f: Field, bad: boolean) => {
-    if (bad && one && !reduced) { const t = boxes(f)[0], el = t.type === 'radio' ? t.closest<HTMLElement>('.picks')! : t.closest<HTMLElement>('.line') ?? t; el.animate([0, -9, 7, -4, 2, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 420, easing: 'ease-out' }) }
- for (const b of boxes(f)) b.setAttribute('aria-invalid', String(bad)); document.getElementById('e-' + f)!.textContent = bad ? e[f] : '' }
+    if (bad && one && !reduced) { const t = boxes(f)[0], el = t.type === 'radio' ? t.closest<HTMLElement>('.picks')! : t.closest<HTMLElement>('.line') ?? t; if (!el.getAnimations().some((a) => a.id === 'no')) el.animate([0, -9, 7, -4, 2, 0].map((x) => ({ transform: `translateX(${x}px)` })), { id: 'no', duration: 420, easing: 'ease-out' }) }
+    for (const b of boxes(f)) b.setAttribute('aria-invalid', String(bad)); document.getElementById('e-' + f)!.textContent = bad ? e[f] : '' }
   /** Marks what is missing in a question and moves to the first gap. */
   const check = (i: number) => {
     const bad = STEPS[i].filter((f) => { const b = !ok(f); mark(f, b); return b })
@@ -127,11 +127,7 @@ export function setupBrief(c: Content, answered: (n: number) => void, finished: 
     const again = () => { if (b.getAttribute('aria-invalid') === 'true') mark(f, !ok(f)); tally() }
     b.addEventListener('input', again); b.addEventListener('change', again)
   }
-  // picking a tile with a pointer is an answer, so the next question follows. The keyboard moves through the tiles first
-  let pointed = false
-  $('.tiles').addEventListener('pointerdown', () => { pointed = true })
-  $('.tiles').addEventListener('click', (ev) => { if (!one || !pointed || !(ev.target instanceof HTMLInputElement)) return; pointed = false; setTimeout(() => { if (at === 0 && check(0)) show(1) }, 420) })
-  back.addEventListener('click', () => show(at - 1))
+  back.addEventListener('click', () => { if (at > 0) show(at - 1) })
   letters.forEach((b, i) => b.addEventListener('click', () => { if (i <= reached && (i <= at || check(at))) show(i) }))
 
   /** The form and what follows it change places the way the questions do. */

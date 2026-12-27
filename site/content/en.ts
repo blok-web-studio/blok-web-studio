@@ -27,7 +27,7 @@ export const en = {
   allWork: 'See all work',
   /** Titles and descriptions are for search results, h1 and lead for the page. */
   pages: {
-    services: { title: 'Web design services: one page to online shop | BLOK.', description: 'One-page sites, business sites, interactive 3D and online shops, designed and built by BLOK. Every one starts with a free working demo.', h1: 'Four kinds of site', lead: 'We design, model and code all four ourselves.' },
+    services: { title: 'Custom website design for small businesses | BLOK.', description: 'Custom websites for small businesses: one-page sites, business sites, interactive 3D and online shops, designed and coded by BLOK. A free working demo first.', h1: 'Four kinds of site', lead: 'Custom websites for small businesses. We design, model and code all four ourselves.' },
     work: { title: 'Work: websites and 3D demos you can open | BLOK.', description: 'Client work and two demo stores built by BLOK. Every site is online, so open them and try everything.', h1: 'Work you can open', lead: 'Glyphix is a client. DEWEN and Wrenfield are companies we made up to show what we can do. All three sites are online.' },
     process: { title: 'How we build your website, step by step | BLOK.', description: 'From your brief to a live site: a reply within 1 to 4 hours, a free working demo in 1 to 2 weeks, then your decision. See how BLOK. builds each site.', h1: 'From brief to live site', lead: 'You decide after you have seen it working. Until then it costs you nothing.' },
     build: { title: 'Lay out your own website and see the price | BLOK.', description: 'Choose the sections your website needs, put them in order and see which kind of site it is and what it starts at. Then send it to BLOK. with your brief.', h1: 'Lay out your own', lead: 'Pick what your site needs and put it in order.' },
@@ -155,7 +155,7 @@ export const en = {
     /** HTML. */
     notes: [
       ['Already have a site?', 'We redesign those too. Send us its address in the brief and we will quote it.'],
-      ['Outside Turkey?', 'The price is the same in every country. We are in Istanbul and work in writing, in English, so you are not tied to our hours. If you would rather meet in person, a local studio is the better choice.'],
+      ['The same price everywhere', 'It does not change with the country you are in. We work in writing, in English or Turkish, so different hours are no problem. If you would rather meet in person, a local studio is the better choice.'],
       ['Looking for less?', `Below ${money(PRICES.tiers.page)}, a site builder such as Squarespace or Wix will serve you better than we can.`],
     ],
   },
@@ -178,6 +178,7 @@ export const en = {
     company: 'My business is called',
     social: 'My social page is',
     optional: 'optional',
+    legal: 'How we handle what you send is in our <a href="/privacy.html" target="_blank">privacy notice</a>. The <a href="/terms.html" target="_blank">terms</a> explain the rest.',
     haveCode: 'Have a code?',
     code: 'My code is',
     type: 'What do you need?',
@@ -231,6 +232,6 @@ export const en = {
       { q: 'How do I start?', a: 'Send a brief with the form on this page, or write to us by email or WhatsApp in English or Turkish. We reply within 1 to 4 hours.' },
     ],
   },
-  footer: { direct: 'Write to us directly', place: 'BLOK. WebDev Studio, Istanbul', questions: 'Common questions', privacy: 'Privacy' },
+  footer: { direct: 'Write to us directly', place: 'BLOK. WebDev Studio, Istanbul', questions: 'Common questions' },
 }
 export type Content = typeof en

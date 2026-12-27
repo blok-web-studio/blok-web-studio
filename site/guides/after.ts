@@ -50,7 +50,8 @@ ${list([
     lead: 'Mostly by doing what gets you found in ordinary search: pages that can be read, with facts on them that nobody else has. Google says its AI answers need no special files and no special code.',
     body: `
 <h2>What Google says</h2>
-<p>To appear in Google’s AI answers, a page has to be in the ordinary index and allowed to be shown. Google writes that there are ${out('https://developers.google.com/search/docs/appearance/ai-features', 'no extra requirements')}: no AI text files and no special markup.</p>
+<p>To appear in Google’s AI answers, a page has to be in the ordinary index and allowed to be shown with a snippet. The site also has to be ${out('https://developers.google.com/search/docs/appearance/ai-features', 'included in the AI features setting in Search Console')}. Google writes that you need no AI text files and no special markup.</p>
+<p>So open Search Console, look for that setting, and check that nobody has switched your site off.</p>
 <p>So when somebody sells you a package for AI search, ask which part of it you would not do anyway.</p>
 <h2>What helps</h2>
 ${list([

@@ -2,10 +2,11 @@
 import { TOPICS, esc, type Guide, type Topic } from './parts'
 import { COST, WHO } from './guides/cost'
 import { DEPTH, PLAN } from './guides/plan'
+import { THREE } from './guides/three'
 import { AFTER, US } from './guides/after'
 
 export interface Entry { path: string; name: string; topic: Topic; h1: string; lead: string }
-export const GUIDES: Guide[] = [...COST, ...WHO, ...PLAN, ...DEPTH, ...AFTER, ...US]
+export const GUIDES: Guide[] = [...COST, ...WHO, ...PLAN, ...DEPTH, ...AFTER, ...US, ...THREE]
 export const pathOf = (slug: string) => (slug.startsWith('/') ? slug : `/guides/${slug}/`)
 
 const TONE: Record<Topic, string> = { cost: 'red', who: 'ink', plan: 'ivory', depth: 'sand', after: 'ink', us: 'ivory' }

@@ -14,7 +14,7 @@ const CHORDS = [[0, 7, 14, 16, 21], [-3, 4, 12, 16, 19], [-7, 5, 9, 12, 19], [-5
 const hz = (step: number) => 146.83 * 2 ** (step / 12)
 
 export function setupSound() {
-  let on = true, ctx: AudioContext | null = null, out: GainNode, fx: GainNode, room: ConvolverNode, music: GainNode, voice: ReturnType<typeof voices> | null = null, timer = 0, booked = 0
+  let on = true, ctx: AudioContext | null = null, out: GainNode, fx: GainNode, room: ConvolverNode, music: GainNode, voice: ReturnType<typeof voices> | null = null, timer = 0, booked = 0, offs = 0
   try { on = localStorage.getItem(KEY) !== 'off' } catch { /* on, then */ }
   const show = () => { const b = document.querySelector('.sound-btn'); b?.setAttribute('aria-pressed', String(on)); b?.classList.toggle('playing', on && ctx?.state === 'running') }
 
@@ -82,7 +82,7 @@ export function setupSound() {
     if (row) lay()
     if (early) { const [at, ...what] = early; early = null; if (performance.now() - at < 500) feel.play(...what) }
   }
-  const stop = () => { if (!ctx) return; const t = ctx.currentTime; voice!.play('soundOff', t + 0.004); music.gain.cancelScheduledValues(t); music.gain.setTargetAtTime(0, t, 0.07); out.gain.cancelScheduledValues(t); out.gain.setTargetAtTime(0, t + 0.24, 0.09); clearInterval(timer); timer = 0; const c = ctx; raw.timeout(() => { if (!timer) { c.close(); if (ctx === c) ctx = null } }, 900); show() }
+  const stop = () => { if (!ctx) return; const t = ctx.currentTime; voice!.play('soundOff', t + 0.004); music.gain.cancelScheduledValues(t); music.gain.setTargetAtTime(0, t, 0.07); out.gain.cancelScheduledValues(t); out.gain.setTargetAtTime(0, t + 0.24, 0.09); clearInterval(timer); timer = 0; const c = ctx; const mine = ++offs; raw.timeout(() => { if (!timer && mine === offs) { c.close(); if (ctx === c) ctx = null } }, 900); show() }
   raw.on(document, 'click', (e: MouseEvent) => { if (!(e.target as Element).closest?.('.sound-btn')) return; on = !on; { const r = document.querySelector('.sound-btn')!.getBoundingClientRect(); mark(on ? 'drops' : 'gather', r.left + r.width / 2, r.top + r.height / 2) } try { localStorage.setItem(KEY, on ? 'on' : 'off') } catch { /* for this page only */ } if (on) void start().then(() => feel.play('soundOn')); else stop(); show() })
   for (const n of ['pointerdown', 'keydown']) raw.on(window, n, () => { if (on && ctx?.state !== 'running') void start() })
   raw.on(document, 'visibilitychange', () => { if (!ctx || !on) return; if (document.hidden) void ctx.suspend(); else void ctx.resume() })

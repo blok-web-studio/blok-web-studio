@@ -180,7 +180,7 @@ ${table('Published studies on 3D and sales', ['Source', 'What it says', 'What to
 <p>If it is half of them, 3D has a job. If they ask about delivery and price, write a better page.</p>
 <h2>Where it helps</h2>
 ${list([
-  '<strong>Things that have to fit</strong>: furniture, kitchens, equipment',
+  '<strong>Things that have to fit</strong>: <a href="/furniture-website-design/">furniture</a>, kitchens, equipment',
   '<strong>Things with choices</strong>: colours, materials and parts that would need hundreds of photos',
   '<strong>Things that move or open</strong>: machines, cases, devices',
   '<strong>Things that have to be remembered</strong> after one visit, when all your competitors look the same',
@@ -215,7 +215,7 @@ ${table('Page weight compared', ['Page', 'What is on it', 'Size'], [
   [out('https://almanac.httparchive.org/en/2025/page-weight', 'Median home page, computer'), 'July 2025, all kinds of site', '2,862 KB'],
   [out('https://almanac.httparchive.org/en/2025/page-weight', 'Median home page, phone'), 'July 2025, all kinds of site', '2,559 KB'],
 ])}
-<p>Our blocks are small because they are drawn by a formula and not loaded as models. A site with real products in it needs model files, and those weigh more.</p>
+<p>Our blocks are small because they are drawn by a formula and not loaded as models. A site with real products in it needs model files, and those weigh more. Our furniture demo, ${out('https://blok-web-studio.github.io/blok-demos/wrenfield/', 'Wrenfield')}, loads 3.9 MB, and 3.1 MB of that is models. <a href="/guides/3d-website-builders/">3D website builders compared</a> has the other two.</p>
 <h2>Weight is only half of it</h2>
 <p>A page can be light and still feel slow, because the phone has to draw it. Google calls a page good when it does three things for at least three visits out of four:</p>
 ${table('Google’s limits for a good page', ['What', 'In plain words', 'Limit'], [
@@ -226,7 +226,7 @@ ${table('Google’s limits for a good page', ['What', 'In plain words', 'Limit']
 <p>3D puts the second one at risk. If the browser is busy building a scene, a tap has to wait.</p>
 <h2>What makes 3D slow</h2>
 ${list([
-  '<strong>Models made for film.</strong> A chair with two million triangles looks the same on a phone as one with twenty thousand.',
+  '<strong>Models made for film.</strong> They have far more detail than a phone screen can show, and all of it has to be downloaded.',
   '<strong>Large pictures wrapped around them.</strong> These often weigh more than the model.',
   '<strong>Loading everything first.</strong> The visitor stares at a counter for something at the bottom of the page.',
 ])}

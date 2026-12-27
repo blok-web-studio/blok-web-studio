@@ -33,4 +33,4 @@ Each file holds English and Turkish and picks by address, then by browser langua
 
 1. Open an address that does not exist and check that it answers 404, not 200.
 2. Add the site to Google Search Console and Bing Webmaster Tools and submit `/sitemap.xml`.
-3. When public text changes, set `UPDATED` in `site/config.ts`. It is the date in the sitemap.
+3. When the text of a page changes, give that page its new date in `DATES` in `site/config.ts`. It is the date in the sitemap and on the guides.

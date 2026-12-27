@@ -8,7 +8,7 @@ export const shot = (id: WorkId, n: number, alt: string) => `<img src="/shots/${
 export const faq = (items: [string, string][]) => items.map(([q, a]) => `<h3>${q}</h3><p>${a}</p>`).join('')
 export const list = (items: string[]) => `<ul>${items.map((x) => `<li>${x}</li>`).join('')}</ul>`
 export const table = (label: string, head: string[], rows: string[][]) =>
-  `<div class="scroll" role="region" aria-label="${esc(label)}" tabindex="0"><table><thead><tr>${head.map((h) => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(([first, ...rest]) => `<tr><th scope="row">${first}</th>${rest.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+  `<div class="scroll" role="region" aria-label="${esc(label)}" tabindex="0"><table${rows.some((r) => r[r.length - 1].replace(/<[^>]+>/g, '').length > 30) ? ' class="words"' : ''}><thead><tr>${head.map((h) => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(([first, ...rest]) => `<tr><th scope="row">${first}</th>${rest.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
 export const service = (name: string, description: string, from: number) => ({
   '@type': 'Service', name, description, serviceType: name, provider: { '@id': SITE + '/#organization' }, areaServed: 'Worldwide',
   offers: { '@type': 'Offer', priceSpecification: { '@type': 'PriceSpecification', priceCurrency: 'USD', minPrice: from } },

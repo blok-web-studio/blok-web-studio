@@ -7,12 +7,13 @@ import * as THREE from 'three'
 import { dice } from '../blocks/cube'
 import { instanced } from '../blocks/instanced'
 import type { MakeAct } from '../stage'
+import { waves } from '../blocks/waves'
 import { feel } from '../ui/feel'
 import { K, course } from './stream'
 
 const LEAN = -1.02, VERT = /* glsl */ `
   attribute vec4 aAt; attribute vec2 aMore;
-  uniform float uTime, uIn, uHigh, uFar; uniform vec3 uBall, uTail; uniform vec4 uRing; uniform float uPour, uPull, uTiny;
+  uniform float uTime, uIn, uHigh, uFar; uniform vec3 uBall, uTail; uniform vec4 uRing[4]; uniform float uPour, uPull, uTiny;
   uniform sampler2D tPath; uniform float uLen, uFrom, uSpan, uFlow, uFat, uRush, uLift; uniform vec2 uOff; uniform mat3 uTilt; uniform vec4 uHand;
   vec2 on(float s){ float x = clamp(s/uLen,0.,1.)*${K - 1}.; int i = int(floor(x)); return mix(texelFetch(tPath, ivec2(i,0),0).xy, texelFetch(tPath, ivec2(min(i+1,${K - 1}),0),0).xy, fract(x)); }
   mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c,-s,s,c); }
@@ -26,7 +27,7 @@ const LEAN = -1.02, VERT = /* glsl */ `
   float hill(vec2 p, vec3 b){ float d = length(p-b.xy)/b.z; return exp(-d*d*1.35); }
   float rise(vec2 p){
     float swell = sin(p.x*.0052+uTime*.5)*cos(p.y*.0071-uTime*.38) + .5*sin((p.x-p.y)*.0093+uTime*.6);
-    float d = length(p-uRing.xy), ring = exp(-pow((d-uRing.z)/70.,2.))*uRing.w;
+    float ring = 0.; for (int i=0;i<4;i++) if (uRing[i].w>.001) ring += exp(-pow((length(p-uRing[i].xy)-uRing[i].z*620.)/70.,2.))*uRing[i].w; ring = min(ring,1.3);
     return swell*13. + uHigh*max(hill(p,uBall), hill(p,uTail)*.72) + ring*46.;
   }
   void place(out vec3 P, out vec3 N){
@@ -64,14 +65,14 @@ const LEAN = -1.02, VERT = /* glsl */ `
 
 const terrain: MakeAct = ({ env, phone, el }) => {
   const group = new THREE.Group(), tilt = new THREE.Group(); group.add(tilt)
-  const way = course(phone), u = { uTime: { value: 0 }, uIn: { value: 0 }, uHigh: { value: 150 }, uBall: { value: new THREE.Vector3(0, 0, 200) }, uTail: { value: new THREE.Vector3(0, 0, 150) }, uRing: { value: new THREE.Vector4(0, 0, 0, 0) }, uPour: { value: 0 }, uFar: { value: 500 }, uPull: { value: 0 }, uFlow: { value: 0 }, uFat: { value: 24 }, uRush: { value: 0 }, uLift: { value: 0 }, uOff: { value: new THREE.Vector2() }, uTilt: { value: new THREE.Matrix3() }, uHand: { value: new THREE.Vector4(0, 0, 1, 0) }, ...way.u }
+  const way = course(phone), rings = waves(4, 1.5), u = { uTime: { value: 0 }, uIn: { value: 0 }, uHigh: { value: 150 }, uBall: { value: new THREE.Vector3(0, 0, 200) }, uTail: { value: new THREE.Vector3(0, 0, 150) }, uRing: rings, uPour: { value: 0 }, uFar: { value: 500 }, uPull: { value: 0 }, uFlow: { value: 0 }, uFat: { value: 24 }, uRush: { value: 0 }, uLift: { value: 0 }, uOff: { value: new THREE.Vector2() }, uTilt: { value: new THREE.Matrix3() }, uHand: { value: new THREE.Vector4(0, 0, 1, 0) }, ...way.u }
   const field = instanced(env, { ...u, uTiny: { value: 0 } }, VERT, 0.1, { glass: true }), crumbs = instanced(env, { ...u, uTiny: { value: 1 } }, VERT, 0.12, { glass: true, plain: true }); crumbs.mesh.castShadow = false
   // the shadow comes from plain blocks standing in the same places, which nobody sees
   const shade = instanced(env, { ...u, uTiny: { value: 0 } }, VERT, 0.5, { plain: true }); field.mesh.castShadow = false; (shade.mesh.material as THREE.Material).colorWrite = false; (shade.mesh.material as THREE.Material).depthWrite = false; shade.mesh.receiveShadow = false; group.add(field.mesh, crumbs.mesh, shade.mesh)
   /** Everything that depends on where things stand on the page. */
   const settle = () => { if (!way.there) return; way.lay(innerWidth, innerHeight); const b = el.getBoundingClientRect(); u.uOff.value.set(innerWidth / 2 - b.left - b.width / 2, b.top + scrollY - feel.pull + b.height / 2); u.uFat.value = Math.max(12, innerWidth * 0.021) }
 
-  let W = 1, H = 1, bx = 0, by = 0, qx = 0, qy = 0, ringOn = 0, inn = 0, over = -1, px = 0, py = 0, pt = 0
+  let W = 1, H = 1, bx = 0, by = 0, qx = 0, qy = 0, inn = 0, over = -1, px = 0, py = 0, pt = 0
   function deal(w: number, h: number) {
     const r = dice(17), at: number[] = [], more: number[] = [], at2: number[] = [], more2: number[] = [], cell = phone ? 32 : Math.max(32, w / 46), nx = Math.ceil((w * 1.3) / cell / 2), ny = Math.ceil((h * 1.35) / cell / 2)
     // 1 in the middle, 0 at the rim, with a rim that is nowhere straight
@@ -97,7 +98,7 @@ const terrain: MakeAct = ({ env, phone, el }) => {
     size(w, h) { W = w; H = h / Math.cos(LEAN) * 0.93; deal(W, H); u.uHigh.value = Math.min(190, Math.max(96, h * 0.34)); u.uBall.value.z = Math.max(130, w * 0.15); u.uTail.value.z = u.uBall.value.z * 0.8; tilt.position.y = -h * 0.06; u.uLift.value = tilt.position.y; settle() },
     settle, always: way.there,
     shadow: () => (u.uPour.value < 0.75 ? Math.max(W, 700) * 0.62 : 0),
-    press(x, y) { const p = onField(x, y); if (p) { u.uRing.value.set(p.x, p.y, 0, 1); ringOn = 1; feel.play('wave', 1, x / W, { high: 0.5 + y / H }) } },
+    press(x, y) { const p = onField(x, y); if (p) { rings.add(p.x, p.y); feel.play('wave', 1, x / W, { high: 0.5 + y / H }) } },
     step({ dt, time, at, look, speed }) {
       // it takes a good screen and a half of scrolling, and never less than two seconds, however fast the page goes by. Far below it is simply done
       const deep = scrollY / innerHeight, goal = Math.min(1, Math.max(0, (deep - 0.04) / 1.55)), was = u.uPour.value, most = dt * (deep > 3.2 || deep < 0.02 ? 1.6 : 0.5); u.uPour.value += Math.max(-most * 1.6, Math.min(most, (goal - was) * (1 - Math.exp(-dt * 3.2)))); if (Math.abs(goal - u.uPour.value) < 0.0005) u.uPour.value = goal
@@ -115,7 +116,7 @@ const terrain: MakeAct = ({ env, phone, el }) => {
       const gx = p ? p.x : Math.sin(time * 0.23) * W * 0.27, gy = p ? p.y : Math.sin(time * 0.31 + 1) * H * 0.17, k = 1 - Math.exp(-dt * (p ? 2.6 : 0.9)), q = 1 - Math.exp(-dt * 1.5)
       bx += (gx - bx) * k; by += (gy - by) * k; qx += (bx - qx) * q; qy += (by - qy) * q
       u.uBall.value.x = bx; u.uBall.value.y = by; u.uTail.value.x = qx; u.uTail.value.y = qy
-      if (ringOn > 0) { ringOn = Math.max(0, ringOn - dt / 1.5); u.uRing.value.z += dt * 620; u.uRing.value.w = ringOn * ringOn }
+      rings.step(dt)
       return true
     },
   }

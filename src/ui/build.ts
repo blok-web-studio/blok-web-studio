@@ -25,9 +25,12 @@ export function setupBuilder(c: Content, changed: (parts: PartId[]) => void) {
     showPrice($('.quote-price'), c, t)
     $('.quote-why').textContent = c.build.why[t]
     const before = new Map([...list.children].map((li) => [(li as HTMLElement).dataset.row!, li.getBoundingClientRect().top])), tall = list.offsetHeight
+    const quote = document.querySelector<HTMLElement>('.quote')!
+    // a row that stays is the same element, so whatever it is doing goes on
+    const old = new Map(([...list.children] as HTMLElement[]).map((li) => [li.dataset.row!, li]))
     list.replaceChildren(...parts.map((p, i) => {
-      const li = document.createElement('li'), n = c.build.parts[p], s = document.createElement('span'); li.dataset.row = p
-      s.textContent = n; li.append(s)
+      const li = old.get(p) ?? document.createElement('li'), n = c.build.parts[p], s = document.createElement('span'); li.dataset.row = p
+      s.textContent = n; li.replaceChildren(s)
       for (const d of [-1, 1]) {
         const b = document.createElement('button')
         b.type = 'button'; b.innerHTML = ARROW(d < 0); b.disabled = !parts[i + d]
@@ -46,11 +49,11 @@ export function setupBuilder(c: Content, changed: (parts: PartId[]) => void) {
     // every row slides from where it was, a new one swings in, and what stands below follows
     const soft = 'linear(0, 0.013, 0.05, 0.2 9%, 0.55 20%, 0.82 29%, 0.95 35%, 1.02 41%, 1.045 47%, 1.04 55%, 1.01 70%, 0.998 82%, 1)'
     for (const [i, li] of ([...list.children] as HTMLElement[]).entries()) {
-      const old = before.get(li.dataset.row!), d = old === undefined ? 0 : old - li.getBoundingClientRect().top
-      if (old === undefined) li.animate([{ transform: 'translateX(4rem) rotateX(-70deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 760, easing: soft })
-      else if (Math.abs(d) > 1) li.animate([{ transform: `translateY(${d}px) scale(${Math.abs(d) > 30 ? 1.035 : 1})`, zIndex: 1 }, { transform: 'none', zIndex: 1 }], { duration: 640 + i * 18, easing: soft })
+      const top = before.get(li.dataset.row!), d = top === undefined ? 0 : top - li.getBoundingClientRect().top
+      if (top === undefined) li.animate([{ transform: 'translateX(4rem) rotateX(-70deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 760, easing: soft })
+      else if (Math.abs(d) > 1) li.animate([{ transform: `translateY(${d}px)` }, { transform: 'translateY(0)' }], { duration: 640 + i * 18, easing: soft, composite: 'add' })
     }
-    const by = tall - list.offsetHeight; if (by) for (const n of [mix, document.querySelector<HTMLElement>('.quote')!]) n.animate([{ transform: `translateY(${by}px)` }, { transform: 'none' }], { duration: 640, easing: soft })
+    const by = tall - list.offsetHeight; if (by) for (const n of [mix, quote]) n.animate([{ transform: `translateY(${by}px)` }, { transform: 'translateY(0)' }], { duration: 640, easing: soft, composite: 'add' })
   }
   for (const b of buttons) b.addEventListener('click', () => {
     const p = b.dataset.part as PartId, on = parts.includes(p)

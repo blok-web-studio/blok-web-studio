@@ -1,8 +1,9 @@
 /* Files for search engines, answer engines and browsers. Written at build time from the same content as the page, so they cannot disagree with it. */
 import { createHash } from 'node:crypto'
-import { LINKS, PRICES, SITE, UPDATED, WORK_URLS, money, type Tier, type WorkId } from './config'
+import { LINKS, PRICES, SITE, UPDATED, WORK_URLS, dateOf, money, type Tier, type WorkId } from './config'
 import { en } from './content/en'
 import { errorPage } from './errors'
+import { LEGAL, LEGAL_FILES } from './legal'
 import { LISTED } from './pages'
 import { KEYS, ROUTES, type Where } from './routes'
 
@@ -29,13 +30,13 @@ const pairs = (en: string, tr: string) => ([['en', en], ['tr', tr], ['x-default'
 const alternates = (k: Where) => pairs(ROUTES.en[k], ROUTES.tr[k])
 const entry = (path: string, more = '') => `  <url>
     <loc>${SITE}${path}</loc>
-    <lastmod>${UPDATED}</lastmod>${more}
+    <lastmod>${dateOf(path)}</lastmod>${more}
   </url>`
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${(['home', ...KEYS] as const).flatMap((k) => [entry(ROUTES.en[k], alternates(k)), entry(ROUTES.tr[k], alternates(k))]).join('\n')}
 ${LISTED.map((p) => entry(p.path, p.pair ? pairs(p.lang === 'tr' ? p.pair : p.path, p.lang === 'tr' ? p.path : p.pair) : '')).join('\n')}
-${entry('/privacy.html')}
+${LEGAL.map((d) => entry(d.path, pairs(d.lang === 'en' ? d.path : d.pair, d.lang === 'tr' ? d.path : d.pair))).join('\n')}
 </urlset>
 `
 
@@ -71,7 +72,7 @@ ${en.work.map((w) => `- [${w.name}](${WORK_URLS[w.id as WorkId]}) (${w.kind.toLo
 - [Turkish](${SITE}/tr/)
 ${KEYS.map((k) => `- [${en.nav[k]}](${SITE}${ROUTES.en[k]}): ${en.pages[k].description}`).join('\n')}
 ${LISTED.map((p) => `- [${p.name}](${SITE}${p.path}): ${p.description}`).join('\n')}
-- [Privacy](${SITE}/privacy.html)
+${LEGAL.map((d) => `- [${d.title}](${SITE}${d.path}): ${d.text}`).join('\n')}
 
 ## Contact
 
@@ -101,6 +102,6 @@ addEventListener('fetch', (e) => {
 
 const pages = { '500.html': errorPage('down'), 'offline.html': errorPage('offline') }
 export const FILES: Record<string, string> = {
-  'robots.txt': robots, 'sitemap.xml': sitemap, 'llms.txt': llms, ...pages,
+  'robots.txt': robots, 'sitemap.xml': sitemap, 'llms.txt': llms, ...LEGAL_FILES, ...pages,
   'sw.js': worker(createHash('sha256').update(pages['offline.html'] + UPDATED).digest('hex').slice(0, 8)),
 }
