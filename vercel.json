@@ -4,6 +4,18 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/trial/smashdeburger/",
+      "destination": "https://smashdeburger-concept.vercel.app/"
+    },
+    {
+      "source": "/trial/smashdeburger/:path*/",
+      "destination": "https://smashdeburger-concept.vercel.app/:path*/"
+    },
+    {
+      "source": "/trial/smashdeburger/:path*",
+      "destination": "https://smashdeburger-concept.vercel.app/:path*"
+    },
+    {
       "source": "/trial/juste/",
       "destination": "https://juste-concept.vercel.app/"
     },
@@ -69,6 +81,21 @@
     }
   ],
   "redirects": [
+    {
+      "source": "/smash",
+      "destination": "/trial/smashdeburger/",
+      "permanent": false
+    },
+    {
+      "source": "/smash/",
+      "destination": "/trial/smashdeburger/",
+      "permanent": false
+    },
+    {
+      "source": "/trial/smashdeburger",
+      "destination": "/trial/smashdeburger/",
+      "permanent": false
+    },
     {
       "source": "/juste",
       "destination": "/trial/juste/",
