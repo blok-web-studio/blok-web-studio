@@ -53,11 +53,13 @@ const thread: MakeAct = ({ env, el, phone }) => {
     for (const p of LETTER) all.push(p.clone().multiplyScalar(S).add(c))
     const n0 = all.length, route = [all[n0 - 2].clone(), all[n0 - 1].clone().add(new THREE.Vector3(S * 0.04, S * 0.24, 0))]
     route.push(px(cx + (S / w) * 1.75, cy - S * 0.5), px(cx + (S / w) * 1.9, cy + S * 0.7))
-    // beside every stage it runs between the words and the picture, and in the gap above the next it swings out
+    // past the heading of the first part, between its title and the line beside it
+    const head_ = document.querySelector('.journey .chapter p')?.getBoundingClientRect(); if (head_ && w >= 860) { const x = (head_.left - box.left - 34) / w; route.push(px(x + 0.02, head_.top - box.top - vh * 0.16), px(x, head_.bottom - box.top)) }
+    // at every step it runs between the words and the picture, which stand on the other side each time, and in between it swings out behind the next picture
     for (const [i, a] of [...document.querySelectorAll<HTMLElement>('[data-thread]')].entries()) {
       const r = a.getBoundingClientRect(), top = r.top - box.top
       if (w < 860) { route.push(px(0.972, top), px(0.972, top + r.height)); continue }
-      route.push(px(i % 2 ? 0.2 : 0.3, top - vh * 0.17), px(0.432, top + r.height * 0.28), px(0.432, top + r.height * 0.8))
+const gut = i % 2 ? 0.545 : 0.448; route.push(px(i % 2 ? 0.2 : 0.8, top - vh * 0.1), px(gut, top + r.height * 0.4), px(gut, top + r.height * 0.86))
     }
     const g = document.querySelector('[data-globe]')?.getBoundingClientRect(), G = g ? Math.min(g.width, g.height) * 0.46 : 1, gc = g ? px((g.left - box.left + g.width / 2) / w, g.top - box.top + g.height / 2) : px(0.5, h)
     const globe = GLOBE.map((p) => p.clone().multiplyScalar(G).add(gc)); route.push(globe[0].clone().add(new THREE.Vector3(-G * 0.9, G * 0.34, 0)), globe[0])

@@ -1,5 +1,5 @@
 /*
- * BLOK at the foot of every page, in the glass of the opening. The letters are never quite still: slow currents run through them, the pointer stirs them,
+ * BLOK at the foot of every page, in the glass of the opening. The letters are never quite still: slow currents run through them, the pointer lifts them,
  * and along every edge they come apart, first into quarters, then into crumbs that drift off into the dark. The red full stop falls in last.
  */
 import * as THREE from 'three'
@@ -10,11 +10,11 @@ import type { MakeAct } from '../stage'
 import { feel } from '../ui/feel'
 
 const PLACE = /* glsl */ `
-  attribute vec4 aAt; attribute vec2 aMore; uniform float uIn, uTime, uStop, uWide; uniform vec3 uHand, uWake; uniform vec4 uRing; uniform float uBurst;
+  attribute vec4 aAt; attribute vec2 aMore; uniform float uIn, uTime, uStop, uWide; uniform vec3 uHand; uniform vec4 uRing; uniform float uBurst;
   void place(out vec3 P, out vec3 N){
     vec2 at = aAt.xy; float side = aAt.z, seed = aAt.w, dot_ = aMore.x, rim = aMore.y;
     float k = clamp(uIn*2.1-(at.x/uWide+.5)*.8-seed*.3,0.,1.); k = 1.-pow(1.-k,3.); if (dot_>.5){ k = clamp(uStop*1.5-seed*.4,0.,1.); k = k*k; }
-    vec2 d = at-uHand.xy, d2 = at-uWake.xy; float n = max(exp(-dot(d,d)/(uHand.z*uHand.z+1.))*step(1.,uHand.z), exp(-dot(d2,d2)/(uWake.z*uWake.z+1.))*step(1.,uWake.z)*.8);
+    vec2 d = at-uHand.xy; float n = exp(-dot(d,d)/(uHand.z*uHand.z+1.))*step(1.,uHand.z)*.8;
     float far = length(at-uRing.xy), ring = exp(-pow((far-uRing.z)/(uRing.w*70.+30.),2.))*uRing.w; n += ring*.9;
     // slow water runs through all of it, a little at the heart of a letter and a lot where it comes apart
     float t = uTime*.42; vec2 w = at/uWide*9.; vec2 cur = vec2(sin(w.y*1.7+t*1.9+sin(w.x*.9-t)), cos(w.x*1.3-t*1.6+sin(w.y*1.4+t*1.2))); float lift = sin(w.x*.8-uTime*.9+sin(w.y*1.1+uTime*.5));
@@ -25,10 +25,11 @@ const PLACE = /* glsl */ `
     float b = uBurst*(.45+.55*seed); vec2 away = normalize(at-uRing.xy+.01); p.xy += away*b*uWide*(.1+.22*fract(seed*9.))*exp(-far/(uWide*.55)); p.z += b*uWide*.22*fract(seed*5.)*exp(-far/(uWide*.5)); p.y -= b*b*30.; n += b*1.4*exp(-far/(uWide*.55));
     float a = n*(seed-.5)*2.2 + lift*.06 + rim*(sin(uTime*.4+seed*20.)*.8+seed*3.), c = cos(a), s = sin(a), z = side*mix(.95,.86,rim)*(dot_>.5?step(.001,k):smoothstep(0.,.4,k)), e = z*.17;
     vec3 q = corner*(z*.5-e)+position*e, m = normal; q.xy = mat2(c,-s,s,c)*q.xy; m.xy = mat2(c,-s,s,c)*m.xy; q.yz = mat2(c,-s,s,c)*q.yz; m.yz = mat2(c,-s,s,c)*m.yz; P = p+q; N = m;
-    float hot = clamp(n*1.25+(seed-.5)*.5*step(.05,n),0.,1.); vTint = dot_>.5 ? vec3(.67,.0135,.03) : mix(vec3(2.5,2.36,2.16), vec3(.85,.015,.04), max(step(.985,seed), smoothstep(.2,.75,hot))); vLow = .3+.3*corner.y;
+    // the letters are plain ivory. Only where they come apart the pieces take on red, more of it the further out they are, like embers
+    float ember = clamp(smoothstep(.04,.6,rim)+(seed-.5)*.35*step(.01,rim),0.,1.); vTint = dot_>.5 ? vec3(.67,.0135,.03) : mix(vec3(2.5,2.36,2.16), vec3(.9,.02,.045), ember); vLow = .3+.3*corner.y;
   }`
 const word: MakeAct = ({ env, phone, el }) => {
-  const group = new THREE.Group(), u = { uIn: { value: 0 }, uTime: { value: 0 }, uStop: { value: 0 }, uWide: { value: 1 }, uHand: { value: new THREE.Vector3() }, uWake: { value: new THREE.Vector3() }, uRing: { value: new THREE.Vector4() }, uBurst: { value: 0 } }, set = instanced(env, u, PLACE, 0.1, { glass: true }), crumbs = instanced(env, u, PLACE, 0.12, { glass: true, plain: true }); set.mesh.castShadow = set.mesh.receiveShadow = crumbs.mesh.castShadow = crumbs.mesh.receiveShadow = false; group.add(set.mesh, crumbs.mesh)
+  const group = new THREE.Group(), u = { uIn: { value: 0 }, uTime: { value: 0 }, uStop: { value: 0 }, uWide: { value: 1 }, uHand: { value: new THREE.Vector3() }, uRing: { value: new THREE.Vector4() }, uBurst: { value: 0 } }, set = instanced(env, u, PLACE, 0.1, { glass: true }), crumbs = instanced(env, u, PLACE, 0.12, { glass: true, plain: true }); set.mesh.castShadow = set.mesh.receiveShadow = crumbs.mesh.castShadow = crumbs.mesh.receiveShadow = false; group.add(set.mesh, crumbs.mesh)
   let W = 1, H = 1, burst = 0, inn = 0, over = 0, sent = 'full' in el.dataset
   return {
     group,
@@ -62,12 +63,13 @@ const word: MakeAct = ({ env, phone, el }) => {
     press(x, y) { u.uRing.value.set(x, y, 0, 1); burst = 1; feel.play('drop', 1, x / W) },
     step({ dt, time, at, look, pass }) {
       if (pass > 0.12) inn = Math.min(1, inn + dt / 2.2); u.uIn.value = inn; u.uTime.value = time; u.uStop.value = Math.max(0, Math.min(1, u.uStop.value + (sent && inn > 0.7 ? dt / 1.1 : -dt * 2)))
-      group.rotation.set(-0.05 - look.y * 0.08, look.x * 0.09, 0); const on = at && Math.abs(at.x) < W / 2 && Math.abs(at.y) < H / 2, a = u.uHand.value, b = u.uWake.value, big = H * 0.24
+      group.rotation.set(-0.05 - look.y * 0.08, look.x * 0.09, 0); const on = at && Math.abs(at.x) < W / 2 && Math.abs(at.y) < H / 2, a = u.uHand.value, big = H * 0.26
       // out at once, back slowly
       burst = Math.max(0, burst - dt / 1.9); const q = 1 - burst; u.uBurst.value = burst ? (q < 0.16 ? Math.sin((q / 0.16) * Math.PI / 2) : (1 - (q - 0.16) / 0.84) ** 2.4) : 0
       if (on && at) { const c = Math.floor(at.x / 26) + Math.floor(at.y / 26) * 999; if (c !== over) { over = c; feel.play('block', 0.5, at.x / W) } }
       const g = u.uRing.value; if (g.w > 0) { g.z += dt * W * 0.62; g.w = Math.max(0, g.w - dt / 1.7) }
-      if (at) { const k = 1 - Math.exp(-dt * 12); a.x += (at.x - a.x) * k; a.y += (at.y - a.y) * k } const k = 1 - Math.exp(-dt * 2.6); b.x += (a.x - b.x) * k; b.y += (a.y - b.y) * k; a.z += ((on ? big : 0) - a.z) * (1 - Math.exp(-dt * 5)); b.z = a.z * 0.8
+      if (at) { const k = 1 - Math.exp(-dt * 7); a.x += (at.x - a.x) * k; a.y += (at.y - a.y) * k }
+      a.z += ((on ? big : 0) - a.z) * (1 - Math.exp(-dt * 5));
       return true
     },
   }

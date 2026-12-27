@@ -1,7 +1,7 @@
 /*
  * The cube of the brief: 27 blocks of coloured glass, the same as in the opening of the home page, only much larger. Nothing is there at first: the first answer
  * brings in half of them from the side, the second the rest, their colours all mixed up. The third puts a part in order and the fourth all of it,
- * and then the colours run through the cube from one corner to the other. A click makes a move of its own, which is taken back after a while.
+ * and then the colours stand in stripes from corner to corner. A click makes a move of its own, which is taken back after a while.
  */
 import * as THREE from 'three'
 import { instanced } from '../blocks/instanced'
@@ -11,8 +11,8 @@ import { feel } from '../ui/feel'
 type Turn = [axis: 0 | 1 | 2, layer: -1 | 0 | 1, way: 1 | -1]
 /** How it was mixed. The third answer undoes one half from the end, the fourth the other. */
 const MIX: Turn[] = [[0, 1, 1], [1, -1, 1], [2, 1, -1], [1, 1, 1], [0, -1, -1], [2, -1, 1], [0, 1, 1], [1, 1, -1], [2, 1, 1], [0, -1, 1], [1, -1, -1], [2, -1, -1]]
-/** The colours from one corner to the opposite one: ink, wine, red, coral, rose, ivory, sand. */
-const RUN: [number, number, number][] = [[0.012, 0.012, 0.016], [0.13, 0.004, 0.012], [0.67, 0.0135, 0.03], [0.86, 0.12, 0.06], [0.88, 0.36, 0.36], [0.9, 0.85, 0.79], [0.55, 0.42, 0.27]], AXES = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)]
+/** Black, red and ivory, as every block of the site. Solved, they stand in diagonal stripes. */
+const INKS: [number, number, number][] = [[0.0095, 0.0095, 0.0115], [0.67, 0.0135, 0.03], [0.88, 0.83, 0.77]], AXES = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)]
 /** Slow to leave, a small overshoot, then still. */
 const snap = (t: number) => { const s = 1.25, u = t - 1; return t < 0.35 ? 2.2 * t * t : 1 + (s + 1) * u ** 3 * 1.02 + s * u * u * 1.02 }
 
@@ -31,7 +31,7 @@ const rubik: MakeAct = ({ env }) => {
   interface Piece { g: THREE.Object3D; side: THREE.Vector3; z: number; at: THREE.Vector3; q: THREE.Quaternion; seed: number; n: number; k: number; wait: number; in: boolean }
   const pieces: Piece[] = [], world = new THREE.Vector3()
   for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) {
-    pieces.push({ g: new THREE.Object3D(), side: new THREE.Vector3(...RUN[x + y + z + 3]), z: 0, at: new THREE.Vector3(x, y, z), q: new THREE.Quaternion(), seed: ((pieces.length + 1) * 0.618) % 1, n: 0, k: 0, wait: 0, in: false })
+    pieces.push({ g: new THREE.Object3D(), side: new THREE.Vector3(...INKS[(x + y + z + 3) % 3]), z: 0, at: new THREE.Vector3(x, y, z), q: new THREE.Quaternion(), seed: ((pieces.length + 1) * 0.618) % 1, n: 0, k: 0, wait: 0, in: false })
   }
   const spin = new THREE.Quaternion(), away = new THREE.Vector3(), mid = new THREE.Vector3(), undo = new THREE.Quaternion()
   const apply = ([a, l, w]: Turn) => { spin.setFromAxisAngle(AXES[a], (w * Math.PI) / 2); for (const p of pieces) if (Math.round(p.at.getComponent(a)) === l) { p.at.applyQuaternion(spin).round(); p.q.premultiply(spin) } }

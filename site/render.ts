@@ -17,8 +17,8 @@ const project = (c: Content, id: WorkId) => c.work.find((x) => x.id === id)!
 const caseLink = (c: Content, id: WorkId) => (c.lang === 'en' ? `href="/work/${id}/"` : `href="${WORK_URLS[id]}" target="_blank" rel="noopener"`)
 /** A sentence whose weight-bearing words stand out. */
 const hot = (text: string, words: string[]) => words.reduce((t, w) => t.replace(w, `<mark data-tick>${w}</mark>`), esc(text))
-/** Two things to touch between the words of the large sentence: a row of keys and a switch. */
-const keys = (c: Content) => `<span class="inlay" aria-hidden="true">${act(c, 'keys', 'hero', '', '', '').replaceAll('div', 'span')}</span>`, flick = '<br><span class="inlay inlay-switch" aria-hidden="true"><i></i></span>'
+/** A live pill between the words of the large sentence, see src/acts/pill.ts. */
+const live = (c: Content, look: string) => `<span class="inlay inlay-${look}" aria-hidden="true">${act(c, 'pill', 'hero', '', `data-look="${look}"`, '').replaceAll('div', 'span')}</span>`
 /** One line of the last question, read as a sentence: words, then the gap to fill. */
 const line = (name: string, label: string, attrs: string, hint = '') => `<div class="line"><label for="f-${name}">${esc(label)}</label><input id="f-${name}" name="${name}" ${attrs} aria-describedby="e-${name}"${hint ? ` placeholder="${esc(hint)}"` : ''}><p class="err" id="e-${name}"></p></div>`
 
@@ -34,23 +34,18 @@ const opening = (c: Content, k: Key) => `<section class="open open-${k}"><h1 dat
 /** Big links to other pages, each with a small drawing that shows under the pointer. */
 const ways = (c: Content, keys: ('services' | 'process' | 'build' | 'pricing')[], flow = '') => `<nav class="ways" aria-label="${esc(c.menu)}"${flow && ` data-flow="${flow}"`}>${keys.map((k) => `<a class="way" href="${ROUTES[c.lang][k]}" data-in><span class="way-name">${roll(c.nav[k])}</span><span class="way-text">${esc(c.rooms[k])}</span>${SIGNS[k]}</a>`).join('')}</nav>`
 
-/** A site being made while one reads: the stages on one side, and what the site looks like by then on the other. */
+/** Two things kept apart: how someone gets a site, step by step and from side to side, and how we build it, which moves sideways on a dark page of its own. */
 function journey(c: Content) {
-  const [brief, demo, decide, live] = c.process.steps, pic = (n: string, cls = '', w = 1280, h = 800) => `<img class="${cls}" src="/shots/making-${n}.webp" alt="" width="${w}" height="${h}" decoding="async">`
-  const words = (s: typeof brief) => `<h2>${esc(s.name)}</h2><p class="big"><span data-tick>${esc(s.big)}</span> <span class="big-of">${esc(s.small)}</span></p><p data-in>${s.you}</p><p data-in>${s.we}</p>`
-  const at = ['words', 'look', 'full', 'phone']
-  return `<section class="journey" id="process">
-  <div class="made-hold"><figure class="made" role="img" aria-label="${esc(c.process.scene)}"><div class="made-in" aria-hidden="true">
-    <div class="screen"><div class="note"><p class="note-ask">${esc(c.brief.message)}</p><p class="note-text">${esc(c.process.ask)}</p></div>${pic('words', 'l1')}${pic('look', 'l2')}${pic('full', 'l3')}<i class="scan"></i><img class="l5" src="/shots/wrenfield-2.webp" alt="" width="1280" height="800" decoding="async"></div>
-    ${pic('phone', 'phone', 780, 1600)}</div></figure><p class="small made-note">${esc(c.process.example)}</p></div>
-  <ol class="legs">
-    <li class="leg" data-at="0" data-thread>${words(brief)}</li>
-    <li class="leg" id="craft"><div data-thread>${words(demo)}</div>
-      <ol class="turns">${c.craft.steps.map((s, i) => `<li data-at="${i + 1}" data-thread><h3>${esc(s.name)}</h3><p data-in>${esc(s.text)}</p>${pic(at[i], 'turn-pic', i === 3 ? 780 : 1280, i === 3 ? 1600 : 800)}</li>`).join('')}</ol></li>
-    <li class="leg" data-at="5" data-thread>${words(decide)}</li>
-    <li class="leg" data-at="6" data-thread>${words(live)}</li>
-  </ol></section>
-<section class="arrived"><div class="globe" data-globe></div><a class="flood main" href="${ROUTES[c.lang].brief}"><i></i>${roll(c.hero.primary)}</a></section>`
+  const P = c.process, pic = (n: string, cls = '', w = 1280, h = 800) => `<img class="${cls}" src="/shots/${n}.webp" alt="" width="${w}" height="${h}" decoding="async">`, screen = (inner: string, more = '') => `<div class="made-in"><div class="screen">${inner}</div>${more}</div>`, phone = pic('making-phone', 'phone', 780, 1600)
+  const shown = [screen(`<div class="note"><p class="note-ask">${esc(c.brief.message)}</p><p class="note-text">${esc(P.ask)}</p></div>`), screen(pic('making-words') + pic('making-full', 'opens')), screen(pic('making-full') + pic('wrenfield-2', 'turns-in')), screen(pic('making-full'), phone)]
+  return `<section class="journey" id="process"><header class="chapter"><h2>${esc(P.getting)}</h2><p>${esc(P.gettingLead)}</p></header>
+  <ol class="legs">${P.steps.map((s, i) => `<li class="leg" data-thread><div class="leg-words"><h3>${esc(s.name)}</h3><p class="big"><span data-tick>${esc(s.big)}</span> <span class="big-of">${esc(s.small)}</span></p><p data-in>${s.you}</p><p data-in>${s.we}</p></div>
+    <figure class="step-pic pic-${i + 1}" aria-hidden="true">${shown[i]}${i ? '' : `<figcaption class="small">${esc(P.example)}</figcaption>`}</figure></li>`).join('')}</ol></section>
+<section class="arrived"><div class="globe" data-globe></div><a class="flood main" href="${ROUTES[c.lang].brief}"><i></i>${roll(c.hero.primary)}</a></section>
+<section class="making" id="craft"><div class="making-in"><header class="chapter"><h2>${esc(P.building)}</h2><p>${esc(P.buildingLead)}</p></header>
+  <div class="bench" role="img" aria-label="${esc(P.scene)}">${screen(pic('making-words') + pic('making-look', 'm1') + pic('making-full', 'm2'), phone)}</div>
+  <ol class="bench-steps">${c.craft.steps.map((s, i) => `<li data-make="${i}"><h3>${esc(s.name)}</h3><p>${esc(s.text)}</p>${pic('making-' + ['words', 'look', 'full', 'phone'][i], 'turn-pic', i === 3 ? 780 : 1280, i === 3 ? 1600 : 800)}</li>`).join('')}</ol>
+  <p class="rail" aria-hidden="true">${c.craft.steps.map((s) => `<span>${esc(s.name)}</span>`).join('')}</p></div></section>`
 }
 
 /** What stands between the header and the footer of each page. The section ids are counted by public/visits.js. */
@@ -64,7 +59,7 @@ function mains(c: Content): Record<Where, string> {
   <h1 data-near>${esc(c.hero.title)}</h1>
   <div class="hero-side"><p class="hero-text">${hot(c.hero.text, c.hero.hot)}</p><div class="hero-go"><a class="flood main" href="${r.brief}"><i></i>${roll(c.hero.primary)}</a><a class="flood" href="${r.work}"><i></i>${roll(c.hero.secondary)}</a></div></div>
   <p class="no-webgl" hidden>${esc(c.noWebgl)}</p></section>
-<section class="say" data-flow="0.52 0.74 0.95 1.03 1.045 1.045 1.03 0.8"><h2 data-fill>${say[0]} ${keys(c)} ${say[1]} ${flick} ${say[2]}</h2><p data-in>${esc(c.say.text)}</p></section>
+<section class="say" data-flow="0.52 0.74 0.95 1.03 1.045 1.045 1.03 0.8"><h2 data-fill>${say[0]} ${live(c, 'liquid')} ${say[1]} <br>${live(c, 'field')} ${say[2]}</h2><p data-in>${esc(c.say.text)}</p></section>
 <section class="peek" data-flow="0.12 0.02 0.3 0.86 0.978 0.978 0.978 0.978"><h2 class="peek-title" data-near>${esc(c.nav.work)}</h2>${(['glyphix', 'dewen', 'wrenfield'] as WorkId[]).map((id) => { const w = project(c, id); return `<article class="peek-one peek-${id}"><a ${caseLink(c, id)} data-cursor="${esc(c.cursor.open)}">${sheet(c, `/shots/${id}-0.webp`, c.screenLabel(w.name))}<span class="tag"><strong>${roll(w.name)}</strong><span>${esc(w.kind)}</span></span></a></article>` }).join('')}
   <a class="peek-all" href="${r.work}">${roll(c.allWork)}</a></section>
 ${ways(c, ['services', 'process', 'build', 'pricing'], '0.978 0.978')}

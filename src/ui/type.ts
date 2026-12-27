@@ -2,8 +2,6 @@
  * What titles do. Their letters open sideways from nothing, heavy at first and settling to their weight, and under the pointer they swell to the boldest
  * the typeface has, pushing their neighbours aside. The words stay ordinary text for search engines and for anyone who has them read out.
  */
-import { feel } from './feel'
-
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 const REST = 400, BOLD = 800
 const TITLES = 'main h1, main h2, main h3:not(.sr), .way-name, .next-name, .run-row span'
@@ -35,7 +33,7 @@ export function setupType() {
     // steps have their title in a button, projects in a link
     const box = el.querySelector<HTMLElement>(':scope > button, :scope > a') ?? el
     if (box.querySelector('.show') || box.classList.contains('sr') || !box.textContent?.trim()) return
-    const step = !!el.closest('[data-step], .faq, .stop, .run, .part-copy, .cost-one'), letters = split(box)
+    const step = !!el.closest('[data-step], .faq, .stop, .bench-steps, .run, .part-copy, .cost-one'), letters = split(box)
     const t: Title = { el: box, letters, w: new Float32Array(letters.length), on: new Float32Array(letters.length), size: parseFloat(getComputedStyle(box).fontSize), seen: false, up: false, live: false, fill: 'fill' in box.dataset }
     titles.push(t); byEl.set(box, t); box.classList.add('near'); if (step || t.fill) { t.up = t.live = true } else box.classList.add('shut'); io.observe(box)
   }
@@ -86,11 +84,10 @@ export function setupType() {
   document.addEventListener('flipped', (e) => { const el = e.target as HTMLElement, t = byEl.get(el); if (!t) return; t.letters = split(el); t.w = new Float32Array(t.letters.length); t.on = new Float32Array(t.letters.length); lines(t); t.live = true })
   document.addEventListener('flipping', (e) => { const t = byEl.get(e.target as HTMLElement); if (t) { t.live = false; t.letters = [] } })
 
-  document.addEventListener('click', (e) => { const s = (e.target as Element).closest?.('.inlay-switch'); if (s) { s.classList.toggle('flipped'); feel.play('press', 1) } })
   // the sentence on the home page fills in as it passes through the screen, its pictures opening on the way
   for (const t of titles) if (t.fill) {
     // the two things in it come a little after the words around them
-    const bits = [...t.el.querySelectorAll<HTMLElement>('.fill-w, .inlay')], late = bits.map((b, i) => i + (b.classList.contains('inlay-switch') ? 2.6 : b.classList.contains('inlay') ? 2 : 0)); t.el.classList.add('fill')
+    const bits = [...t.el.querySelectorAll<HTMLElement>('.fill-w, .inlay')], late = bits.map((b, i) => i + (b.classList.contains('inlay-field') ? 2.6 : b.classList.contains('inlay') ? 2 : 0)); t.el.classList.add('fill')
     const read = () => { const r = t.el.getBoundingClientRect(), p = (innerHeight * 0.88 - r.top) / (innerHeight * 0.12 + r.height * 0.8); bits.forEach((b, i) => b.classList.toggle('on', p * bits.length > late[i] + 0.4)) }
     addEventListener('scroll', read, { passive: true }); addEventListener('resize', read); read()
   }

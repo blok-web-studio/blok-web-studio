@@ -42,7 +42,7 @@ export type MakeAct = (k: Kit) => Act | Promise<Act>
 
 const ACTS: Record<string, () => Promise<{ default: MakeAct }>> = {
   terrain: () => import('./acts/terrain'), skeleton: () => import('./acts/skeleton'), thread: () => import('./acts/thread'),
-  dive: () => import('./acts/dive'), picture: () => import('./acts/picture'), towers: () => import('./acts/towers'), column: () => import('./acts/column'), word: () => import('./acts/word'), keys: () => import('./acts/keys'), rubik: () => import('./acts/rubik'),
+  dive: () => import('./acts/dive'), picture: () => import('./acts/picture'), towers: () => import('./acts/towers'), column: () => import('./acts/column'), word: () => import('./acts/word'), pill: () => import('./acts/pill'), rubik: () => import('./acts/rubik'),
 }
 const FOV = 26
 
@@ -130,7 +130,7 @@ export async function createStage(host: HTMLElement): Promise<Stage> {
       k.act.group.visible = seen
       if (!seen) continue
       // pictures may change their size as the page scrolls, which costs them nothing
-      if ((k.el.dataset.act === 'picture' || k.el.dataset.act === 'keys') && (Math.abs(r.width - k.w) > 0.4 || Math.abs(r.height - k.h) > 0.4)) { k.w = r.width; k.h = r.height; k.act.size(k.w, k.h, { w: vw, h: vh }) }
+      if ((k.el.dataset.act === 'picture' || k.el.dataset.act === 'pill') && (Math.abs(r.width - k.w) > 0.4 || Math.abs(r.height - k.h) > 0.4)) { k.w = r.width; k.h = r.height; k.act.size(k.w, k.h, { w: vw, h: vh }) }
       const cx = r.left + r.width / 2, cy = r.top + r.height / 2, p = k.pin?.getBoundingClientRect()
       k.act.group.position.set(cx - vw / 2, vh / 2 - cy, 0)
       more = k.act.step({ dt, time, pass: Math.min(1, Math.max(0, (vh - r.top) / (vh + r.height))), pin: p ? Math.min(1, Math.max(0, -p.top / Math.max(1, p.height - vh))) : 0, at: at && { x: at.x - cx, y: cy - at.y }, look: { x: lx, y: ly }, speed }) || more

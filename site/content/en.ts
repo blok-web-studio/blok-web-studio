@@ -99,10 +99,12 @@ export const en = {
   caseStudy: (name: string) => `How we made ${name}`,
   screenLabel: (name: string) => `Screens from ${name}`,
   process: {
+    /** The two parts of the page. */
+    getting: 'Getting your site', gettingLead: 'Four steps, and you decide in the third.', building: 'How we build it', buildingLead: 'This part is ours. It happens while your demo is being made.',
     /** Each stage: what it is called, how long or how much, what the visitor does and what we do. HTML in the last two. */
     steps: [
       { name: 'Send a brief', big: '1 to 4 hours', small: 'until we write back', you: '<b>You</b> answer four questions about your business and your site. Changed your mind? You can unsend it for an hour.', we: '<b>We</b> read it and write to your email address.' },
-      { name: 'Get a free demo', big: '1 to 2 weeks', small: 'until you can click through it', you: '<b>You</b> have nothing to do and nothing to pay.', we: '<b>We</b> build a working version of your site. It comes together in this order.' },
+      { name: 'Get a free demo', big: '1 to 2 weeks', small: 'until you can click through it', you: '<b>You</b> have nothing to do and nothing to pay.', we: '<b>We</b> build a working version of your site.' },
       { name: 'Decide', big: '$0', small: 'if you say no', you: '<b>You</b> try the demo in your browser. Keep it, change it or walk away.', we: '<b>We</b> make the changes. A business site comes with two rounds of them.' },
       { name: 'Go live', big: '1 year', small: 'of hosting, free', you: '<b>You</b> have a site that people can open.', we: '<b>We</b> finish it and put it online. After the first year, you <a href="/pricing/#care">pick a plan</a> or move the site elsewhere.' },
     ],

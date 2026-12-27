@@ -92,9 +92,11 @@ export const tr: Content = {
   caseStudy: (name) => `${name} nasıl yapıldı`,
   screenLabel: (name) => `${name} ekran görüntüleri`,
   process: {
+    /** The two parts of the page. */
+    getting: 'Sitenizi nasıl alırsınız', gettingLead: 'Dört adım. Kararı üçüncüde siz verirsiniz.', building: 'Biz nasıl yapıyoruz', buildingLead: 'Burası bizim işimiz. Demonuz hazırlanırken olanlar bunlar.',
     steps: [
       { name: 'Bize yazın', big: '1-4 saat', small: 'içinde yanıt', you: '<b>Siz</b> işletmeniz ve siteniz hakkında dört soruyu yanıtlarsınız. Vazgeçerseniz mesajınızı bir saat içinde geri alabilirsiniz.', we: '<b>Biz</b> okur, e-posta adresinize yazarız.' },
-      { name: 'Ücretsiz demonuzu alın', big: '1-2 hafta', small: 'içinde açıp gezin', you: '<b>Siz</b> hiçbir şey yapmaz, hiçbir şey ödemezsiniz.', we: '<b>Biz</b> sitenizin çalışan bir sürümünü kurarız. Site şu sırayla ortaya çıkar.' },
+      { name: 'Ücretsiz demonuzu alın', big: '1-2 hafta', small: 'içinde açıp gezin', you: '<b>Siz</b> hiçbir şey yapmaz, hiçbir şey ödemezsiniz.', we: '<b>Biz</b> sitenizin çalışan bir sürümünü kurarız.' },
       { name: 'Karar verin', big: '$0', small: 'hayır derseniz', you: '<b>Siz</b> demoyu tarayıcınızda denersiniz. Beğenin, değiştirin ya da vazgeçin.', we: '<b>Biz</b> değişiklikleri yaparız. Kurumsal sitede iki tur değişiklik var.' },
       { name: 'Yayına alın', big: '1 yıl', small: 'ücretsiz barındırma', you: '<b>Siz</b> herkesin açabildiği bir site sahibi olursunuz.', we: '<b>Biz</b> siteyi tamamlayıp yayınlarız. İlk yıldan sonra <a href="/tr/fiyatlar/#care">bir plan seçer</a> ya da siteyi başka yere taşırsınız.' },
     ],
