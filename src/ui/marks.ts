@@ -46,7 +46,7 @@ function draw(now: number) {
 export function mark(kind: Mark, x: number, y: number, k = 1, on?: Element | DOMRect, n = 0) {
   if (reduced || bits.length > 90) return
   if (!sheet) { sheet = document.createElement('canvas'); sheet.className = 'marks-sheet'; sheet.setAttribute('aria-hidden', 'true'); c = sheet.getContext('2d')! }
-  if (!raf) { dpr = Math.min(1.5, devicePixelRatio || 1); const w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr); if (sheet.width !== w || sheet.height !== h) { sheet.width = w; sheet.height = h } c.setTransform(dpr, 0, 0, dpr, 0, 0); raf = true; was = performance.now(); raw.frame(draw) }
+  if (!raf) { dpr = Math.min(1.5, devicePixelRatio || 1); const w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr); if (sheet.width !== w || sheet.height !== h) { sheet.width = w; sheet.height = h } sheet.style.width = innerWidth + 'px'; sheet.style.height = innerHeight + 'px'; c.setTransform(dpr, 0, 0, dpr, 0, 0); raf = true; was = performance.now(); raw.frame(draw) }
   // a page change empties the body, so the sheet is put back whenever it is needed
   if (!sheet.isConnected) document.body.append(sheet)
   const el = on instanceof Element ? on : null, dark = !!el?.closest('.foot, .making, .menu, .dark main, .p-process main'), main = dark ? IVORY : INK, red = el?.closest('.p-process main, .run, .top-brief, .pill.red') ? main : RED, few = k < 0.6

@@ -65,7 +65,7 @@ const LEAN = -1.02, VERT = /* glsl */ `
 
 const terrain: MakeAct = ({ env, phone, el }) => {
   const group = new THREE.Group(), tilt = new THREE.Group(); group.add(tilt)
-  const way = course(phone), rings = waves(4, 1.5), u = { uTime: { value: 0 }, uIn: { value: 0 }, uHigh: { value: 150 }, uBall: { value: new THREE.Vector3(0, 0, 200) }, uTail: { value: new THREE.Vector3(0, 0, 150) }, uRing: rings, uPour: { value: 0 }, uFar: { value: 500 }, uPull: { value: 0 }, uFlow: { value: 0 }, uFat: { value: 24 }, uRush: { value: 0 }, uLift: { value: 0 }, uOff: { value: new THREE.Vector2() }, uTilt: { value: new THREE.Matrix3() }, uHand: { value: new THREE.Vector4(0, 0, 1, 0) }, ...way.u }
+  const touch = matchMedia('(hover: none)').matches, way = course(phone), rings = waves(4, 1.5), u = { uTime: { value: 0 }, uIn: { value: 0 }, uHigh: { value: 150 }, uBall: { value: new THREE.Vector3(0, 0, 200) }, uTail: { value: new THREE.Vector3(0, 0, 150) }, uRing: rings, uPour: { value: 0 }, uFar: { value: 500 }, uPull: { value: 0 }, uFlow: { value: 0 }, uFat: { value: 24 }, uRush: { value: 0 }, uLift: { value: 0 }, uOff: { value: new THREE.Vector2() }, uTilt: { value: new THREE.Matrix3() }, uHand: { value: new THREE.Vector4(0, 0, 1, 0) }, ...way.u }
   const field = instanced(env, { ...u, uTiny: { value: 0 } }, VERT, 0.1, { glass: true }), crumbs = instanced(env, { ...u, uTiny: { value: 1 } }, VERT, 0.12, { glass: true, plain: true }); crumbs.mesh.castShadow = false
   // the shadow comes from plain blocks standing in the same places, which nobody sees
   const shade = instanced(env, { ...u, uTiny: { value: 0 } }, VERT, 0.5, { plain: true }); field.mesh.castShadow = false; (shade.mesh.material as THREE.Material).colorWrite = false; (shade.mesh.material as THREE.Material).depthWrite = false; shade.mesh.receiveShadow = false; group.add(field.mesh, crumbs.mesh, shade.mesh)
@@ -98,8 +98,9 @@ const terrain: MakeAct = ({ env, phone, el }) => {
     size(w, h) { W = w; H = h / Math.cos(LEAN) * 0.93; deal(W, H); u.uHigh.value = Math.min(190, Math.max(96, h * 0.34)); u.uBall.value.z = Math.max(130, w * 0.15); u.uTail.value.z = u.uBall.value.z * 0.8; tilt.position.y = -h * 0.06; u.uLift.value = tilt.position.y; settle() },
     settle, always: way.there,
     shadow: () => (u.uPour.value < 0.75 ? Math.max(W, 700) * 0.62 : 0),
-    press(x, y) { const p = onField(x, y); if (p) { rings.add(p.x, p.y); feel.play('wave', 1, x / W, { high: 0.5 + y / H }) } },
-    step({ dt, time, at, look, speed }) {
+    press(x, y) { if (touch) return; const p = onField(x, y); if (p) { rings.add(p.x, p.y); feel.play('wave', 1, x / W, { high: 0.5 + y / H }) } },
+    step({ dt, time, at: hand, look: seen, speed }) {
+      const at = touch ? null : hand, look = touch ? { x: 0, y: 0 } : seen
       // it takes a good screen and a half of scrolling, and never less than two seconds, however fast the page goes by. Far below it is simply done
       const deep = scrollY / innerHeight, goal = Math.min(1, Math.max(0, (deep - 0.04) / 1.55)), was = u.uPour.value, most = dt * (deep > 3.2 || deep < 0.02 ? 1.6 : 0.5); u.uPour.value += Math.max(-most * 1.6, Math.min(most, (goal - was) * (1 - Math.exp(-dt * 3.2)))); if (Math.abs(goal - u.uPour.value) < 0.0005) u.uPour.value = goal
       if (!way.there) u.uPour.value = 0

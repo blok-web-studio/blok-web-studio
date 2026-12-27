@@ -13,6 +13,7 @@ import { setupBrief } from './ui/brief'
 import { setupBuilder } from './ui/build'
 import { canDraw, flat, follow, reduced, showStills } from './ui/draw'
 import { setupDive } from './ui/dive'
+import { setupSwipe } from './ui/swipe'
 import { setupFaq } from './ui/faq'
 import { arrive, setupMenu, setupPassage } from './ui/frame'
 import { setupTicks } from './ui/flip'
@@ -95,6 +96,7 @@ function boot() {
   }
 
   setupDive((y) => goTo(y))
+  setupSwipe((y) => goTo(y, true))
 
   /* ---------- start ---------- */
   /** For public/visits.js, which counts how loading went. */

@@ -77,10 +77,27 @@ export async function createStage(host: HTMLElement): Promise<Stage> {
     return p
   }
 
-  interface Held { el: HTMLElement; pin: HTMLElement | null; act: Act | null; w: number; h: number; asked: boolean; late: [string, unknown][] }
-  const held: Held[] = [...document.querySelectorAll<HTMLElement>('[data-act]')].map((el) => ({ el, pin: el.closest<HTMLElement>('[data-pin]'), act: null, w: 0, h: 0, asked: false, late: [] }))
+  interface Held { el: HTMLElement; pin: HTMLElement | null; sticky: boolean; act: Act | null; w: number; h: number; asked: boolean; late: [string, unknown][] }
+  const held: Held[] = [...document.querySelectorAll<HTMLElement>('[data-act]')].map((el) => ({ el, pin: el.closest<HTMLElement>('[data-pin]'), sticky: false, act: null, w: 0, h: 0, asked: false, late: [] }))
   const paper = makeWake(phone)
   let vw = 1, vh = 1, dpr = Math.min(devicePixelRatio || 1, phone ? 1.75 : 1.5)
+  /*
+   * A finger scrolls the page before the next frame can be drawn, so a canvas that stays put has its scenes trailing behind the page.
+   * There it lies on the page and scrolls with it, a little taller than the screen, and it stays put only while something in view does.
+   * The flight through the work draws to the edges of the screen itself, and keeps to the plain way.
+   */
+  const rides = matchMedia('(hover: none)').matches && !document.querySelector('.dive')
+  let over = 0, high = 1, long = 0, laid = NaN
+  /** Whether it is standing still on the screen while the page scrolls past. */
+  const stuck = (k: Held) => { if (k.pin) { const p = k.pin.getBoundingClientRect(); return p.top < 1 && p.bottom > vh - 1 } return k.sticky && k.el.getBoundingClientRect().top <= parseFloat(getComputedStyle(k.el).top) + 1 }
+  /** Puts the canvas where this frame is drawn for. */
+  function place(y: number) {
+    if (!rides) return
+    const still = held.some((k) => { if (!k.act?.group.visible || !stuck(k)) return false; const r = k.el.getBoundingClientRect(); return r.bottom > 0 && r.top < vh })
+    const top = still ? y - over : Math.min(y - over, long - high), off = top - y
+    host.style.position = still ? 'fixed' : 'absolute'; host.style.transform = `translate3d(0,${(still ? -over : top).toFixed(1)}px,0)`
+    if (off !== laid) { laid = off; camera.setViewOffset(vw, vh, 0, off, vw, high) }
+  }
 
   async function open(k: Held) {
     k.asked = true
@@ -92,12 +109,15 @@ export async function createStage(host: HTMLElement): Promise<Stage> {
   }
   const fit = (k: Held) => { const r = k.el.getBoundingClientRect(); if (k.act && (Math.abs(r.width - k.w) > 1 || Math.abs(r.height - k.h) > 1)) { k.w = r.width; k.h = r.height; k.act.size(k.w, k.h, { w: vw, h: vh }) } }
   function measure() {
-    vw = host.clientWidth; vh = host.clientHeight; dpr = Math.min(dpr, Math.max(1, Math.sqrt(2.7e6 / (vw * vh)))); paper.size(vw, vh)
-    renderer.setPixelRatio(dpr); renderer.setSize(vw, vh)
+    host.style.height = ''; vw = host.clientWidth; vh = host.clientHeight; over = rides ? Math.round(vh * 0.08) : 0; high = vh + over * 2; long = document.body.offsetHeight; laid = NaN
+    if (rides) host.style.height = high + 'px'
+    for (const k of held) k.sticky = getComputedStyle(k.el).position === 'sticky'
+    dpr = Math.min(dpr, Math.max(1, Math.sqrt(2.7e6 / (vw * high)))); paper.size(vw, vh)
+    renderer.setPixelRatio(dpr); renderer.setSize(vw, high)
     camera.aspect = vw / vh; camera.position.z = vh / (2 * Math.tan((FOV * Math.PI) / 360)); camera.near = camera.position.z * 0.12; camera.far = camera.position.z * 11; camera.updateProjectionMatrix()
     for (const k of held) fit(k)
     for (const k of held) k.act?.settle?.()
-    wake()
+    place(scrollY); wake()
   }
 
   feel.tap = (x, y, k) => { paper.tap((x - vw / 2) * 1.115, (vh / 2 - y) * 1.115, k); wake() }
@@ -142,6 +162,7 @@ export async function createStage(host: HTMLElement): Promise<Stage> {
       more = k.act.step({ dt, time, pass: Math.min(1, Math.max(0, (vh - r.top) / (vh + r.height))), pin: p ? Math.min(1, Math.max(0, -p.top / Math.max(1, p.height - vh))) : 0, at: at && { x: at.x - cx, y: cy - at.y }, look: { x: lx, y: ly }, speed }) || more
       if (k.act.shadow?.() && r.bottom > -reach && r.top < vh + reach) shade = k
     }
+    place(y)
     if (shade) {
       const S = shade.act!.shadow!(), g = shade.act!.group.position, c = sun.shadow.camera
       sun.position.set(g.x - 520, g.y + 760, 1150); sun.target.position.copy(g)
