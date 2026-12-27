@@ -20,15 +20,15 @@ export const COST: Guide[] = [
     title: 'Small business website cost in 2026, with real prices | BLOK.',
     description: `What small studios publish for a small business website in 2026, from ${money(T.page)} to $4,000, what a site builder costs instead, and what moves the price.`,
     h1: 'What does a small business website cost?',
-    lead: `Small studios that print their prices ask between ${money(T.page)} and $4,000 for a site of one to ten pages. A site builder costs from about $17 a month and your own time.`,
+    lead: `Small studios that print their prices ask between ${money(T.page)} and $4,000 for a site of one to ten pages. A site builder costs from about $4 to $19 a month, paid by the year, and your own time.`,
     body: `
 <h2>Prices small studios publish</h2>
-<p>We read these on the studios' own pages on 27 December 2026. They are examples and not an average. Most studios publish nothing, and the ones that do tend to be small, like us.</p>
+<p>We read these on the studios' own pages on 27 December 2026. They are examples and not an average. Many studios publish nothing. We are a small one that does.</p>
 ${table('Published prices for small business websites', ['Studio', 'One page or a few', 'Up to ten pages'], [
   ['BLOK. (us)', `From ${money(T.page)}, one page`, `From ${money(T.business)}, up to six pages`],
   [by('inline', 'Inline Web Studio'), '$650, one page', '$2,800'],
-  [by('clearday', 'Clearday Studio'), '$750', '$1,250, up to five pages'],
-  [by('charlotte', 'Charlotte Web Design Studio'), 'From $1,200, three pages', 'From $2,400'],
+  [by('clearday', 'Clearday Studio'), '$750', '$1,950, up to fifteen pages'],
+  [by('charlotte', 'Charlotte Web Design Studio'), 'From $900, one page', 'From $2,400'],
   [by('light', 'Light Web Media'), 'From $2,500, up to six pages', 'From $4,000, with booking'],
 ])}
 <h2>What a site builder costs instead</h2>
@@ -51,7 +51,7 @@ ${list([
   'Whether you can take the site with you if you leave',
 ])}
 <h2>What ours includes</h2>
-<p>A one-page site from us starts at ${money(T.page)} and has up to six sections, a contact form, the basics search engines look for and one round of changes. A business site starts at ${money(T.business)} and has up to six pages, your Google Business profile set up and two rounds of changes. Both come with a free working demo before you decide, and a free first year of hosting.</p>`,
+<p>A one-page site from us starts at ${money(T.page)} and has up to six sections, a contact form, the basics search engines look for and one round of changes. A business site starts at ${money(T.business)} and has up to six pages, your Google Business profile set up if you meet customers in person, and two rounds of changes. Both come with a free working demo before you decide, and a free first year of hosting.</p>`,
     sources: [S.inline, S.clearday, S.charlotte, S.light, S.wix, S.squarespace],
     next: ['website-running-costs', 'website-builder-or-custom', 'how-to-choose-a-web-studio'],
   },
@@ -101,7 +101,7 @@ ${list([
     title: 'Website redesign cost in 2026, and when not to pay for one | BLOK.',
     description: 'What studios publish for a website redesign, from $500 to $5,000, why the old site changes the price, and the cheaper fixes to try first.',
     h1: 'What does a website redesign cost?',
-    lead: 'The small studios we checked publish $500 to $5,000. A redesign costs about as much as a new site of the same size, because most of it is one. What the old site adds is the work of moving it without losing the people who already find you.',
+    lead: 'The small studios we checked publish $500 to $5,000. A redesign can cost as much as a new site of the same size, because much of it is one. What the old site adds is the work of moving it without losing the people who already find you.',
     body: `
 <h2>What studios publish</h2>
 ${table('Published website redesign prices', ['Studio', 'What', 'Published price'], [
@@ -143,7 +143,7 @@ ${list([
     title: 'What a website costs to run every year | BLOK.',
     description: 'Domain, hosting, email and care: what each costs a year in 2026, the renewal prices that surprise people, and which bills you can do without.',
     h1: 'What does a website cost to run?',
-    lead: `A simple business site can run on about $100 to $350 a year for the domain, hosting and one email address. Paying a studio to look after it often costs more than all three. Ask for the second-year price before you sign anything.`,
+    lead: `A simple business site can run on about $120 to $340 a year for the domain, hosting and one email address. Managed WordPress can cost more. Paying a studio to look after it often costs more than all three. Ask for the second-year price before you sign anything.`,
     body: `
 <h2>The bills, one by one</h2>
 ${table('Yearly running costs of a website', ['Bill', 'Published prices, 27 December 2026', 'A year'], [
@@ -163,7 +163,7 @@ ${table('Published website care plans', ['Studio', 'What the plan covers', 'A mo
   ['BLOK. Care Plus', 'The same, plus an hour of edits', money(care.plus)],
   [by('light', 'Light Web Media'), 'Updates, backups, security and uptime', '$99'],
   [by('webcare', 'Web Care Studios'), 'Daily backups. Edits are paid by the hour', '$99'],
-  [by('wynne', 'Wynne Web Design'), 'Updates, backups and one small change', '$99'],
+  [by('wynne', 'Wynne Web Design'), 'Updates, backups and one small change, for WordPress sites', 'C$99'],
 ])}
 <h2>Do you need one?</h2>
 <p>It depends on what the site is made of. WordPress and its plugins need regular updates, because old versions are how sites get broken into. If nobody in your business will do that, pay someone.</p>
@@ -197,7 +197,7 @@ ${table('Three-year cost of builders and custom sites', ['Way', 'To start', 'Aft
   ['One-page site from us', `From ${money(T.page)}`, `From ${money(T.page + care.hosting * 24)}`],
   ['Business site from us', `From ${money(T.business)}`, `From ${money(T.business + care.hosting * 24)}`],
 ])}
-<p>Ours includes two years of hosting at ${money(care.hosting)} a month, since the first year is free. A domain is extra in every row after the first year. The builders do not count your hours, and that is the number that decides it.</p>
+<p>Ours includes two years of hosting at ${money(care.hosting)} a month, since the first year is free. A domain is not in our prices or in Webflow’s plans. Squarespace and WordPress.com include one for the first year on annual plans, and charge for it after that. The builders do not count your hours, and that is the number that decides it.</p>
 <h2>A builder is the right choice if</h2>
 ${list([
   `You have less than ${money(T.page)} to spend`,

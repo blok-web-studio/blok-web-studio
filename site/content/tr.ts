@@ -7,8 +7,8 @@ const both = (n: number) => `${money(n, 'tr-TR')} (${lira(n)})`
 export const tr: Content = {
   lang: 'tr',
   path: '/tr/',
-  title: 'BLOK. | Blok blok kurulan web siteleri',
-  description: `BLOK. İstanbul’da bir web tasarım stüdyosu. Sitenizin çalışan demosunu 1-2 haftada ücretsiz görün, sonra karar verin. Tek sayfalık site ${both(PRICES.tiers.page)} fiyatla başlar.`,
+  title: 'Web tasarım ve 3D web sitesi, İstanbul | BLOK.',
+  description: `İstanbul’dan web tasarım ve 3D web sitesi. Çalışan demonuzu 1-2 haftada ücretsiz görün, sonra karar verin. Tek sayfa ${money(PRICES.tiers.page, 'tr-TR')}’dan başlar.`,
   ogAlt: 'Binlerce küçük parlak bloktan kurulmuş BLOK. yazısı ve kırmızı bir nokta',
   skip: 'İçeriğe geç',
   menu: 'Menü',
@@ -65,7 +65,7 @@ export const tr: Content = {
   },
   services: [
     { tier: 'page', name: 'Tek sayfalık site', text: 'Bulunması ve kolayca ulaşılması gereken işletmeler için. En fazla altı bölüm, iletişim formu, arama motorları için temel ayarlar ve bir tur değişiklik.' },
-    { tier: 'business', name: 'Kurumsal site', text: 'En fazla altı sayfa, Google İşletme Profili kurulumu ve iki tur değişiklik.' },
+    { tier: 'business', name: 'Kurumsal site', text: 'En fazla altı sayfa, müşterilerle yüz yüze görüşüyorsanız Google İşletme Profili kurulumu ve iki tur değişiklik.' },
     { tier: 'interactive', name: 'Etkileşimli 3D', text: 'Ziyaretçilerinizin çevirebildiği, açabildiği ya da kaydırarak gezdiği bir 3D sahne. Telefonlar için daha hafif bir sürümü de var. İki tur değişiklik dahil.' },
     { tier: 'custom', name: 'Mağazalar ve web uygulamaları', text: 'Online mağaza, randevu, yönetim paneli ve müşteri hesapları. Ne yapması gerektiğini öğrenince fiyat veriyoruz. İki tur değişiklik dahil.' },
   ],

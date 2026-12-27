@@ -70,7 +70,7 @@ export const PAGES: Page[] = [
 <figure>${shot('wrenfield', 0, 'The opening of the Wrenfield demo: a furnished living room in 3D beside the words Rooms we would like to live in')}<figcaption>Wrenfield is a demo concept. The company is made up, the site works.</figcaption></figure>
 <h2>Keeping it fast</h2>
 ${table('Weight of our 3D demo sites', ['Site', 'What is in 3D', 'Loaded in the first seconds'], [
-  [out(WORK_URLS.glyphix, 'Glyphix'), 'Shapes made by code', '0.24 MB'], [out(WORK_URLS.dewen, 'DEWEN'), 'Skincare bottles made by code', '0.61 MB'], [out(WORK_URLS.wrenfield, 'Wrenfield'), 'Rooms of modelled furniture, 3.1 MB of it models', '3.9 MB'],
+  [out(WORK_URLS.dewen, 'DEWEN'), 'Skincare bottles made by code', '0.61 MB'], [out(WORK_URLS.wrenfield, 'Wrenfield'), 'Rooms of modelled furniture, 3.1 MB of it models', '3.9 MB'],
 ])}
 <p>We measured these on 27 December 2026, on a laptop and at phone size. The middle home page on the web weighs 2.9 MB on a computer, as <a href="/guides/does-3d-slow-a-website/">our guide on 3D and speed</a> shows.</p>
 <p>We model in Blender and compress the files. The 3D code of our own home page is under 200 KB, and the page can be read while it loads.</p>
@@ -99,12 +99,12 @@ ${faq([
     about: { '@type': 'Thing', name: '3D website cost' },
     body: `
 <h2>Prices studios publish</h2>
-<p>Few studios print their prices. We read these on their own pages on 26 December 2026. The studios sell different things, so compare what is included before you compare the numbers.</p>
+<p>These are prices we found published. We read them on the studios’ own pages on 26 December 2026. The studios sell different things, so compare what is included before you compare the numbers.</p>
 ${table('Published 3D website prices', ['Who', 'What', 'Published price'], [
   ['BLOK. (us)', 'Site with an interactive 3D scene', `From ${money(T.interactive)}`],
   [out('https://causeandeffectsp.pages.dev/blog/3d-website-design-cost/', 'Cause &amp; Effect'), 'Adding basic 3D to an existing site, by that studio’s own estimate', '$5,000 to $25,000'],
   [out('https://dribbble.com/riotters/services', 'Riotters'), 'Three.js or WebGL website, 8 weeks', 'From $15,000'],
-  [out('https://www.utsubo.com/blog/premium-website-cost-budget-guide', 'Utsubo'), 'Site with a focused 3D opening scene', '$20,000 to $50,000'],
+  [out('https://www.utsubo.com/blog/premium-website-cost-budget-guide', 'Utsubo'), 'Custom site of about 10 to 30 pages, which can include a 3D opening scene', '$20,000 to $50,000'],
   [out('https://www.utsubo.com/blog/premium-website-cost-budget-guide', 'Utsubo'), 'Full 3D world', '$100,000 to $200,000'],
 ])}
 <p>Our starting price covers one interactive scene, modelled and built for you, on a site of your own design. More models, more interaction or a shop behind it raise the price. Tell us what you need and we will quote it.</p>
@@ -155,7 +155,7 @@ ${table('Published 3D website prices', ['Who', 'What', 'Published price'], [
 <p>${out(WORK_URLS.wrenfield, 'Wrenfield')} is our demo furniture company. You pick a room size, drag furniture into place, change the materials, and the parts list and sample price follow. You can copy a link that opens the same room for someone else.</p>
 <figure>${shot('wrenfield', 3, 'The Wrenfield demo, a furniture site with 3D rooms')}<figcaption>Wrenfield is made up. The configurator works.</figcaption></figure>
 <h2>What it costs</h2>
-<p>We start at ${money(T.interactive)} for one product people can change in 3D, and at ${money(T.custom)} when it also takes the order. Most companies that publish a price sell to larger businesses. We read these on their own pages on 26 December 2026.</p>
+<p>We start at ${money(T.interactive)} for one product people can change in 3D, and at ${money(T.custom)} when it also takes the order. The other prices here are far higher than ours. We read these on their own pages on 26 December 2026.</p>
 ${table('Published configurator prices', ['Who', 'What', 'Published price'], [
   ['BLOK. (us)', 'One product, options shown in 3D', `From ${money(T.interactive)}`],
   ['BLOK. (us)', 'Configurator that takes orders', `From ${money(T.custom)}`],
@@ -226,7 +226,7 @@ ${faq([
     lang: 'tr',
     name: '3D web sitesi ve fiyatları',
     title: '3D web sitesi: örnekler ve fiyatlar | BLOK.',
-    description: `Ziyaretçinin çevirip açabildiği 3D ürünler ve sahneler olan web siteleri. ${money(T.interactive, 'tr-TR')} (${lira(T.interactive)}) fiyatla başlar, çalışan demo ücretsiz.`,
+    description: `Ziyaretçinin çevirip açabildiği 3D ürünler ve sahneler içeren web siteleri. Fiyatlar ${money(T.interactive, 'tr-TR')} (${lira(T.interactive)}) tutarından başlar, çalışan demo ücretsizdir.`,
     h1: '3D web sitesi',
     lead: 'Ziyaretçinin ürünü çevirip açabildiği, bir odanın içinde gezebildiği siteler yapıyoruz. Ödeme yapmadan önce çalışan demoyu görürsünüz.',
     action: ['Örneği açın', WORK_URLS.wrenfield],
@@ -242,14 +242,14 @@ ${faq([
 <li><strong>${out(WORK_URLS.wrenfield, 'Wrenfield')}:</strong> Kurgusal bir mobilya firması. Oda ölçüsünü seçin, mobilyaları yerleştirin, malzemeyi değiştirin, örnek fiyat değişsin.</li>
 <li><strong>${out(WORK_URLS.dewen, 'DEWEN')}:</strong> Kurgusal bir cilt bakım mağazası. Şişeyi sürükleyip çevirin, ürünü açın, sepete ekleyin.</li>
 </ul>
-<figure>${shot('wrenfield', 0, 'Wrenfield demosunun açılışı: 3D döşenmiş bir oturma odası')}<figcaption>Wrenfield gerçek bir firma değil, demosu ise çalışıyor. Örnek siteler İngilizcedir.</figcaption></figure>
+<figure>${shot('wrenfield', 0, 'Wrenfield demosunun açılışı: 3D döşenmiş bir oturma odası')}<figcaption>Wrenfield gerçek bir firma değil, ama demosu çalışıyor. Örnek siteler İngilizcedir.</figcaption></figure>
 <h2>3D web sitesi fiyatları</h2>
 ${table('3D web sitesi başlangıç fiyatları', ['Site', 'Ne içerir', 'Başlangıç'], [
   ['Etkileşimli 3D site', 'Çevrilen, açılan ya da kaydırdıkça ilerleyen bir 3D sahne ve telefonlar için hafif sürümü', `${money(T.interactive, 'tr-TR')} (${lira(T.interactive)})`],
   ['Sipariş alan 3D site', 'Ürün seçici, online mağaza, rezervasyon ya da müşteri hesapları', `${money(T.custom, 'tr-TR')} (${lira(T.custom)})`],
 ])}
 <p>Fiyatlar dolar üzerindendir. Lira karşılıkları Merkez Bankası’nın ${LIRA.date.split('-').reverse().join('.')} tarihli kuruyla hesaplanmış tahminlerdir.</p>
-<p>3D olmayan siteler daha ucuzdur. ${out('https://armut.com/fiyatlari/web-tasarim_718', 'Armut')}, web tasarım için ortalama 3.800 TL ile 111.110 TL arasını gösteriyor (26 Aralık 2026). Bizim tek sayfalık sitemiz ${money(T.page, 'tr-TR')} (${lira(T.page)}) fiyatla başlar.</p>
+<p>3D olmayan siteler daha ucuzdur. ${out('https://armut.com/fiyatlari/web-tasarim_718', 'Armut')}, web tasarım için ortalama 3.750 TL ile 111.110 TL arasını gösteriyor (27 Aralık 2026). Bizim tek sayfalık sitemiz ${money(T.page, 'tr-TR')} (${lira(T.page)}) fiyatla başlar.</p>
 <h2>Fiyatı ne değiştirir</h2>
 <ul>
 <li><strong>Model sayısı.</strong> Bir şişe küçük iştir, altı kumaşta yirmi sandalye büyük iştir.</li>
