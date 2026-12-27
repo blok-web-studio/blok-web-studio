@@ -44,7 +44,7 @@ export function setupSound() {
     if (!on || !ctx || ctx.state !== 'running' || document.hidden) return
     const t = ctx.currentTime + 0.004, clock = performance.now() / 1000; if (clock - (last[what] ?? -9) < (REST[what] ?? 0.08)) return
     // measured on the clock of the page: the audio one starts anew whenever the sound is switched on again
-    last[what] = clock
+    last[what] = clock; feel.kick = Math.min(1, feel.kick + (what === 'tick' || what === 'hover' ? 0.25 : 0.6) * k)
     if (what === 'block') thock(t, 0.16 + 0.3 * k, pan * 1.4)
     else if (what === 'drop') { thock(t, 0.75, pan, 0.72); for (let i = 1; i < 6; i++) thock(t + i * 0.052 + Math.random() * 0.02, 0.34 - i * 0.045, pan + (Math.random() - 0.5), 1.05 + i * 0.05) }
     else if (what === 'turn') { noise('bandpass', 700, 1500, 1.2, t, 0.05, 0.09 * k, 0.12, 0.35); thock(t + 0.17, 0.55 * k, 0.35, 0.92) }

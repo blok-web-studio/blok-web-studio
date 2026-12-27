@@ -21,6 +21,7 @@ import { setupMotion } from './ui/motion'
 import { setupCursor } from './ui/cursor'
 import { refresh, setupSound } from './ui/sound'
 import { setupStretch } from './ui/stretch'
+import { setupDrop } from './ui/drop'
 import { setupLean } from './ui/lean'
 import { began, setupTurns } from './ui/turn'
 import { feel } from './ui/feel'
@@ -98,7 +99,7 @@ function boot() {
   const report = (outcome: 'shown' | 'no_webgl' | 'load_error' | 'reduced_motion') => performance.mark('scene:' + outcome, { startTime: performance.now() - began })
   /** Everything that moves in the page itself, once it can be seen. */
   function animate() { setupType(); setupTicks(); setupMotion() }
-  setupCursor(); setupLean(); refresh(); setupStretch(() => stage?.wake())
+  setupCursor(); setupLean(); refresh(); setupDrop(); setupStretch(() => stage?.wake())
   function without(able: boolean) {
     root.classList.remove('has-world'); stage = null; loader?.end(); root.classList.remove('loading')
     // reduced motion is a choice, so only a browser that cannot draw gets an explanation
