@@ -52,7 +52,8 @@ const thread: MakeAct = ({ env, el, phone }) => {
   function lay(w: number, h: number) {
     H = h; const box = el.getBoundingClientRect(), vh = innerHeight, all: THREE.Vector3[] = []
     const px = (x: number, y: number, z = 0) => new THREE.Vector3((x - 0.5) * w, h / 2 - y, z)
-    const S = phone || w < 860 ? w * 0.26 : Math.min(w * 0.15, vh * 0.27), cx = w < 860 ? 0.5 : 0.71, cy = w < 860 ? vh * 0.7 : vh * 0.56, c = px(cx, cy)
+    const stacked = w < 860 && !(vh <= 500 && w > vh) // a phone on its side has room beside the title
+    const S = stacked ? w * 0.26 : Math.min(w * 0.15, vh * 0.27), cx = stacked ? 0.5 : 0.71, cy = stacked ? vh * 0.7 : vh * 0.56, c = px(cx, cy)
     for (const p of LETTER) all.push(p.clone().multiplyScalar(S).add(c))
     const n0 = all.length, route = [all[n0 - 2].clone(), all[n0 - 1].clone().add(new THREE.Vector3(S * 0.04, S * 0.24, 0))]
     route.push(px(cx + (S / w) * 1.75, cy - S * 0.5), px(cx + (S / w) * 1.9, cy + S * 0.7))

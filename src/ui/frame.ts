@@ -31,7 +31,7 @@ export function setupMenu() {
   }
   /** One closed outline, drawn clockwise from the upper left. */
   function outline() {
-    const x = clamp(left.x, 0, W - B), h = B / 2, wide = near - x, give = column ? 1.4 : 1, R = Math.min(B * 0.5, 26), f = (v: number) => v.toFixed(1)
+    const x = clamp(left.x, 0, W - B), h = B / 2, wide = near - x, give = Math.max(column ? 1.4 : 1, (H - B) / Math.max(1, near - edge)), R = Math.min(B * 0.5, 26), f = (v: number) => v.toFixed(1)
     // there is only as much of the lower part as there is room beside the buttons
     const drop = clamp(right.x - B, 0, Math.max(0, wide * give)), yr = B + drop, yl = B + clamp(far.x - B, 0, Math.max(0, wide * give)), sag = clamp(right.v * 0.03 + (right.x - far.x) * 0.1, -34, 52)
     // a short side is all corner and has nothing to bend
