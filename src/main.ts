@@ -119,7 +119,7 @@ function boot() {
     stage = made; if (era !== pages) { made.close(); return }
     if (build) stage.tell(skeleton, 'parts', build.parts())
     stage.tell(wordBox, 'step', answered); if (sent) stage.tell(wordBox, 'finish', true)
-    if (matchMedia('(hover: hover)').matches) lenis = new LenisClass({ lerp: 0.085, autoRaf: true })
+    if (matchMedia('(hover: hover)').matches) lenis = new LenisClass({ lerp: 0.07, wheelMultiplier: 0.6, autoRaf: true })
     if (loader) { land(); animate() } else if (root.classList.contains('arriving')) { land(); arrive(); setTimeout(animate, 350) }
     loader?.end(); report('shown'); brief?.stepped()
     follow(() => stage)

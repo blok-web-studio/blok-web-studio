@@ -95,7 +95,7 @@ export function setupSound() {
   let over: Element | null = null
   raw.on(document, 'pointerover', (e: PointerEvent) => { const t = (e.target as Element).closest?.('a, button, label, summary, .chip'); if (t !== over) { over = t ?? null; if (t) feel.play('hover', 1, pan(e)) } }, { passive: true })
   raw.on(document, 'pointerdown', (e: PointerEvent) => { if ((e.target as Element).closest?.('a, button, label, summary')) feel.play('press', 1, pan(e)) }, { passive: true })
-  raw.on(document, 'input', (e: Event) => { if (e.target instanceof HTMLTextAreaElement || (e.target instanceof HTMLInputElement && e.target.type !== 'radio')) feel.play('block', 0.6) })
+  raw.on(document, 'input', (e: Event) => { if (e.target instanceof HTMLTextAreaElement || (e.target instanceof HTMLInputElement && e.target.type !== 'radio')) { const was = feel.kick; feel.play('block', 0.6); feel.kick = Math.max(was, Math.min(feel.kick, 0.05)) } }) // writing is heard, and hardly shown
   show(); refresh = show
 }
 /** Shows the state on the button of a page that has just come. */
