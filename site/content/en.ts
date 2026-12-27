@@ -4,7 +4,7 @@ export const en = {
   lang: 'en',
   path: '/',
   title: 'Custom and interactive 3D websites | BLOK.',
-  description: 'BLOK. designs and builds custom websites, online shops and interactive 3D for businesses worldwide. See a free working demo of your site in 1 to 2 weeks, then decide.',
+  description: 'BLOK. designs and builds custom websites, online shops and interactive 3D for businesses worldwide. See a free working demo in 1 to 2 weeks, then decide.',
   ogAlt: 'The word BLOK. built from thousands of small glossy blocks, with a red full stop',
   skip: 'Skip to content',
   menu: 'Menu',
@@ -67,7 +67,7 @@ export const en = {
   },
   services: [
     { tier: 'page', name: 'One-page site', text: 'For a business people need to find and contact. Up to six sections, a contact form, the basics search engines look for, and one round of changes.' },
-    { tier: 'business', name: 'Business site', text: 'Up to six pages, your Google Business profile set up, and two rounds of changes.' },
+    { tier: 'business', name: 'Business site', text: 'Up to six pages, a Google Business profile if you meet customers in person, and two rounds of changes.' },
     { tier: 'interactive', name: 'Interactive 3D', text: 'A 3D scene your visitors can turn, open or scroll through, with a lighter version for phones. Two rounds of changes.' },
     { tier: 'custom', name: 'Shops and web apps', text: 'Online stores, bookings, dashboards and customer accounts. Two rounds of changes. We quote once we know what it has to do.' },
   ],

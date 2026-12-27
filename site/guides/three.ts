@@ -5,7 +5,7 @@ const S = {
   spline: ['https://spline.design/pricing', 'Spline, prices'], code: ['https://docs.spline.design/exporting-your-scene/web/exporting-as-code', 'Spline, exporting a scene as code'],
   webflow: ['https://webflow.com/pricing', 'Webflow, prices'], native: ['https://webflow.com/integrations/spline', 'Webflow, Spline scenes on a Webflow page'], list: ['https://webflow.com/list/3d', 'Webflow, ten 3D templates'],
   framer: ['https://www.framer.com/pricing', 'Framer, prices'], framer3d: ['https://www.framer.com/blog/3d-objects/', 'Framer, 3D objects on a page'],
-  wix: ['https://support.wix.com/en/article/studio-editor-request-adding-3d-models-and-elements', 'Wix Studio, on adding 3D models'], readymag: ['https://blog.readymag.com/3d-in-readymag/', 'Readymag, 3D in Readymag'],
+  wix: ['https://support.wix.com/en/article/studio-editor-request-adding-3d-models-and-elements', 'Wix Studio, on adding 3D models'], readymag: ['https://blog.readymag.com/3d-in-readymag/', 'Readymag, 3D in Readymag'], readymagPrice: ['https://readymag.com/pricing', 'Readymag, prices'], wixPrice: ['https://www.wix.com/studio/plans', 'Wix Studio, plans'],
   license: ['https://raw.githubusercontent.com/mrdoob/three.js/dev/LICENSE', 'Three.js, its licence'],
   lemon: ['https://lemon.io/hire/three-js-developers/', 'Lemon.io, Three.js developers and rates'], utsubo: ['https://www.utsubo.com/blog/top-threejs-agencies', 'Utsubo, Three.js agencies and budgets'],
   toptal: ['https://www.toptal.com/developers/three-js', 'Toptal, Three.js developers'], forum: ['https://discourse.threejs.org/c/jobs/9', 'Three.js forum, jobs'],
@@ -18,21 +18,21 @@ export const THREE: Guide[] = [
     title: '3D website builders compared: prices and limits | BLOK.',
     description: 'Spline, Webflow, Framer, Wix Studio, Readymag and Three.js compared: what each can do in 3D, what it costs, and when a template is enough.',
     h1: 'Which 3D website builder should you use?',
-    lead: 'Spline to make the scene, and Webflow or Framer to build the page around it. That is the shortest way to a 3D website without code, and it costs from about $35 a month. If visitors should change a product or order it, you need code.',
+    lead: 'Spline to make the scene, and Webflow or Framer to build the page around it. That is the shortest way to a 3D website without code, and it costs from about $22 a month, paid by the year. If visitors should change a product or order it, you need code.',
     body: `
 <h2>The tools compared</h2>
 <p>We build with Three.js and sell custom sites, so weigh that as you read. We read the prices on the makers' own pages on 27 December 2026.</p>
 ${table('Tools for making a 3D website', ['Tool', 'What it does in 3D', 'Price', 'Good to know'], [
-  [by('spline', 'Spline'), 'You model, light and animate a scene in the browser', 'Free, or from $12 a month paid by the year', 'Free exports carry a watermark. Embeds without one, and code to download, start with Pro at $25'],
+  [by('spline', 'Spline'), 'You model, light and animate a scene in the browser', 'Free, or from $12 a month paid by the year', 'Free exports carry a watermark, which Hobby at $12 removes. Code to download starts with Pro at $25'],
   [by('webflow', 'Webflow'), `Has ${by('native', 'an element for Spline scenes')}, and can move them as you scroll`, 'From $15 a month paid by the year', 'Webflow passes on Spline’s advice: one or two scenes on a page'],
-  [by('framer', 'Framer'), `Shows ${by('framer3d', 'a Spline scene in an embed')}`, 'From $10 a month', 'Pro costs $30'],
-  ['Wix Studio', `${by('wix', 'No 3D element of its own')}. A scene goes in as an embedded page`, 'We could not read a price', 'The scene lives in a frame, apart from the rest of the page'],
-  ['Readymag', `${by('readymag', 'A row of pictures that turns as you scroll')}, or a Spline embed`, 'We could not read a price', 'The pictures look like 3D but cannot be turned freely'],
+  [by('framer', 'Framer'), `Shows ${by('framer3d', 'a Spline scene in an embed')}`, 'From $10 a month paid by the year', 'Pro costs $30'],
+  ['Wix Studio', `${by('wix', 'No 3D element of its own')}. A scene goes in as an embedded page`, 'From 100.79 TL a month paid by the year, as shown to us in Turkey', 'The scene lives in a frame, apart from the rest of the page'],
+  ['Readymag', `${by('readymag', 'A row of pictures that turns as you scroll')}, or a Spline embed`, 'Free, or from $14 a month paid by the year', 'The pictures look like 3D but cannot be turned freely'],
   ['Three.js', 'Everything a browser can draw', `${by('license', 'Free')}`, 'It is a code library. You need a developer'],
 ])}
 <h2>A 3D editor is not a website builder</h2>
 <p>People search for one tool and need two. Spline makes the object. Webflow, Framer or Wix make the page it stands on, with the text, the menu and the form. So count both prices.</p>
-<p>Spline Pro with Webflow Basic comes to $40 a month, paid by the year. With Framer Basic it is $35.</p>
+<p>Spline Hobby with Framer Basic comes to $22 a month, paid by the year. With Webflow Basic it is $27. Spline Pro, which adds code to download, costs $13 more.</p>
 <h2>Template or your own design?</h2>
 <p>${by('list', 'Webflow’s own list of 3D templates')} runs from $29 to $79. For that you get a finished layout and a scene that somebody else thought of.</p>
 ${list([
@@ -48,16 +48,15 @@ ${list([
   'Phones. You need a lighter scene for them, and control over when it loads.',
 ])}
 <h2>What built 3D sites weigh</h2>
-<p>We opened our three demo sites on 27 December 2026 and added up what the browser received in the first few seconds.</p>
+<p>We opened our two demo sites on 27 December 2026 and added up what the browser received in the first few seconds.</p>
 ${table('Weight of our demo sites', ['Site', 'What is in 3D', 'Size', 'Of that, 3D models'], [
-  [out(WORK_URLS.glyphix, 'Glyphix'), 'Shapes made by code', '0.24 MB', 'None'],
   [out(WORK_URLS.dewen, 'DEWEN'), 'Skincare bottles made by code', '0.61 MB', 'None'],
   [out(WORK_URLS.wrenfield, 'Wrenfield'), 'Rooms full of modelled furniture', '3.9 MB', '3.1 MB'],
 ])}
 <p>The models are the weight. Before you publish a scene from any tool, open the page, press F12, look at Network and read the total. <a href="/guides/does-3d-slow-a-website/">Does 3D slow a website?</a> explains what a good number is.</p>
 <h2>When you do not need us</h2>
 <p>If one scene for mood is all you want, use Spline and a builder. It costs less than our ${money(T.interactive)}, and you can change it yourself. Write to us when the 3D has to do something: turn into a price, follow a rule, take an order.</p>`,
-    sources: [S.spline, S.code, S.webflow, S.native, S.list, S.framer, S.framer3d, S.wix, S.readymag, S.license],
+    sources: [S.spline, S.code, S.webflow, S.native, S.list, S.framer, S.framer3d, S.wix, S.wixPrice, S.readymag, S.readymagPrice, S.license],
     next: ['does-3d-slow-a-website', 'website-builder-or-custom', '/3d-website-cost/'],
   },
   {

@@ -28,7 +28,7 @@ ${list([
   'The words "modern", "clean" and "professional". Nobody has ever asked for an old, dirty, amateur website',
 ])}
 <h2>Send it to us</h2>
-<p>Our <a href="/brief/">brief form</a> asks four questions: what you need, your budget, what your business does and what the site should do for it, and who we should write to. Paste your page into the third one. If you change your mind, you can take the brief back for an hour.</p>`,
+<p>Our <a href="/brief/">brief form</a> asks four questions: what you need, your budget, what your business does and what the site should do for it, and who we should write to. Paste your page into the third one. It takes up to 2,000 characters. You can take the brief back for an hour, unless we have already started on it.</p>`,
     next: ['what-a-small-business-website-needs', 'how-to-choose-a-web-studio', 'how-the-free-demo-works'],
   },
   {
@@ -48,7 +48,7 @@ ${table('What a small business website needs', ['What', 'The question it answers
   ['The usual question', 'Yes, but what about...?', 'Answering what you wish they asked'],
 ])}
 <h2>An order that works</h2>
-<p>People decide in this order, so put the page in this order: what it is, what it looks like, what it costs, why you, then how to start. Repeat the way to contact you at the top and at the end.</p>
+<p>A sensible order follows the visitor’s questions: what it is, what it looks like, what it costs, why you, then how to start. Repeat the way to contact you at the top and at the end.</p>
 <p>You can try it with your own sections: <a href="/build/">lay out your site</a>, move the blocks around and see what a site like that starts at.</p>
 <h2>What you can skip</h2>
 ${list([
@@ -98,7 +98,7 @@ ${list([
 <h2>How to be finished sooner</h2>
 ${list([
   'Name one person who decides.',
-  'Collect text, photos and passwords before the start. <a href="/guides/how-to-write-a-website-brief/">The brief template</a> has a line for each.',
+  'Collect text, photos and passwords before the start. <a href="/guides/how-to-write-a-website-brief/">The brief template</a> lists what to gather. Keep passwords out of the brief itself.',
   'Give all your comments at once, in one list, in order of importance.',
   'Open with less. A good first page now is better than seven pages in spring.',
   'Start the slow paperwork first: payment accounts, domain transfers, permissions.',
@@ -197,7 +197,7 @@ ${list([
 <figure>${shot('dewen', 2, 'A bottle in the DEWEN demo with its ingredients, price and an Add to bag button beside it')}<figcaption>DEWEN is our demo of a skincare shop. The company is made up. You can turn the bottles.</figcaption></figure>
 <h2>What it costs</h2>
 <p>Ours starts at ${money(T.interactive)}. <a href="/3d-website-cost/">What a 3D website costs</a> compares that with other studios, some of them many times higher, and explains why.</p>`,
-    sources: [['https://changelog.shopify.com/posts/shop-adds-3d-and-augmented-reality-ar-previews', 'Shopify, 3D previews in Shop, May 2022'], ['https://www.shopify.com/blog/3d-ecommerce', 'Shopify, 3D in online shops'], ['https://ama.org/2021/04/20/augmented-reality-in-retail-and-its-impact-on-sales-2', 'American Marketing Association, on Tan, Chandukala and Reddy']],
+    sources: [['https://ink.library.smu.edu.sg/lkcsb_research/6696', 'Singapore Management University, the paper by Tan, Chandukala and Reddy'], ['https://changelog.shopify.com/posts/shop-adds-3d-and-augmented-reality-ar-previews', 'Shopify, 3D previews in Shop, May 2022'], ['https://www.shopify.com/blog/3d-ecommerce', 'Shopify, 3D in online shops'], ['https://ama.org/2021/04/20/augmented-reality-in-retail-and-its-impact-on-sales-2', 'American Marketing Association, on Tan, Chandukala and Reddy']],
     next: ['/3d-website-cost/', 'does-3d-slow-a-website', '/3d-product-configurator/'],
   },
   {
@@ -239,7 +239,7 @@ ${list([
   `Visitors who asked their device for ${out('https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion', 'less motion')} get a page that stands still.`,
 ])}
 <h2>Does speed matter for sales?</h2>
-<p>A ${out('https://web.dev/case-studies/milliseconds-make-millions', 'study by 55 and Deloitte')}, paid for by Google, looked at 37 brand sites in Europe and the United States. On shops, a tenth of a second less loading time went together with 8.4% more conversions. It shows that the two move together, and not that you will get the same number.</p>
+<p>A ${out('https://www.deloitte.com/ie/en/services/consulting/research/milliseconds-make-millions.html', 'study by 55 and Deloitte')}, paid for by Google, watched the phone versions of 37 brand sites in Europe and the United States for 30 days at the end of 2019. On shops, being a tenth of a second faster on four speed measures went together with 8.4% more conversions. It shows that the two move together, and not that you will get the same number.</p>
 <h2>What to ask a studio</h2>
 ${list([
   'How many kilobytes is the page, and how many of those are 3D?',
@@ -247,7 +247,7 @@ ${list([
   'Can I try it on a phone that is three years old?',
   'What does somebody see if 3D does not work?',
 ])}`,
-    sources: [['https://almanac.httparchive.org/en/2025/page-weight', 'HTTP Archive, Web Almanac 2025, page weight'], ['https://web.dev/articles/vitals', 'Google, Web Vitals'], ['https://web.dev/case-studies/milliseconds-make-millions', 'Google, on the study Milliseconds Make Millions'], ['https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion', 'MDN, reduced motion']],
+    sources: [['https://almanac.httparchive.org/en/2025/page-weight', 'HTTP Archive, Web Almanac 2025, page weight'], ['https://web.dev/articles/vitals', 'Google, Web Vitals'], ['https://web.dev/case-studies/milliseconds-make-millions', 'Google, on the study Milliseconds Make Millions'], ['https://www.deloitte.com/ie/en/services/consulting/research/milliseconds-make-millions.html', 'Deloitte, Milliseconds Make Millions'], ['https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion', 'MDN, reduced motion']],
     next: ['is-a-3d-website-worth-it', '/interactive-3d-websites/', 'website-launch-checklist'],
   },
   {
